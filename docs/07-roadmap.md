@@ -6,7 +6,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 > A maior parte do MVP de **backend** está pronta na `apps/api`; o que falta é, sobretudo, **frontends** (`admin`/`site`), a **primeira migração Prisma** e DoDs que dependem de testes/integração ponta-a-ponta.
 
 ## Fase 0 — Fundação (scaffolding) — 🟡 parcial
-- ✅ Monorepo pnpm + Turborepo; `apps/api` criada. ⬜ `apps/admin` e `apps/site` ainda não existem.
+- ✅ Monorepo pnpm + Turborepo; `apps/api` + `apps/admin` criados. ⬜ `apps/site` ainda não existe.
 - 🟡 Decisão alterada: **sem `packages/db|types|config`** — Prisma e contratos Zod vivem dentro da `apps/api` (API self-contained). Ver [02](02-architecture.md).
 - ✅ Healthcheck na API; ✅ `.env.example`; 🟡 format (Prettier) ok, lint = `tsc --noEmit` (sem ESLint), ⬜ CI.
 - **DoD:** ⬜ parcial — `GET /health` responde, mas os 3 apps ainda não sobem (faltam admin/site) e a migração inicial ainda não foi gerada.
@@ -14,7 +14,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 ## Fase 1 — Auth, Tenancy & RBAC — 🟡 parcial (backend ✅)
 - ✅ User/Membership/Tenant; ✅ login + hash de senha (**argon2id**). **Auth por sessão em cookie (iron-session)**, não JWT (mudança vs. plano original).
 - ✅ Guard de isolamento por `tenantId`; ✅ RBAC **(ADMIN/MODERADOR/EDITOR/MARKETING)** — ver matriz em [10](10-security.md).
-- ⬜ Admin: login + troca de tenant (depende de `apps/admin`).
+- ✅ Admin: login + troca de tenant (picker pós-login) em `apps/admin`. ⬜ páginas internas do painel.
 - **DoD:** ⬜ falta o teste e2e provando isolamento entre tenants.
 
 ## Fase 2 — Imóveis, Anúncios & Site público — 🟡 parcial (backend ✅)

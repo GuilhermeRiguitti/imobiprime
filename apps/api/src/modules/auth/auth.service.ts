@@ -68,6 +68,24 @@ export class AuthService {
     });
   }
 
+  /**
+   * Bootstrap da sessão para o frontend: identidade + imobiliárias do usuário +
+   * tenant ativo (com role). Uma chamada só após login/refresh de página.
+   */
+  async getProfile(userId: string, activeTenantId?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true },
+    });
+    const memberships = await this.listUserTenants(userId);
+    const activeTenant =
+      activeTenantId != null
+        ? (memberships.find((m) => m.tenantId === activeTenantId) ?? null)
+        : null;
+
+    return { user, memberships, activeTenant };
+  }
+
   /** Imobiliárias às quais o usuário tem acesso — alimenta o picker pós-login. */
   async listUserTenants(userId: string) {
     const memberships = await this.prisma.membership.findMany({

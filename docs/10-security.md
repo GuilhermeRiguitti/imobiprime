@@ -1,13 +1,15 @@
 # 10 — Segurança
 
 ## 1. Autenticação
-- JWT **access** (curto, ~15 min) + **refresh** (rotativo, httpOnly cookie) — ou Auth.js no front com sessão no back.
-- Hash de senha com **argon2id** (preferível) ou bcrypt (cost ≥ 12).
-- Refresh token rotation + revogação (lista/registro em DB).
-- 2FA (TOTP) como item pós-MVP para ADMIN.
+- **Sessão em cookie (iron-session)** emitida pela própria API: cookie **httpOnly + secure (prod) + sameSite=lax**, criptografado, escopado no domínio raiz (`SESSION_COOKIE_DOMAIN=.imobimaster.com.br`) e compartilhado entre `api`/`admin`/landing. Guarda só `userId` (+ `activeTenantId` selecionado). **Nenhum token no browser** → imune a roubo por XSS.
+- `AuthGuard` **global secure-by-default**: toda rota exige sessão; exceções explícitas via `@Public()` (login, webhook, health, public-config, lead público, onboarding).
+- `SESSION_SECRET` (≥32 chars) **obrigatório** — a API **falha no boot** em produção se ausente/curto.
+- Hash de senha com **argon2id**.
+- **Não usa JWT/Passport** (arquivos de strategy JWT do plano original foram removidos).
+- Pós-MVP: 2FA (TOTP) para ADMIN; reset de senha por e-mail.
 
 ## 2. Autorização (RBAC) e isolamento de tenant
-- Toda rota autenticada resolve `{ userId, tenantId, role }` do token + Membership.
+- Toda rota autenticada resolve a identidade da **sessão** (`userId`); o **tenant** vem do subdomínio (header `Origin` → tabela `Domain`) ou do `activeTenantId` da sessão / header `x-tenant-id`; a **role** vem sempre do `Membership(userId, tenantId)` resolvido por request (nunca confiar em role vinda do cookie).
 - **Guard de tenant**: nenhuma query sem `tenantId` no escopo. Repositório base que injeta o filtro.
 - **Guard de role/permissão** por rota (`@Roles(ADMIN)` etc.).
 - **Cargos (RBAC) — 4 papéis:** 3 hierárquicos + 1 especialista lateral.

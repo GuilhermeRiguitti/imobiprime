@@ -78,10 +78,12 @@ export class AuthController {
   }
 
   @Get('me')
-  @ApiOperation({ summary: 'Identidade da sessão atual' })
+  @ApiOperation({ summary: 'Bootstrap da sessão: identidade + imobiliárias + tenant ativo' })
   @ApiCookieAuth()
-  async me(@CurrentUser() user: CurrentUserPayload) {
-    return user;
+  async me(
+    @Req() req: Request & { user: CurrentUserPayload; activeTenantId?: string },
+  ) {
+    return this.authService.getProfile(req.user.userId, req.activeTenantId);
   }
 
   @Get('memberships')

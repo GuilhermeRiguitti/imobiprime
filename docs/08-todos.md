@@ -6,7 +6,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico A — Fundação / DevEx
 - [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
-- [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — só `apps/api` criado; admin/site pendentes.
+- [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — `apps/api` + `apps/admin` (login/onboarding/picker/dashboard, shadcn) criados; `apps/site` pendente.
 - [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
 - [~] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — docker-compose + schema Prisma prontos; **falta gerar a primeira migração**.
 - [~] 🔴 `.env.example` por app; carregamento de config validado (Zod). — `.env.example` ok; config via `configuration.ts` (leitura de env, **sem** validação Zod ainda).
@@ -21,7 +21,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 RBAC: decorator/guard de roles e permissões por rota.
 - [ ] 🔴 Teste e2e de isolamento entre tenants.
 - [~] 🟡 Convite de usuários para o tenant (e-mail + token). — cria membership + usuário sem senha + AuditLog; **falta** disparo de e-mail/token de convite.
-- [ ] 🟡 Troca de tenant no admin (multi-membership). — depende de `apps/admin`.
+- [x] 🟡 Troca de tenant no admin (multi-membership). — picker pós-login (`GET /auth/memberships` + `POST /auth/select-tenant` → `activeTenantId` na sessão).
 - [~] 🟢 Recuperação de senha. — existe troca de senha autenticada (`changePassword`); fluxo de **reset** por e-mail pendente.
 
 ## Épico C — Imóveis, Anúncios & Mídia
@@ -47,7 +47,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Idempotência por event.id (`WebhookEvent`).
 - [x] 🔴 Handler checkout.session.completed → cria Tenant+Subscription + token + e-mail.
 - [x] 🔴 Handlers subscription.created/updated/deleted, invoice.paid/payment_failed.
-- [x] 🔴 Fluxo de onboarding (validar token, criar OWNER, definir slug/branding).
+- [x] 🔴 Fluxo de onboarding (validar token, criar ADMIN, definir slug/branding) + endpoint dev `mock-checkout` (sem Stripe).
 - [x] 🟡 Stripe Customer Portal (gestão da assinatura). — `POST /api/v1/billing/portal`.
 - [ ] 🟡 Mapeamento priceId → limites do plano.
 - [~] 🟡 Estados de acesso por status (grace period). — status do tenant sincronizado (ACTIVE/PAST_DUE/CANCELED) via webhooks; **falta** aplicar bloqueio/grace period nas rotas.

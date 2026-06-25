@@ -21,7 +21,7 @@
    - Cria/atualiza Tenant (status=PENDING) e Subscription (status da Stripe).
    - Gera OnboardingToken (uso único, expira 72h).
    - Envia e-mail: https://app.imobimaster.com.br/onboarding?token=XYZ
-4. Cliente abre o link → valida token → cria conta OWNER, define slug/subdomínio,
+4. Cliente abre o link → valida token → cria conta ADMIN, define slug/subdomínio,
    branding inicial → Tenant.status = ACTIVE → token.usedAt = now().
 5. customer.subscription.updated/deleted → sincroniza status (ACTIVE/PAST_DUE/CANCELED)
    e ajusta acesso.
@@ -68,6 +68,9 @@
 - Token expirado/usado → bloqueio.
 - Downgrade/cancelamento → acesso ajustado.
 - Use `stripe listen --forward-to localhost:.../webhooks/stripe` no dev.
+
+## 11. Onboarding em dev (sem Stripe)
+- Endpoint **dev-only** `POST /api/v1/onboarding/dev/mock-checkout { email }` (responde 404 em produção) simula o `checkout.session.completed`: cria `Tenant(PENDING)` + `OnboardingToken` e devolve a `onboardingUrl`. Permite testar o fluxo de ativação ponta-a-ponta sem gateway de pagamento.
 
 ## 10. Variáveis de ambiente
 ```

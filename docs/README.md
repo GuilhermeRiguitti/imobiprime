@@ -27,15 +27,15 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 - **Pagamentos:** Stripe (Pricing Table + Checkout + Webhooks)
 - **Domínios custom:** Cloudflare for SaaS (custom hostnames)
 - **Storage de assets:** Cloudflare R2 / Supabase Storage / UploadThing
-- **Auth:** JWT (access+refresh) ou Auth.js — ver [10](10-security.md)
+- **Auth:** sessão em cookie (**iron-session**), secure-by-default — ver [10](10-security.md)
 
 ## Status
 
 `EM DESENVOLVIMENTO` (atualizado 2026-06-24).
 
 - **`apps/api` (NestJS + Prisma):** estruturada, com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing). Falta gerar a primeira migração Prisma.
-- **`apps/admin` (Next.js):** não iniciado.
+- **`apps/admin` (Next.js):** iniciado (2026-06-25) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + react-hook-form + yup + react-imask + TanStack Query. Telas de login, onboarding, seletor de imobiliária e dashboard (com RBAC). Falta o miolo (imóveis, leads, equipe, branding, marketing, billing).
 - **`apps/site` (Next.js, multi-tenant por hostname):** não iniciado.
 - **`packages/`:** vazio — ver divergência sobre o split de packages em [02](02-architecture.md).
 
-> **Divergências doc ↔ código:** alguns docs ainda descrevem o plano original (split `packages/db|types|config` e auth via JWT). O código adotou uma **API self-contained** (Prisma e contratos Zod dentro de `apps/api`) e **auth por sessão em cookie (iron-session)**. Ver [02 — Arquitetura](02-architecture.md) e o `CLAUDE.md` na raiz. Mantenha esta documentação alinhada ao código conforme for evoluindo.
+> **Divergências doc ↔ código:** alinhados em 2026-06-25 (auth por **sessão iron-session**, **API self-contained**, **4 cargos** ADMIN/MODERADOR/EDITOR/MARKETING, topologia de domínios admin/site). O único doc mantido como **plano original/histórico** é [03 — Prompt-Mestre](03-master-prompt.md) (ainda descreve JWT e split de packages). Estrutura real no `CLAUDE.md` (raiz).

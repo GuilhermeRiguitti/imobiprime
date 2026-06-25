@@ -3,7 +3,7 @@
 ## 1. Modelo de tenancy
 - **Pool model** (banco único, dados separados por `tenantId`). Simples e barato para MVP.
 - Isolamento garantido em 3 camadas:
-  1. **Auth/JWT** carrega `tenantId` + role (do Membership ativo).
+  1. **Sessão (iron-session)** identifica o `userId`; o `tenantId` é resolvido por request (Origin/subdomínio → `Domain`, ou `activeTenantId` da sessão) e a **role** vem do `Membership`.
   2. **Guard/Interceptor** na API injeta `tenantId` e força filtro em toda query.
   3. **Prisma middleware** (ou repositório base) que recusa queries sem `tenantId`.
 - Fase 2: **Postgres RLS** como rede de segurança no nível do banco.
@@ -20,7 +20,13 @@ Request → apps/site middleware lê o header Host
 
 ## 3. Subdomínio (MVP, custo zero)
 - DNS wildcard: `*.imobimaster.com.br` → app do site (Vercel).
-- No onboarding o OWNER escolhe o `slug` (validar unicidade e palavras reservadas: `app`, `www`, `api`, `admin`...).
+- No onboarding o primeiro usuário (**ADMIN**) escolhe o `slug` (validar unicidade e palavras reservadas: `app`, `admin`, `www`, `api`...).
+
+## 3.1 Painel administrativo (onde ocorre a autenticação)
+- O **site público** mora no subdomínio do tenant (`{slug}.imobimaster.com.br`) e no domínio próprio do cliente. O **painel admin** mora numa **host única: `admin.imobimaster.com.br`** (app separado, sem wildcard) — é onde o login acontece.
+- **Multi-tenant via picker pós-login** (padrão Google/Slack): login 1x → cookie de identidade no domínio raiz (`.imobimaster.com.br`) → o usuário escolhe a imobiliária dentre as suas memberships (`GET /api/v1/auth/memberships`) → `POST /api/v1/auth/select-tenant` grava `activeTenantId` na sessão. 1 imobiliária = entra direto; 2+ = tela de seleção. Trocar = selecionar outra (sem novo login).
+- `app.imobimaster.com.br` = onboarding + landing (host neutra — o subdomínio do tenant ainda não existe ao criar a conta).
+- **Domínio próprio serve só o site público**, nunca o admin (o cookie de identidade é do `.imobimaster.com.br` e não atravessa para outro domínio raiz).
 
 ## 4. Domínio próprio do cliente (sem custo por domínio) — Cloudflare for SaaS
 Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a sua app, com SSL automático e sem você pagar por domínio.
