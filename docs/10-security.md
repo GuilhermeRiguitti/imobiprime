@@ -4,12 +4,28 @@
 - JWT **access** (curto, ~15 min) + **refresh** (rotativo, httpOnly cookie) — ou Auth.js no front com sessão no back.
 - Hash de senha com **argon2id** (preferível) ou bcrypt (cost ≥ 12).
 - Refresh token rotation + revogação (lista/registro em DB).
-- 2FA (TOTP) como item pós-MVP para OWNER/ADMIN.
+- 2FA (TOTP) como item pós-MVP para ADMIN.
 
 ## 2. Autorização (RBAC) e isolamento de tenant
 - Toda rota autenticada resolve `{ userId, tenantId, role }` do token + Membership.
 - **Guard de tenant**: nenhuma query sem `tenantId` no escopo. Repositório base que injeta o filtro.
-- **Guard de role/permissão** por rota (`@Roles(OWNER, ADMIN)` etc.).
+- **Guard de role/permissão** por rota (`@Roles(ADMIN)` etc.).
+- **Cargos (RBAC) — 4 papéis:** 3 hierárquicos + 1 especialista lateral.
+
+| Recurso / Ação | ADMIN | MODERADOR | EDITOR | MARKETING |
+|---|:---:|:---:|:---:|:---:|
+| Billing, Equipe, Domínios, Config do tenant | ✅ | — | — | — |
+| Branding (editar) | ✅ | — | — | ✅ |
+| Marketing/SEO/tracking (editar) | ✅ | — | — | ✅ |
+| Marketing (ver) | ✅ | ✅ | — | ✅ |
+| Imóveis — criar/editar/postar | ✅ | ✅ | ✅ | — |
+| Imóveis — remover | ✅ | ✅ | — | — |
+| Imóveis — ver | ✅ | ✅ | ✅ | ✅ |
+| Leads — ver | ✅ | ✅ | ✅ | ✅ |
+| Leads — gerenciar (status) | ✅ | ✅ | — | ✅ |
+| Leads — remover (LGPD) | ✅ | — | — | — |
+
+> Pelo menos **um ADMIN** sempre deve existir no tenant (guard impede remover/rebaixar o último). MARKETING é pensado p/ agência/funcionário de marketing: acesso a tudo administrável de marketing, **sem** nada sensível do tenant.
 - Testes automatizados de "cross-tenant access" (A não lê B) como gate de CI.
 - Fase 2: Postgres **RLS** como defesa em profundidade.
 

@@ -64,14 +64,15 @@ model Membership {
   id        String   @id @default(cuid())
   userId    String
   tenantId  String
-  role      Role     @default(AGENT)
+  role      Role     @default(EDITOR)
   user      User     @relation(fields: [userId], references: [id])
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
   @@unique([userId, tenantId])
   @@index([tenantId])
 }
 
-enum Role { OWNER ADMIN AGENT EDITOR MARKETING }
+// 3 níveis hierárquicos (ADMIN > MODERADOR > EDITOR) + MARKETING (especialista lateral)
+enum Role { ADMIN MODERADOR EDITOR MARKETING }
 enum TenantStatus { PENDING ACTIVE PAST_DUE CANCELED SUSPENDED }
 
 model Subscription {

@@ -28,19 +28,20 @@ import {
 @ApiCookieAuth()
 @ApiHeader({ name: 'x-tenant-id', required: true })
 @UseGuards(TenantGuard, RolesGuard)
-@Roles('OWNER', 'ADMIN', 'MARKETING')
 @Controller('marketing')
 export class MarketingController {
   constructor(private readonly marketingService: MarketingService) {}
 
   @Get()
   @ApiOperation({ summary: 'Configuração de marketing do tenant' })
+  @Roles('ADMIN', 'MODERADOR', 'MARKETING')
   async getConfig(@TenantCtx() ctx: TenantContext) {
     return this.marketingService.getConfig(ctx.tenantId);
   }
 
   @Patch()
   @ApiOperation({ summary: 'Atualizar IDs de tracking (GA4, GTM, Pixel)' })
+  @Roles('ADMIN', 'MARKETING')
   async updateConfig(
     @TenantCtx() ctx: TenantContext,
     @Body(new ZodValidationPipe(UpdateMarketingConfigInputSchema)) dto: UpdateMarketingConfigInput,
@@ -50,6 +51,7 @@ export class MarketingController {
 
   @Put('seo')
   @ApiOperation({ summary: 'Criar/atualizar SEO de uma página' })
+  @Roles('ADMIN', 'MARKETING')
   async upsertPageSeo(
     @TenantCtx() ctx: TenantContext,
     @Body(new ZodValidationPipe(UpsertPageSeoInputSchema)) dto: UpsertPageSeoInput,
@@ -60,15 +62,14 @@ export class MarketingController {
   @Delete('seo')
   @ApiOperation({ summary: 'Remover SEO de uma página' })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deletePageSeo(
-    @TenantCtx() ctx: TenantContext,
-    @Query('path') path: string,
-  ) {
+  @Roles('ADMIN', 'MARKETING')
+  async deletePageSeo(@TenantCtx() ctx: TenantContext, @Query('path') path: string) {
     await this.marketingService.deletePageSeo(ctx.tenantId, path);
   }
 
   @Get('sitemap')
   @ApiOperation({ summary: 'Dados para geração de sitemap.xml' })
+  @Roles('ADMIN', 'MODERADOR', 'MARKETING')
   async getSitemap(@TenantCtx() ctx: TenantContext) {
     return this.marketingService.getSitemap(ctx.tenantId);
   }

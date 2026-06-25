@@ -24,7 +24,7 @@ export class BillingController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async getSubscription(@TenantCtx() ctx: TenantContext) {
     return this.billingService.getSubscription(ctx.tenantId);
   }
@@ -34,7 +34,7 @@ export class BillingController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER')
+  @Roles('ADMIN')
   async createPortalSession(
     @TenantCtx() ctx: TenantContext,
     @Body('returnUrl') returnUrl: string,

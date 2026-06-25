@@ -14,11 +14,11 @@ Este projeto nasceu da documentação em [`docs/`](docs/). Sempre que você **im
 
 Trate a doc desatualizada como um bug. Se você fizer algo documentado e **não** atualizar a doc, a tarefa não está pronta. Se houver divergência entre doc e código, **explicite-a** (não a deixe silenciosa) e proponha alinhar.
 
-> **Divergência conhecida (não corrigida de propósito):** vários docs ainda descrevem o estado de *planejamento* e o split `packages/db|types|config`. O código real seguiu outra direção (ver abaixo). Ao tocar nessas áreas, prefira alinhar a doc ao código.
+> **Divergência residual:** `README`, `02`, `07` e `08` já foram alinhados ao código (2026-06-24). Resta o [`docs/03-master-prompt.md`](docs/03-master-prompt.md), que ainda descreve o plano original (split `packages/db|types|config` e auth JWT) — é um prompt histórico/reutilizável e foi mantido de propósito. Ao tocar em áreas documentadas, continue alinhando a doc ao código.
 
 ## O que é o projeto
 
-**ImobiMaster** — SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de leads e marketing. Cada imobiliária é um **tenant**; 1 assinatura Stripe = 1 tenant; multi-usuário com **RBAC** (OWNER/ADMIN/AGENT/EDITOR/MARKETING). Cada tenant tem site público com branding próprio, painel admin e cobrança por assinatura.
+**ImobiMaster** — SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de leads e marketing. Cada imobiliária é um **tenant**; 1 assinatura Stripe = 1 tenant; multi-usuário com **RBAC** (ADMIN/MODERADOR/EDITOR/MARKETING — matriz em [`docs/10-security.md`](docs/10-security.md)). Cada tenant tem site público com branding próprio, painel admin e cobrança por assinatura.
 
 Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
@@ -29,7 +29,7 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 - **`apps/site` (Next.js, multi-tenant por hostname):** não iniciado.
 - **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado para os frontends).
 
-> Os docs `README`/`07`/`08` ainda marcam o status como `PLANEJAMENTO`. **Isso está desatualizado** — atualize conforme for fechando itens.
+> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — já alinhados ao código em 2026-06-24. Mantenha-os atualizados conforme for fechando itens.
 
 ## Arquitetura importante
 
@@ -50,6 +50,7 @@ apps/api/
 ```
 
 - Prisma client/CLI são **dependencies diretas** de `apps/api` (em prod: `migrate deploy` + `generate` em runtime).
+- ⚠️ **Primeira migração ainda não foi gerada** — só o `schema.prisma` existe (sem `prisma/migrations/`). Rode `pnpm --filter @imobimaster/api db:migrate` para criá-la antes de assumir que `migrate deploy` tem o que aplicar.
 - Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (Zod).
 - Quando os frontends existirem, compartilhe contratos via **`packages/sdk`** (HTTP tipado) — **nunca** importando internals do backend.
 
@@ -110,7 +111,7 @@ pnpm --filter @imobimaster/api db:reset
 ### Subir o ambiente local
 
 ```bash
-cp .env.example .env     # preencher STRIPE_*, JWT_*, DATABASE_URL, RESEND_*, etc.
+cp .env.example .env     # preencher DATABASE_URL, SESSION_SECRET (≥32 chars), STRIPE_*, RESEND_*, etc.
 pnpm install
 pnpm --filter @imobimaster/api db:generate
 pnpm --filter @imobimaster/api db:migrate

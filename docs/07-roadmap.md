@@ -13,7 +13,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 
 ## Fase 1 — Auth, Tenancy & RBAC — 🟡 parcial (backend ✅)
 - ✅ User/Membership/Tenant; ✅ login + hash de senha (**argon2id**). **Auth por sessão em cookie (iron-session)**, não JWT (mudança vs. plano original).
-- ✅ Guard de isolamento por `tenantId`; ✅ RBAC (OWNER/ADMIN/AGENT/EDITOR/MARKETING).
+- ✅ Guard de isolamento por `tenantId`; ✅ RBAC **(ADMIN/MODERADOR/EDITOR/MARKETING)** — ver matriz em [10](10-security.md).
 - ⬜ Admin: login + troca de tenant (depende de `apps/admin`).
 - **DoD:** ⬜ falta o teste e2e provando isolamento entre tenants.
 

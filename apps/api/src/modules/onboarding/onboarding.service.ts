@@ -2,9 +2,11 @@ import {
   Injectable,
   BadRequestException,
   ConflictException,
+  NotFoundException,
   Logger,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import * as crypto from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
@@ -67,8 +69,8 @@ export class OnboardingService {
 
       await tx.membership.upsert({
         where: { userId_tenantId: { userId: user.id, tenantId: tenant.id } },
-        create: { userId: user.id, tenantId: tenant.id, role: 'OWNER' },
-        update: { role: 'OWNER' },
+        create: { userId: user.id, tenantId: tenant.id, role: 'ADMIN' },
+        update: { role: 'ADMIN' },
       });
 
       await tx.branding.upsert({
@@ -115,6 +117,46 @@ export class OnboardingService {
         status: result.tenant.status,
       },
       user: { id: result.user.id, email: record.email, name: dto.name },
+    };
+  }
+
+  /**
+   * DEV-ONLY: simula o webhook `checkout.session.completed` da Stripe.
+   * Cria um tenant PENDING + OnboardingToken e devolve a URL de onboarding —
+   * permite testar o fluxo ponta-a-ponta sem gateway de pagamento.
+   * Bloqueado em produção.
+   */
+  async mockCheckout(email: string) {
+    if (this.config.get<string>('nodeEnv') === 'production') {
+      throw new NotFoundException('Endpoint indisponível em produção');
+    }
+
+    const slug = `tenant-${crypto.randomBytes(4).toString('hex')}`;
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 72);
+
+    const tenant = await this.prisma.tenant.create({
+      data: {
+        slug,
+        name: email,
+        status: 'PENDING',
+        onboardingTokens: { create: { token, email, expiresAt } },
+      },
+    });
+
+    const base = this.config.get<string>(
+      'app.onboardingUrl',
+      'http://localhost:3001/onboarding',
+    );
+
+    this.logger.log(`[MOCK] Onboarding iniciado para ${email} (tenant ${tenant.id})`);
+
+    return {
+      tenantId: tenant.id,
+      token,
+      onboardingUrl: `${base}?token=${token}`,
+      expiresAt,
     };
   }
 

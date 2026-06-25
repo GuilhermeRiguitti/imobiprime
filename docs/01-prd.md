@@ -15,11 +15,10 @@ Um SaaS onde a imobiliária assina um plano e ganha, em minutos:
 > Diferencial: rápido de configurar, marca própria, foco em **conversão de leads** — não em ser um construtor de sites genérico.
 
 ## 3. Personas
-- **Dono/Owner da imobiliária** — assina, configura marca, gerencia equipe e cobrança.
-- **Administrador** — gerencia tudo do tenant exceto billing/exclusão (configurável).
-- **Corretor (Agent)** — cadastra e edita os próprios imóveis/anúncios.
-- **Editor** — só atualiza imagens e informações de imóveis existentes.
-- **Marketing** — gerencia SEO, tags e leads.
+- **ADMIN** — acesso total ao tenant: cobrança, equipe, marca, domínios, imóveis, leads e marketing.
+- **MODERADOR** — opera o dia a dia: cria/edita/remove imóveis e anúncios, gerencia leads. Sem o sensível (billing, equipe, domínios).
+- **EDITOR** — conteúdo: cria, edita e posta imóveis (não remove); visualiza leads.
+- **MARKETING** — especialista (ex.: agência): SEO, tracking/campanhas, branding e leads. Nada sensível do tenant.
 - **Visitante (cliente do cliente)** — navega no site público, busca imóveis, envia interesse (vira lead).
 - **Super-admin (você)** — opera a plataforma, vê tenants, planos, métricas.
 

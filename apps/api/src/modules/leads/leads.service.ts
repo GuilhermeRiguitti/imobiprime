@@ -47,9 +47,9 @@ export class LeadsService {
       });
     }
 
-    // Notificar membros do tenant (OWNER/ADMIN/MARKETING) — pegar e-mails
+    // Notificar quem gerencia leads (ADMIN/MODERADOR/MARKETING) — pegar e-mails
     const owners = await this.prisma.membership.findMany({
-      where: { tenantId, role: { in: ['OWNER', 'ADMIN', 'MARKETING'] } },
+      where: { tenantId, role: { in: ['ADMIN', 'MODERADOR', 'MARKETING'] } },
       include: { user: { select: { email: true } } },
     });
 

@@ -57,7 +57,6 @@ export class MembershipsService {
     membershipId: string,
     dto: UpdateMemberRoleInput,
     actorId: string,
-    actorRole: string,
   ) {
     const membership = await this.prisma.membership.findUnique({
       where: { id: membershipId },
@@ -65,11 +64,9 @@ export class MembershipsService {
     if (!membership || membership.tenantId !== tenantId) {
       throw new NotFoundException('Membro não encontrado');
     }
-    if (membership.role === 'OWNER') {
-      throw new ForbiddenException('Não é possível alterar o role do OWNER');
-    }
-    if (dto.role === 'OWNER' && actorRole !== 'OWNER') {
-      throw new ForbiddenException('Apenas o OWNER pode transferir a propriedade');
+    // Impede rebaixar o último ADMIN (deixaria o tenant sem acesso total).
+    if (membership.role === 'ADMIN' && dto.role !== 'ADMIN') {
+      await this.ensureNotLastAdmin(tenantId);
     }
 
     const updated = await this.prisma.membership.update({
@@ -98,11 +95,11 @@ export class MembershipsService {
     if (!membership || membership.tenantId !== tenantId) {
       throw new NotFoundException('Membro não encontrado');
     }
-    if (membership.role === 'OWNER') {
-      throw new ForbiddenException('Não é possível remover o OWNER');
-    }
     if (membership.userId === actorId) {
       throw new ForbiddenException('Use a rota de sair do tenant para se remover');
+    }
+    if (membership.role === 'ADMIN') {
+      await this.ensureNotLastAdmin(tenantId);
     }
 
     await this.prisma.membership.delete({ where: { id: membershipId } });
@@ -110,5 +107,15 @@ export class MembershipsService {
     await this.prisma.auditLog.create({
       data: { tenantId, actorId, action: 'membership.removed', target: membershipId },
     });
+  }
+
+  /** Garante que sempre reste ao menos um ADMIN no tenant. */
+  private async ensureNotLastAdmin(tenantId: string) {
+    const admins = await this.prisma.membership.count({
+      where: { tenantId, role: 'ADMIN' },
+    });
+    if (admins <= 1) {
+      throw new ForbiddenException('O tenant precisa de ao menos um ADMIN');
+    }
   }
 }

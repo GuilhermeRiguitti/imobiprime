@@ -8,7 +8,9 @@ import { Public } from '../../common/decorators/public.decorator';
 import {
   CompleteOnboardingInputSchema,
   ValidateOnboardingTokenSchema,
+  MockCheckoutInputSchema,
   type CompleteOnboardingInput,
+  type MockCheckoutInput,
 } from '../../contracts';
 
 @ApiTags('Onboarding')
@@ -20,6 +22,14 @@ export class OnboardingController {
     private readonly sessions: SessionService,
   ) {}
 
+  @Post('dev/mock-checkout')
+  @ApiOperation({ summary: '[DEV] Simula o checkout da Stripe e devolve a URL de onboarding' })
+  async mockCheckout(
+    @Body(new ZodValidationPipe(MockCheckoutInputSchema)) dto: MockCheckoutInput,
+  ) {
+    return this.onboardingService.mockCheckout(dto.email);
+  }
+
   @Get('validate')
   @ApiOperation({ summary: 'Validar token de onboarding' })
   async validateToken(
@@ -29,7 +39,7 @@ export class OnboardingController {
   }
 
   @Post('complete')
-  @ApiOperation({ summary: 'Concluir onboarding e abrir sessão (cria OWNER, slug, branding)' })
+  @ApiOperation({ summary: 'Concluir onboarding e abrir sessão (cria ADMIN, slug, branding)' })
   async complete(
     @Body(new ZodValidationPipe(CompleteOnboardingInputSchema)) dto: CompleteOnboardingInput,
     @Req() req: Request,

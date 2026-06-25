@@ -10,11 +10,10 @@ datasource db {
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum Role {
-  OWNER
-  ADMIN
-  AGENT
-  EDITOR
-  MARKETING
+  ADMIN // acesso total (inclui o sensível: billing, equipe, domínios, config)
+  MODERADOR // opera imóveis + leads (deleta imóvel, não deleta lead)
+  EDITOR // cria/edita/posta imóvel (não remove); só vê leads
+  MARKETING // especialista: marketing/SEO/tracking + leads + branding; nada sensível
 }
 
 enum TenantStatus {
@@ -77,7 +76,7 @@ model Membership {
   id        String   @id @default(cuid())
   userId    String
   tenantId  String
-  role      Role     @default(AGENT)
+  role      Role     @default(EDITOR)
   createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

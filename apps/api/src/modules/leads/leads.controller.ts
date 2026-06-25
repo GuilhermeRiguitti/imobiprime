@@ -52,7 +52,7 @@ export class LeadsController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN', 'MARKETING')
+  @Roles('ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING')
   async findAll(
     @TenantCtx() ctx: TenantContext,
     @Query(new ZodValidationPipe(PaginationQuerySchema)) pagination: any,
@@ -65,7 +65,7 @@ export class LeadsController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN', 'MARKETING')
+  @Roles('ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING')
   async findOne(@Param('id') id: string, @TenantCtx() ctx: TenantContext) {
     return this.leadsService.findOne(ctx.tenantId, id);
   }
@@ -75,7 +75,7 @@ export class LeadsController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN', 'MARKETING')
+  @Roles('ADMIN', 'MODERADOR', 'MARKETING')
   async updateStatus(
     @Param('id') id: string,
     @TenantCtx() ctx: TenantContext,
@@ -90,7 +90,7 @@ export class LeadsController {
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async remove(@Param('id') id: string, @TenantCtx() ctx: TenantContext) {
     await this.leadsService.remove(ctx.tenantId, id);
   }

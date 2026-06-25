@@ -53,9 +53,9 @@ export class PropertiesController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Criar imóvel (OWNER/ADMIN/AGENT)' })
+  @ApiOperation({ summary: 'Criar imóvel (ADMIN/MODERADOR/EDITOR)' })
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN', 'AGENT')
+  @Roles('ADMIN', 'MODERADOR', 'EDITOR')
   async create(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
@@ -67,7 +67,7 @@ export class PropertiesController {
   @Patch(':id')
   @ApiOperation({ summary: 'Atualizar imóvel' })
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN', 'AGENT', 'EDITOR')
+  @Roles('ADMIN', 'MODERADOR', 'EDITOR')
   async update(
     @Param('id') id: string,
     @TenantCtx() ctx: TenantContext,
@@ -81,7 +81,7 @@ export class PropertiesController {
   @ApiOperation({ summary: 'Remover imóvel (soft delete)' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN', 'MODERADOR')
   async remove(
     @Param('id') id: string,
     @TenantCtx() ctx: TenantContext,

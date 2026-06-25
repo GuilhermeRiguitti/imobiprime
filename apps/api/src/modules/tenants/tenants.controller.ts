@@ -32,11 +32,11 @@ export class TenantsController {
   }
 
   @Patch('current')
-  @ApiOperation({ summary: 'Atualizar dados do tenant (OWNER/ADMIN)' })
+  @ApiOperation({ summary: 'Atualizar dados do tenant (ADMIN)' })
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async update(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,

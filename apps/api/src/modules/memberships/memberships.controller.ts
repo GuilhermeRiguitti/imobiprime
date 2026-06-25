@@ -40,9 +40,9 @@ export class MembershipsController {
   }
 
   @Post('invite')
-  @ApiOperation({ summary: 'Convidar membro (OWNER/ADMIN)' })
+  @ApiOperation({ summary: 'Convidar membro (ADMIN)' })
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async invite(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
@@ -52,29 +52,23 @@ export class MembershipsController {
   }
 
   @Patch(':id/role')
-  @ApiOperation({ summary: 'Alterar role do membro (OWNER/ADMIN)' })
+  @ApiOperation({ summary: 'Alterar role do membro (ADMIN)' })
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async updateRole(
     @Param('id') membershipId: string,
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
     @Body(new ZodValidationPipe(UpdateMemberRoleInputSchema)) dto: UpdateMemberRoleInput,
   ) {
-    return this.membershipsService.updateRole(
-      ctx.tenantId,
-      membershipId,
-      dto,
-      user.userId,
-      ctx.role,
-    );
+    return this.membershipsService.updateRole(ctx.tenantId, membershipId, dto, user.userId);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Remover membro (OWNER/ADMIN)' })
+  @ApiOperation({ summary: 'Remover membro (ADMIN)' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN')
   async remove(
     @Param('id') membershipId: string,
     @TenantCtx() ctx: TenantContext,

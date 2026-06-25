@@ -24,9 +24,9 @@ export class BrandingController {
   }
 
   @Patch()
-  @ApiOperation({ summary: 'Atualizar branding (OWNER/ADMIN)' })
+  @ApiOperation({ summary: 'Atualizar branding (ADMIN/MARKETING)' })
   @UseGuards(RolesGuard)
-  @Roles('OWNER', 'ADMIN')
+  @Roles('ADMIN', 'MARKETING')
   async update(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,

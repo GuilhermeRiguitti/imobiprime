@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
-export const RoleSchema = z.enum(['OWNER', 'ADMIN', 'AGENT', 'EDITOR', 'MARKETING']);
+// 3 níveis hierárquicos (ADMIN > MODERADOR > EDITOR) + MARKETING (especialista lateral)
+export const RoleSchema = z.enum(['ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING']);
 export type Role = z.infer<typeof RoleSchema>;
 
 export const TenantStatusSchema = z.enum(['PENDING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'SUSPENDED']);
@@ -48,6 +49,12 @@ export const SelectTenantInputSchema = z.object({
   tenantId: z.string().min(1),
 });
 export type SelectTenantInput = z.infer<typeof SelectTenantInputSchema>;
+
+// Dev-only: simula o checkout.session.completed da Stripe (sem gateway de pagamento).
+export const MockCheckoutInputSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+});
+export type MockCheckoutInput = z.infer<typeof MockCheckoutInputSchema>;
 
 // ─── Onboarding ───────────────────────────────────────────────────────────────
 

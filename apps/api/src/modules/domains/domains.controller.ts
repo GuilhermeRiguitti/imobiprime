@@ -24,7 +24,7 @@ import { AddDomainInputSchema, type AddDomainInput } from '../../contracts';
 @ApiCookieAuth()
 @ApiHeader({ name: 'x-tenant-id', required: true })
 @UseGuards(TenantGuard, RolesGuard)
-@Roles('OWNER', 'ADMIN')
+@Roles('ADMIN')
 @Controller('domains')
 export class DomainsController {
   constructor(private readonly domainsService: DomainsService) {}
@@ -54,7 +54,7 @@ export class DomainsController {
   @Delete(':id')
   @ApiOperation({ summary: 'Remover domínio' })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Roles('OWNER')
+  @Roles('ADMIN')
   async remove(
     @Param('id') id: string,
     @TenantCtx() ctx: TenantContext,
