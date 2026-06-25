@@ -1,0 +1,62 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { AppController } from './app.controller';
+import { PrismaModule } from './prisma/prisma.module';
+import { SessionModule } from './common/session/session.module';
+import { AuthGuard } from './common/guards/auth.guard';
+import configuration from './config/configuration';
+import { EmailModule } from './modules/email/email.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { TenantsModule } from './modules/tenants/tenants.module';
+import { MembershipsModule } from './modules/memberships/memberships.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { WebhooksModule } from './modules/webhooks/webhooks.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
+import { PropertiesModule } from './modules/properties/properties.module';
+import { LeadsModule } from './modules/leads/leads.module';
+import { BrandingModule } from './modules/branding/branding.module';
+import { DomainsModule } from './modules/domains/domains.module';
+import { MarketingModule } from './modules/marketing/marketing.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration],
+      envFilePath: ['.env'],
+    }),
+    ThrottlerModule.forRoot([
+      { name: 'short', ttl: 1000, limit: 10 },
+      { name: 'medium', ttl: 10_000, limit: 60 },
+      { name: 'long', ttl: 60_000, limit: 200 },
+    ]),
+    PrismaModule,
+    SessionModule,
+    EmailModule,
+    AuthModule,
+    UsersModule,
+    TenantsModule,
+    MembershipsModule,
+    BillingModule,
+    WebhooksModule,
+    OnboardingModule,
+    PropertiesModule,
+    LeadsModule,
+    BrandingModule,
+    DomainsModule,
+    MarketingModule,
+  ],
+  controllers: [AppController],
+  providers: [
+    // Rate limiting global por IP (docs 10.3 / OWASP A07).
+    // Roda ANTES da autenticação para proteger login/webhook contra brute force.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Autenticação global secure-by-default (sessão iron-session).
+    // TODA rota exige sessão, exceto as marcadas com @Public(). (OWASP A01)
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
+})
+export class AppModule {}

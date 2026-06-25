@@ -1,0 +1,79 @@
+# 05 — Billing / Stripe
+
+## 1. Princípios
+1. **Checkout fica na Stripe.** A landing só embeda a Pricing Table (`<stripe-pricing-table>`). Você não processa cartão.
+2. **Provisionamento só por webhook.** Nunca crie tenant na página de sucesso — o usuário pode fechar o navegador antes.
+3. **Idempotência.** Persistir `event.id` em `WebhookEvent`; se já processado, ignorar.
+4. **Token seguro de onboarding.** O e-mail de ativação NÃO carrega `subscription_id`; carrega um token de uso único.
+5. **Verificar assinatura do webhook** com `stripe.webhooks.constructEvent` (raw body!).
+
+## 2. Modelo de planos na Stripe
+- Criar Produtos + Prices (mensal/anual) na Stripe.
+- Criar uma **Pricing Table** no dashboard → obter o ID p/ embutir na landing.
+- Mapear `priceId` → limites do plano (ex.: nº de imóveis, usuários) numa tabela de config no seu código.
+
+## 3. Fluxo de assinatura (happy path)
+```
+1. Visitante na landing → clica num plano (Pricing Table) → Checkout (Stripe).
+2. Pagamento aprovado → Stripe dispara webhook.
+3. checkout.session.completed:
+   - Verifica assinatura + idempotência.
+   - Cria/atualiza Tenant (status=PENDING) e Subscription (status da Stripe).
+   - Gera OnboardingToken (uso único, expira 72h).
+   - Envia e-mail: https://app.imobimaster.com.br/onboarding?token=XYZ
+4. Cliente abre o link → valida token → cria conta OWNER, define slug/subdomínio,
+   branding inicial → Tenant.status = ACTIVE → token.usedAt = now().
+5. customer.subscription.updated/deleted → sincroniza status (ACTIVE/PAST_DUE/CANCELED)
+   e ajusta acesso.
+```
+
+## 4. Eventos a tratar
+| Evento | Ação |
+|--------|------|
+| `checkout.session.completed` | Cria Tenant+Subscription, gera token, envia e-mail |
+| `customer.subscription.created` | Garante Subscription persistida |
+| `customer.subscription.updated` | Atualiza status/price/periodEnd |
+| `customer.subscription.deleted` | status=CANCELED; suspender acesso |
+| `invoice.paid` | Confirma período ativo |
+| `invoice.payment_failed` | status=PAST_DUE; notificar; grace period |
+
+## 5. Segurança do webhook (NestJS)
+- Endpoint `POST /webhooks/stripe` com **raw body** (desabilitar body parser JSON nessa rota).
+- `const event = stripe.webhooks.constructEvent(rawBody, sig, endpointSecret)`.
+- Em produção, usar `STRIPE_WEBHOOK_SECRET` do endpoint real (não o do CLI).
+- Responder `200` rápido; processamento pesado em fila/background se necessário.
+
+## 6. Token de onboarding (por que e como)
+- **Problema:** `?subscriptionId=sub_123` é enumerável e permite sequestro.
+- **Solução:** token aleatório (`crypto.randomBytes(32).hex`) salvo em `OnboardingToken`
+  com `expiresAt` e `usedAt`. Validação: existe, não expirado, não usado. Após uso, invalida.
+- Alternativa: JWT assinado de curta duração com `sub=tenantId` (stateless), mas o
+  registro em DB permite revogação e auditoria — preferir DB no MVP.
+
+## 7. Portal do cliente (gestão da assinatura)
+- Usar **Stripe Billing Customer Portal**: o admin clica "Gerenciar assinatura" →
+  redirect para o portal (trocar cartão, cancelar, ver faturas). Zero UI sua.
+
+## 8. Estados de acesso por status
+| Subscription status | Acesso |
+|---------------------|--------|
+| ACTIVE | total |
+| PAST_DUE | acesso com aviso (grace period configurável) |
+| CANCELED / unpaid | bloqueio do admin; site público pode ir offline ou modo "expirado" |
+| PENDING (pré-onboarding) | só fluxo de onboarding |
+
+## 9. Testes essenciais
+- Webhook idempotente (mesmo `event.id` 2x → 1 efeito).
+- Assinatura inválida → 400.
+- Token expirado/usado → bloqueio.
+- Downgrade/cancelamento → acesso ajustado.
+- Use `stripe listen --forward-to localhost:.../webhooks/stripe` no dev.
+
+## 10. Variáveis de ambiente
+```
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICING_TABLE_ID=
+STRIPE_PUBLISHABLE_KEY=
+APP_ONBOARDING_URL=https://app.imobimaster.com.br/onboarding
+```

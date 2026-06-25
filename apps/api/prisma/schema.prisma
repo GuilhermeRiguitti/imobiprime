@@ -1,0 +1,312 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  OWNER
+  ADMIN
+  AGENT
+  EDITOR
+  MARKETING
+}
+
+enum TenantStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  SUSPENDED
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFYING
+  ACTIVE
+  ERROR
+}
+
+// ─── Tenant ───────────────────────────────────────────────────────────────────
+
+model Tenant {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  name      String
+  status    TenantStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  memberships      Membership[]
+  subscription     Subscription?
+  branding         Branding?
+  domains          Domain[]
+  properties       Property[]
+  listings         Listing[]
+  leads            Lead[]
+  marketing        MarketingConfig?
+  consentRecords   ConsentRecord[]
+  auditLogs        AuditLog[]
+  onboardingTokens OnboardingToken[]
+}
+
+// ─── User ─────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  name         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  memberships Membership[]
+  listings    Listing[]
+  auditLogs   AuditLog[]   @relation("AuditActor")
+}
+
+// ─── Membership ───────────────────────────────────────────────────────────────
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  tenantId  String
+  role      Role     @default(AGENT)
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+}
+
+// ─── Subscription ─────────────────────────────────────────────────────────────
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  tenantId             String    @unique
+  stripeCustomerId     String    @unique
+  stripeSubscriptionId String    @unique
+  priceId              String
+  status               String
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+}
+
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+
+model OnboardingToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  tenantId  String
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+// ─── Domain ───────────────────────────────────────────────────────────────────
+
+model Domain {
+  id        String       @id @default(cuid())
+  tenantId  String
+  hostname  String       @unique
+  isPrimary Boolean      @default(false)
+  status    DomainStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// ─── Branding ─────────────────────────────────────────────────────────────────
+
+model Branding {
+  id             String   @id @default(cuid())
+  tenantId       String   @unique
+  primaryColor   String   @default("#2563eb")
+  secondaryColor String   @default("#1e293b")
+  buttonColor    String   @default("#2563eb")
+  radius         String   @default("md")
+  fontFamily     String   @default("Inter")
+  logoUrl        String?
+  faviconUrl     String?
+  banners        Json?
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ─── Property ─────────────────────────────────────────────────────────────────
+
+model Property {
+  id          String    @id @default(cuid())
+  tenantId    String
+  title       String
+  description String?
+  type        String
+  purpose     String
+  price       Decimal?  @db.Decimal(15, 2)
+  bedrooms    Int?
+  bathrooms   Int?
+  areaM2      Float?
+  address     Json?
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  media    PropertyMedia[]
+  listings Listing[]
+  leads    Lead[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model PropertyMedia {
+  id         String  @id @default(cuid())
+  propertyId String
+  url        String
+  alt        String?
+  position   Int     @default(0)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+// ─── Listing ──────────────────────────────────────────────────────────────────
+
+model Listing {
+  id         String   @id @default(cuid())
+  tenantId   String
+  propertyId String
+  agentId    String
+  status     String   @default("PUBLISHED")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent    User     @relation(fields: [agentId], references: [id])
+
+  @@index([tenantId])
+  @@index([agentId])
+}
+
+// ─── Lead ─────────────────────────────────────────────────────────────────────
+
+model Lead {
+  id         String    @id @default(cuid())
+  tenantId   String
+  name       String
+  email      String?
+  phone      String?
+  message    String?
+  propertyId String?
+  source     String?
+  utm        Json?
+  consent    Boolean   @default(false)
+  status     String    @default("NEW")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+// ─── Marketing ────────────────────────────────────────────────────────────────
+
+model MarketingConfig {
+  id          String   @id @default(cuid())
+  tenantId    String   @unique
+  ga4Id       String?
+  gtmId       String?
+  metaPixelId String?
+  customHead  String?
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pages  PageSeo[]
+}
+
+model PageSeo {
+  id          String   @id @default(cuid())
+  configId    String
+  path        String
+  title       String?
+  description String?
+  ogImage     String?
+  robots      String?
+  updatedAt   DateTime @updatedAt
+
+  config MarketingConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@unique([configId, path])
+}
+
+// ─── LGPD ─────────────────────────────────────────────────────────────────────
+
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  tenantId  String
+  subject   String
+  purpose   String
+  granted   Boolean
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// ─── Audit ────────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  actorId   String?
+  action    String
+  target    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+  actor  User?   @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([tenantId])
+  @@index([actorId])
+}
+
+// ─── Webhook idempotency ──────────────────────────────────────────────────────
+
+model WebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}

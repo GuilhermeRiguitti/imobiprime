@@ -1,0 +1,40 @@
+export default () => ({
+  port: parseInt(process.env.PORT ?? '3000', 10),
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  corsOrigins: process.env.CORS_ORIGINS ?? 'http://localhost:3001',
+  // Domínio raiz da plataforma (subdomínios de tenant + cookie compartilhado).
+  // Codinome do projeto é "imobimaster"; o domínio de produção é configurável aqui.
+  platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobibrasil.com.br',
+
+  database: {
+    url: process.env.DATABASE_URL,
+  },
+
+  session: {
+    // Mínimo 32 caracteres (exigência do iron-session).
+    secret: process.env.SESSION_SECRET ?? '',
+    cookieName: process.env.SESSION_COOKIE_NAME ?? 'imobimaster_session',
+    // TTL em segundos (7 dias). 0 = sessão de navegador.
+    ttl: parseInt(process.env.SESSION_TTL ?? '604800', 10),
+    // Domínio do cookie em produção (compartilhado entre api/app/landing).
+    cookieDomain: process.env.SESSION_COOKIE_DOMAIN || undefined,
+  },
+
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY ?? '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
+    pricingTableId: process.env.STRIPE_PRICING_TABLE_ID ?? '',
+    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? '',
+  },
+
+  resend: {
+    apiKey: process.env.RESEND_API_KEY ?? '',
+    from: process.env.EMAIL_FROM ?? 'noreply@imobimaster.com.br',
+  },
+
+  app: {
+    url: process.env.APP_URL ?? 'http://localhost:3000',
+    onboardingUrl:
+      process.env.APP_ONBOARDING_URL ?? 'http://localhost:3001/onboarding',
+  },
+});

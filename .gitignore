@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.turbo/
+.env
+.env.local
+.env.*.local
+!.env.example
+*.log
+coverage/
+.next/
+.cache/
+build/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+*.pid
+*.seed

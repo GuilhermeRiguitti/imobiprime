@@ -1,0 +1,59 @@
+# 06 — Multi-tenancy & Domínios
+
+## 1. Modelo de tenancy
+- **Pool model** (banco único, dados separados por `tenantId`). Simples e barato para MVP.
+- Isolamento garantido em 3 camadas:
+  1. **Auth/JWT** carrega `tenantId` + role (do Membership ativo).
+  2. **Guard/Interceptor** na API injeta `tenantId` e força filtro em toda query.
+  3. **Prisma middleware** (ou repositório base) que recusa queries sem `tenantId`.
+- Fase 2: **Postgres RLS** como rede de segurança no nível do banco.
+
+## 2. Resolução de tenant no site público (por hostname)
+```
+Request → apps/site middleware lê o header Host
+  ├─ {slug}.imobimaster.com.br   → busca Tenant por slug
+  └─ centralimoveis.com.br       → busca Domain.hostname → tenantId
+→ injeta tenantId no contexto (header/cookie) → páginas SSR/ISR buscam dados desse tenant
+```
+- Cachear o mapa hostname→tenant (KV/edge cache) para não bater no banco a cada request.
+- 404/landing se hostname desconhecido.
+
+## 3. Subdomínio (MVP, custo zero)
+- DNS wildcard: `*.imobimaster.com.br` → app do site (Vercel).
+- No onboarding o OWNER escolhe o `slug` (validar unicidade e palavras reservadas: `app`, `www`, `api`, `admin`...).
+
+## 4. Domínio próprio do cliente (sem custo por domínio) — Cloudflare for SaaS
+Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a sua app, com SSL automático e sem você pagar por domínio.
+
+**Fluxo:**
+```
+1. Admin do tenant adiciona "centralimoveis.com.br" → cria Domain(status=PENDING).
+2. Sua API chama a API de Custom Hostnames do Cloudflare for SaaS → registra o hostname.
+3. Você mostra ao cliente os registros DNS a criar:
+   - CNAME centralimoveis.com.br → fallback origin (ex.: ssl.imobimaster.com.br)
+   - (ou os registros de verificação que a Cloudflare retornar)
+4. Cliente cria o CNAME no registrador dele.
+5. Cloudflare valida + emite certificado → Domain.status=ACTIVE.
+6. O site passa a resolver o tenant por esse hostname.
+```
+- **Quem registra o domínio:** o **cliente** (no nome da empresa dele). Você só fornece
+  as instruções de DNS. Isso evita você virar responsável legal pelo domínio do cliente.
+- **Custo:** Cloudflare for SaaS oferece custom hostnames gratuitos até um limite
+  (≈100) e cobra valor baixo por hostname acima disso. SSL automático incluso.
+- **Alternativa:** Vercel Domains API — funciona, mas escala pior em custo/limite para
+  muitos domínios de clientes. Por isso a escolha pela Cloudflare.
+
+## 5. Tabela Domain
+- `hostname` único, `isPrimary`, `status` (PENDING/VERIFYING/ACTIVE/ERROR).
+- Um tenant pode ter: 1 subdomínio (sempre) + N domínios próprios.
+- O `isPrimary` define o canonical para SEO (evitar conteúdo duplicado).
+
+## 6. SEO e canonical com múltiplos domínios
+- Definir **um** hostname canônico por tenant (`isPrimary`).
+- `rel=canonical` sempre aponta para o primário.
+- Redirecionar subdomínio → domínio próprio quando este estiver ACTIVE (301), se o cliente quiser.
+
+## 7. Edge cases
+- Hostname removido/expirado → site cai em modo "indisponível" + alerta no admin.
+- Slug trocado → manter redirect do antigo por um período.
+- Tenant suspenso (billing) → site responde 402/modo expirado conforme política.

@@ -1,0 +1,56 @@
+# 07 — Roadmap
+
+Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem DoD.
+
+> **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado 2026-06-24.
+> A maior parte do MVP de **backend** está pronta na `apps/api`; o que falta é, sobretudo, **frontends** (`admin`/`site`), a **primeira migração Prisma** e DoDs que dependem de testes/integração ponta-a-ponta.
+
+## Fase 0 — Fundação (scaffolding) — 🟡 parcial
+- ✅ Monorepo pnpm + Turborepo; `apps/api` criada. ⬜ `apps/admin` e `apps/site` ainda não existem.
+- 🟡 Decisão alterada: **sem `packages/db|types|config`** — Prisma e contratos Zod vivem dentro da `apps/api` (API self-contained). Ver [02](02-architecture.md).
+- ✅ Healthcheck na API; ✅ `.env.example`; 🟡 format (Prettier) ok, lint = `tsc --noEmit` (sem ESLint), ⬜ CI.
+- **DoD:** ⬜ parcial — `GET /health` responde, mas os 3 apps ainda não sobem (faltam admin/site) e a migração inicial ainda não foi gerada.
+
+## Fase 1 — Auth, Tenancy & RBAC — 🟡 parcial (backend ✅)
+- ✅ User/Membership/Tenant; ✅ login + hash de senha (**argon2id**). **Auth por sessão em cookie (iron-session)**, não JWT (mudança vs. plano original).
+- ✅ Guard de isolamento por `tenantId`; ✅ RBAC (OWNER/ADMIN/AGENT/EDITOR/MARKETING).
+- ⬜ Admin: login + troca de tenant (depende de `apps/admin`).
+- **DoD:** ⬜ falta o teste e2e provando isolamento entre tenants.
+
+## Fase 2 — Imóveis, Anúncios & Site público — 🟡 parcial (backend ✅)
+- ✅ CRUD de Property + ✅ Listing (modelos + endpoints); 🟡 PropertyMedia modelado, ⬜ upload p/ R2/Supabase.
+- ⬜ Site: vitrine, listagem com filtros, página de detalhe; resolução por hostname (depende de `apps/site`).
+- 🟡 Branding por tenant servido pela API (modelo + endpoints ✅); ⬜ aplicação via CSS variables no site.
+- **DoD:** ⬜ depende do `apps/site`.
+
+## Fase 3 — Billing (Stripe) — 🟡 parcial (backend ✅)
+- ✅ Webhook idempotente (`WebhookEvent`), provisionamento de tenant; ⬜ Pricing Table na landing.
+- ✅ OnboardingToken + e-mail (Resend) + fluxo de onboarding.
+- ✅ Customer Portal; sincronização de status (handlers de subscription/invoice).
+- **DoD:** ⬜ falta validar ponta-a-ponta com assinatura de teste (criação via webhook + ativação via token + bloqueio no cancelamento).
+
+## Fase 4 — Marketing, SEO & Leads — 🟡 parcial (backend ✅)
+- ✅ MarketingConfig/PageSeo (modelos + endpoints); GA4/GTM/Pixel armazenados. ⬜ meta tags dinâmicas e sitemap/robots (dependem do `apps/site`).
+- ✅ Captação de Lead (endpoint público + UTM + consentimento) + ✅ notificação por e-mail; ⬜ listagem/gestão no admin (depende de `apps/admin`).
+- **DoD:** ⬜ depende dos frontends.
+
+## Fase 5 — Domínios próprios — 🟡 parcial
+- 🟡 Modelo `Domain` + endpoints de gestão (add/list/verify) ✅; ⬜ integração real com Cloudflare for SaaS (custom hostnames) + verificação DNS.
+- ⬜ Canonical/primary domain; redirects (dependem do `apps/site`).
+- **DoD:** ⬜ falta a integração Cloudflare servindo o domínio com SSL.
+
+## Fase 6 — LGPD & Hardening — 🟡 parcial
+- 🟡 `ConsentRecord` modelado + consentimento registrado na captação de lead ✅; ⬜ banner de consentimento (frontend) e endpoints de direitos do titular; ⬜ retenção/expurgo.
+- ✅ `AuditLog`; ✅ rate limiting (Throttler); ✅ Helmet + CORS restrito; ⬜ revisão OWASP formal; ⬜ backups.
+- ⬜ Política de Privacidade + Termos + DPA publicados.
+- **DoD:** ⬜ checklist de [09](09-compliance-lgpd.md) e [10](10-security.md) ainda em aberto.
+
+## Fase 7 — Polish & Go-live
+- Observabilidade (logs/erros/uptime); dashboards super-admin; documentação de operação.
+- Landing definitiva; testes de carga básicos; runbook de incidentes.
+- **DoD:** ambiente de produção estável + onboarding < 15 min.
+
+## Pós-MVP (backlog de futuro)
+- Integração com portais (Zap/VivaReal), CRM, WhatsApp Business API.
+- Relatórios de marketing, A/B testing, templates de site, app mobile.
+- Postgres RLS, multi-região, fila de jobs dedicada.

@@ -1,0 +1,97 @@
+# 08 — TODOs (backlog acionável)
+
+Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 média · 🟢 baixa.
+
+> **Status atualizado 2026-06-24.** Backend (`apps/api`) com o grosso do MVP implementado; pendências concentradas em **frontends** (`admin`/`site`), **migração Prisma**, integrações externas (upload R2, Cloudflare) e **testes/CI**. Itens parciais marcam `[~]` com nota.
+
+## Épico A — Fundação / DevEx
+- [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
+- [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — só `apps/api` criado; admin/site pendentes.
+- [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
+- [~] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — docker-compose + schema Prisma prontos; **falta gerar a primeira migração**.
+- [~] 🔴 `.env.example` por app; carregamento de config validado (Zod). — `.env.example` ok; config via `configuration.ts` (leitura de env, **sem** validação Zod ainda).
+- [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
+- [ ] 🟡 CI (lint + typecheck + test) no GitHub Actions.
+- [~] 🟢 Healthcheck e logging estruturado (pino). — healthcheck ok; logging via Logger do Nest (pino pendente).
+
+## Épico B — Auth, Tenancy & RBAC
+- [x] 🔴 Modelos User/Membership/Tenant no Prisma.
+- [x] 🔴 Cadastro/login + hash **argon2id**. — **Nota:** auth por **sessão em cookie (iron-session)**, não JWT (mudança vs. plano). Guard global secure-by-default + `@Public()`.
+- [x] 🔴 Guard de tenant (injeta tenantId; recusa query sem escopo).
+- [x] 🔴 RBAC: decorator/guard de roles e permissões por rota.
+- [ ] 🔴 Teste e2e de isolamento entre tenants.
+- [~] 🟡 Convite de usuários para o tenant (e-mail + token). — cria membership + usuário sem senha + AuditLog; **falta** disparo de e-mail/token de convite.
+- [ ] 🟡 Troca de tenant no admin (multi-membership). — depende de `apps/admin`.
+- [~] 🟢 Recuperação de senha. — existe troca de senha autenticada (`changePassword`); fluxo de **reset** por e-mail pendente.
+
+## Épico C — Imóveis, Anúncios & Mídia
+- [x] 🔴 CRUD Property + validação Zod.
+- [~] 🔴 Upload de imagens (R2/Supabase) + PropertyMedia + ordenação. — `PropertyMedia` modelado (url/alt/position); **falta** upload real p/ R2/Supabase.
+- [x] 🔴 Listing vinculado ao corretor (agentId) com permissões.
+- [x] 🟡 Filtros/busca (tipo, finalidade, preço, quartos, cidade). — `PropertyFiltersSchema`.
+- [x] 🟡 Status do imóvel (ativo/vendido/reservado). — `PropertyStatus` (ACTIVE/INACTIVE/SOLD/RENTED).
+- [ ] 🟢 Importação em massa (CSV) — pós-MVP.
+
+## Épico D — Site público
+> Bloqueado: depende de `apps/site` (não iniciado). A API já expõe `GET /api/v1/tenants/public-config?hostname=` para suportá-lo.
+- [ ] 🔴 Middleware de resolução de tenant por hostname (+ cache).
+- [ ] 🔴 Vitrine, listagem e página de detalhe (SSR/ISR).
+- [ ] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners).
+- [ ] 🟡 Revalidação ISR ao salvar branding/imóvel.
+- [ ] 🟡 Página 404/indisponível para hostname desconhecido/suspenso.
+- [ ] 🟢 Compartilhamento social (OG) por imóvel.
+
+## Épico E — Billing (Stripe)
+- [x] 🔴 Modelos Subscription, OnboardingToken, WebhookEvent.
+- [x] 🔴 Endpoint webhook com raw body + verificação de assinatura.
+- [x] 🔴 Idempotência por event.id (`WebhookEvent`).
+- [x] 🔴 Handler checkout.session.completed → cria Tenant+Subscription + token + e-mail.
+- [x] 🔴 Handlers subscription.created/updated/deleted, invoice.paid/payment_failed.
+- [x] 🔴 Fluxo de onboarding (validar token, criar OWNER, definir slug/branding).
+- [x] 🟡 Stripe Customer Portal (gestão da assinatura). — `POST /api/v1/billing/portal`.
+- [ ] 🟡 Mapeamento priceId → limites do plano.
+- [~] 🟡 Estados de acesso por status (grace period). — status do tenant sincronizado (ACTIVE/PAST_DUE/CANCELED) via webhooks; **falta** aplicar bloqueio/grace period nas rotas.
+- [ ] 🟢 Pricing Table embutida na landing. — depende da landing.
+
+## Épico F — Branding
+- [x] 🔴 Modelo Branding + endpoints.
+- [ ] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — depende de `apps/admin`.
+- [ ] 🟡 Preview ao vivo no admin. — depende de `apps/admin`.
+- [ ] 🟢 Temas pré-prontos (presets).
+
+## Épico G — Marketing, SEO & Leads
+- [~] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI no admin pendente.
+- [ ] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — depende de `apps/site`.
+- [ ] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — IDs armazenados na API; injeção depende do `apps/site`.
+- [ ] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — depende de `apps/site`.
+- [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ (form depende do site).
+- [~] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação por e-mail ✅; listagem/gestão depende de `apps/admin`.
+- [x] 🟡 Status/pipeline de leads. — `LeadStatus` (NEW→CONTACTED→QUALIFIED→CONVERTED/LOST) + endpoint de atualização.
+- [ ] 🟢 Webhook de saída de leads (integração externa).
+
+## Épico H — Domínios
+- [ ] 🔴 Wildcard DNS p/ subdomínios.
+- [~] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints (add/list/verify) ✅; UI depende de `apps/admin`.
+- [ ] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — endpoints existem, mas **sem** integração real com a Cloudflare ainda.
+- [ ] 🟡 Canonical/primary + redirects.
+
+## Épico I — LGPD & Compliance
+- [ ] 🔴 Banner de consentimento de cookies (categorias). — depende dos frontends.
+- [~] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead; banner/categorias pendentes.
+- [ ] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador).
+- [ ] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação).
+- [~] 🟡 Retenção/expurgo configurável + soft delete. — soft delete (`deletedAt`) em User/Property/Lead; retenção/expurgo configurável pendente.
+- [ ] 🟡 Processo de notificação de incidente (prazo ANPD).
+- [ ] 🟢 Nomear encarregado (DPO) + canal de contato.
+
+## Épico J — Segurança & Operação
+- [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler + Helmet + CORS por `CORS_ORIGINS`.
+- [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env` (sem validação Zod ainda).
+- [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
+- [ ] 🟡 Backups automáticos do Postgres + teste de restore.
+- [ ] 🟡 Monitoramento de erros (Sentry) + uptime.
+- [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
+
+## Épico K — Super-admin (você)
+- [ ] 🟡 Painel de tenants, assinaturas e métricas (MRR, churn).
+- [ ] 🟢 Impersonação para suporte (com auditoria).

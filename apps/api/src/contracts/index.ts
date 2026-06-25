@@ -1,0 +1,228 @@
+import { z } from 'zod';
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+export const RoleSchema = z.enum(['OWNER', 'ADMIN', 'AGENT', 'EDITOR', 'MARKETING']);
+export type Role = z.infer<typeof RoleSchema>;
+
+export const TenantStatusSchema = z.enum(['PENDING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'SUSPENDED']);
+export type TenantStatus = z.infer<typeof TenantStatusSchema>;
+
+export const DomainStatusSchema = z.enum(['PENDING', 'VERIFYING', 'ACTIVE', 'ERROR']);
+export type DomainStatus = z.infer<typeof DomainStatusSchema>;
+
+export const PropertyTypeSchema = z.enum(['HOUSE', 'APARTMENT', 'LAND', 'COMMERCIAL', 'RURAL']);
+export type PropertyType = z.infer<typeof PropertyTypeSchema>;
+
+export const PropertyPurposeSchema = z.enum(['SALE', 'RENT', 'BOTH']);
+export type PropertyPurpose = z.infer<typeof PropertyPurposeSchema>;
+
+export const PropertyStatusSchema = z.enum(['ACTIVE', 'INACTIVE', 'SOLD', 'RENTED']);
+export type PropertyStatus = z.infer<typeof PropertyStatusSchema>;
+
+export const LeadStatusSchema = z.enum(['NEW', 'CONTACTED', 'QUALIFIED', 'CONVERTED', 'LOST']);
+export type LeadStatus = z.infer<typeof LeadStatusSchema>;
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+export const LoginInputSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  password: z.string().min(1, 'Senha obrigatória'),
+});
+export type LoginInput = z.infer<typeof LoginInputSchema>;
+
+export const RegisterInputSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  password: z.string().min(8, 'Senha deve ter ao menos 8 caracteres'),
+  name: z.string().min(1).optional(),
+});
+export type RegisterInput = z.infer<typeof RegisterInputSchema>;
+
+export const ChangePasswordInputSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8, 'Nova senha deve ter ao menos 8 caracteres'),
+});
+export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>;
+
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+
+export const ValidateOnboardingTokenSchema = z.object({
+  token: z.string().min(1),
+});
+export type ValidateOnboardingToken = z.infer<typeof ValidateOnboardingTokenSchema>;
+
+export const CompleteOnboardingInputSchema = z.object({
+  token: z.string().min(1),
+  name: z.string().min(1, 'Nome obrigatório'),
+  password: z.string().min(8, 'Senha deve ter ao menos 8 caracteres'),
+  slug: z
+    .string()
+    .min(3, 'Slug deve ter ao menos 3 caracteres')
+    .max(63)
+    .regex(/^[a-z0-9-]+$/, 'Slug deve conter apenas letras minúsculas, números e hífens')
+    .refine((v) => !v.startsWith('-') && !v.endsWith('-'), 'Slug não pode começar ou terminar com hífen'),
+  tenantName: z.string().min(1, 'Nome da imobiliária obrigatório'),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida')
+    .optional(),
+});
+export type CompleteOnboardingInput = z.infer<typeof CompleteOnboardingInputSchema>;
+
+// ─── User ─────────────────────────────────────────────────────────────────────
+
+export const UpdateUserInputSchema = z.object({
+  name: z.string().min(1).optional(),
+  email: z.string().email().optional(),
+});
+export type UpdateUserInput = z.infer<typeof UpdateUserInputSchema>;
+
+// ─── Tenant ───────────────────────────────────────────────────────────────────
+
+export const UpdateTenantInputSchema = z.object({
+  name: z.string().min(1).optional(),
+});
+export type UpdateTenantInput = z.infer<typeof UpdateTenantInputSchema>;
+
+// ─── Membership ───────────────────────────────────────────────────────────────
+
+export const InviteMemberInputSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  role: RoleSchema,
+});
+export type InviteMemberInput = z.infer<typeof InviteMemberInputSchema>;
+
+export const UpdateMemberRoleInputSchema = z.object({
+  role: RoleSchema,
+});
+export type UpdateMemberRoleInput = z.infer<typeof UpdateMemberRoleInputSchema>;
+
+// ─── Property ─────────────────────────────────────────────────────────────────
+
+export const AddressSchema = z.object({
+  zipCode: z.string().optional(),
+  street: z.string().optional(),
+  number: z.string().optional(),
+  complement: z.string().optional(),
+  neighborhood: z.string().optional(),
+  city: z.string(),
+  state: z.string().length(2, 'UF deve ter 2 caracteres'),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+});
+export type Address = z.infer<typeof AddressSchema>;
+
+export const CreatePropertyInputSchema = z.object({
+  title: z.string().min(1, 'Título obrigatório'),
+  description: z.string().optional(),
+  type: PropertyTypeSchema,
+  purpose: PropertyPurposeSchema,
+  price: z.number().positive().optional(),
+  bedrooms: z.number().int().min(0).optional(),
+  bathrooms: z.number().int().min(0).optional(),
+  areaM2: z.number().positive().optional(),
+  address: AddressSchema.optional(),
+});
+export type CreatePropertyInput = z.infer<typeof CreatePropertyInputSchema>;
+
+export const UpdatePropertyInputSchema = CreatePropertyInputSchema.partial();
+export type UpdatePropertyInput = z.infer<typeof UpdatePropertyInputSchema>;
+
+export const PropertyFiltersSchema = z.object({
+  type: PropertyTypeSchema.optional(),
+  purpose: PropertyPurposeSchema.optional(),
+  status: PropertyStatusSchema.optional(),
+  minPrice: z.coerce.number().positive().optional(),
+  maxPrice: z.coerce.number().positive().optional(),
+  minBedrooms: z.coerce.number().int().min(0).optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+});
+export type PropertyFilters = z.infer<typeof PropertyFiltersSchema>;
+
+// ─── Lead ─────────────────────────────────────────────────────────────────────
+
+export const CreateLeadInputSchema = z.object({
+  name: z.string().min(1, 'Nome obrigatório'),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  message: z.string().optional(),
+  propertyId: z.string().optional(),
+  source: z.string().optional(),
+  utm: z.record(z.string()).optional(),
+  consent: z.boolean(),
+});
+export type CreateLeadInput = z.infer<typeof CreateLeadInputSchema>;
+
+export const UpdateLeadStatusInputSchema = z.object({
+  status: LeadStatusSchema,
+});
+export type UpdateLeadStatusInput = z.infer<typeof UpdateLeadStatusInputSchema>;
+
+// ─── Branding ─────────────────────────────────────────────────────────────────
+
+export const BannerSchema = z.object({
+  imageUrl: z.string().url(),
+  link: z.string().optional(),
+  alt: z.string().optional(),
+});
+export type Banner = z.infer<typeof BannerSchema>;
+
+export const UpdateBrandingInputSchema = z.object({
+  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  buttonColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  radius: z.enum(['sm', 'md', 'lg']).optional(),
+  fontFamily: z.string().optional(),
+  logoUrl: z.string().url().nullable().optional(),
+  faviconUrl: z.string().url().nullable().optional(),
+  banners: z.array(BannerSchema).optional(),
+});
+export type UpdateBrandingInput = z.infer<typeof UpdateBrandingInputSchema>;
+
+// ─── Domain ───────────────────────────────────────────────────────────────────
+
+export const AddDomainInputSchema = z.object({
+  hostname: z
+    .string()
+    .min(1)
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9\-\.]+[a-zA-Z0-9]$/, 'Hostname inválido'),
+});
+export type AddDomainInput = z.infer<typeof AddDomainInputSchema>;
+
+// ─── Marketing ────────────────────────────────────────────────────────────────
+
+export const UpdateMarketingConfigInputSchema = z.object({
+  ga4Id: z.string().nullable().optional(),
+  gtmId: z.string().nullable().optional(),
+  metaPixelId: z.string().nullable().optional(),
+  customHead: z.string().nullable().optional(),
+});
+export type UpdateMarketingConfigInput = z.infer<typeof UpdateMarketingConfigInputSchema>;
+
+export const UpsertPageSeoInputSchema = z.object({
+  path: z.string().startsWith('/', 'Path deve começar com /'),
+  title: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  ogImage: z.string().url().nullable().optional(),
+  robots: z.string().nullable().optional(),
+});
+export type UpsertPageSeoInput = z.infer<typeof UpsertPageSeoInputSchema>;
+
+// ─── Shared / Pagination ──────────────────────────────────────────────────────
+
+export const PaginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
+
+export type PaginatedResponse<T> = {
+  data: T[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+};

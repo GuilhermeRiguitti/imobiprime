@@ -1,0 +1,95 @@
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Req,
+  Res,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { AuthService } from './auth.service';
+import { SessionService } from '../../common/session/session.service';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { Public } from '../../common/decorators/public.decorator';
+import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
+import {
+  LoginInputSchema,
+  RegisterInputSchema,
+  ChangePasswordInputSchema,
+  type LoginInput,
+  type RegisterInput,
+  type ChangePasswordInput,
+} from '../../contracts';
+
+@ApiTags('Auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  @Public()
+  @Post('register')
+  @ApiOperation({ summary: 'Criar conta e abrir sessão' })
+  @Throttle({ short: { ttl: 60_000, limit: 5 } })
+  async register(
+    @Body(new ZodValidationPipe(RegisterInputSchema)) dto: RegisterInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.authService.register(dto);
+    const session = await this.sessions.get(req, res);
+    session.userId = user.id;
+    await session.save();
+    return { user };
+  }
+
+  @Public()
+  @Post('login')
+  @ApiOperation({ summary: 'Autenticar e abrir sessão (cookie httpOnly)' })
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ short: { ttl: 60_000, limit: 5 } })
+  async login(
+    @Body(new ZodValidationPipe(LoginInputSchema)) dto: LoginInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.authService.validateUser(dto);
+    const session = await this.sessions.get(req, res);
+    session.userId = user.id;
+    await session.save();
+    return { user };
+  }
+
+  @Public()
+  @Post('logout')
+  @ApiOperation({ summary: 'Encerrar sessão (idempotente)' })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.sessions.get(req, res);
+    session.destroy();
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'Identidade da sessão atual' })
+  @ApiCookieAuth()
+  async me(@CurrentUser() user: CurrentUserPayload) {
+    return user;
+  }
+
+  @Post('change-password')
+  @ApiOperation({ summary: 'Alterar senha' })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiCookieAuth()
+  async changePassword(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body(new ZodValidationPipe(ChangePasswordInputSchema)) dto: ChangePasswordInput,
+  ) {
+    await this.authService.changePassword(user.userId, dto);
+  }
+}
