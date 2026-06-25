@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -65,5 +66,45 @@ export class AuthService {
     await this.prisma.auditLog.create({
       data: { actorId: userId, action: 'auth.password_changed' },
     });
+  }
+
+  /** Imobiliárias às quais o usuário tem acesso — alimenta o picker pós-login. */
+  async listUserTenants(userId: string) {
+    const memberships = await this.prisma.membership.findMany({
+      where: { userId },
+      select: {
+        role: true,
+        tenant: { select: { id: true, slug: true, name: true, status: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return memberships.map((m) => ({
+      tenantId: m.tenant.id,
+      slug: m.tenant.slug,
+      name: m.tenant.name,
+      status: m.tenant.status,
+      role: m.role,
+    }));
+  }
+
+  /** Valida que o usuário é membro do tenant (gate antes de gravar a seleção na sessão). */
+  async assertMembership(userId: string, tenantId: string) {
+    const membership = await this.prisma.membership.findUnique({
+      where: { userId_tenantId: { userId, tenantId } },
+      include: { tenant: { select: { id: true, slug: true, name: true, status: true } } },
+    });
+
+    if (!membership) throw new ForbiddenException('Você não é membro desta imobiliária');
+    if (['CANCELED', 'SUSPENDED'].includes(membership.tenant.status)) {
+      throw new ForbiddenException('Imobiliária inativa ou suspensa');
+    }
+
+    return {
+      tenantId: membership.tenant.id,
+      slug: membership.tenant.slug,
+      name: membership.tenant.name,
+      role: membership.role,
+    };
   }
 }

@@ -51,10 +51,13 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Sessão inválida');
     }
 
-    (req as Request & { user: { userId: string; email: string } }).user = {
-      userId: user.id,
-      email: user.email,
+    const authedReq = req as Request & {
+      user: { userId: string; email: string };
+      activeTenantId?: string;
     };
+    authedReq.user = { userId: user.id, email: user.email };
+    // Disponibiliza a seleção de tenant da sessão para o TenantGuard.
+    authedReq.activeTenantId = session.activeTenantId;
     return true;
   }
 }

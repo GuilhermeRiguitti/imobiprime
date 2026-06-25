@@ -27,7 +27,7 @@ async function bootstrap() {
   // da plataforma (*.imobimaster.com.br = painel por tenant). Origens de domínios
   // custom (site público) devem chamar a API server-side (BFF) ou ser liberadas
   // via lookup na tabela Domain numa evolução futura.
-  const platformDomain = configService.get<string>('platformDomain', 'imobibrasil.com.br');
+  const platformDomain = configService.get<string>('platformDomain', 'imobimaster.com.br');
   app.enableCors({
     origin: (origin, callback) => {
       // Sem Origin: server-to-server, curl, apps mobile → permitido.

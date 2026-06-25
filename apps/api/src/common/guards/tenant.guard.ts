@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 type AuthedRequest = Request & {
   user?: { userId: string; email: string };
+  activeTenantId?: string;
   membership?: { tenantId: string; role: Role };
 };
 
@@ -67,11 +68,14 @@ export class TenantGuard implements CanActivate {
         });
         if (domain && domain.status === 'ACTIVE') return domain.tenantId;
       } catch {
-        // Origin malformado — segue para o fallback.
+        // Origin malformado — segue para os próximos.
       }
     }
 
-    // 2) Fallback: header explícito (Swagger / server-to-server / dev).
+    // 2) Seleção do picker pós-login, guardada na sessão (admin host único).
+    if (req.activeTenantId) return req.activeTenantId;
+
+    // 3) Fallback: header explícito (Swagger / server-to-server / dev local).
     const header = req.headers['x-tenant-id'];
     return typeof header === 'string' && header.length > 0 ? header : undefined;
   }

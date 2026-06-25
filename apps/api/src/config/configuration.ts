@@ -4,7 +4,7 @@ export default () => ({
   corsOrigins: process.env.CORS_ORIGINS ?? 'http://localhost:3001',
   // Domínio raiz da plataforma (subdomínios de tenant + cookie compartilhado).
   // Codinome do projeto é "imobimaster"; o domínio de produção é configurável aqui.
-  platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobibrasil.com.br',
+  platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobimaster.com.br',
 
   database: {
     url: process.env.DATABASE_URL,

@@ -44,6 +44,11 @@ export const ChangePasswordInputSchema = z.object({
 });
 export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>;
 
+export const SelectTenantInputSchema = z.object({
+  tenantId: z.string().min(1),
+});
+export type SelectTenantInput = z.infer<typeof SelectTenantInputSchema>;
+
 // ─── Onboarding ───────────────────────────────────────────────────────────────
 
 export const ValidateOnboardingTokenSchema = z.object({

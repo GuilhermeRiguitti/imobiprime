@@ -20,9 +20,11 @@ import {
   LoginInputSchema,
   RegisterInputSchema,
   ChangePasswordInputSchema,
+  SelectTenantInputSchema,
   type LoginInput,
   type RegisterInput,
   type ChangePasswordInput,
+  type SelectTenantInput,
 } from '../../contracts';
 
 @ApiTags('Auth')
@@ -80,6 +82,30 @@ export class AuthController {
   @ApiCookieAuth()
   async me(@CurrentUser() user: CurrentUserPayload) {
     return user;
+  }
+
+  @Get('memberships')
+  @ApiOperation({ summary: 'Imobiliárias do usuário (alimenta o picker pós-login)' })
+  @ApiCookieAuth()
+  async memberships(@CurrentUser() user: CurrentUserPayload) {
+    return this.authService.listUserTenants(user.userId);
+  }
+
+  @Post('select-tenant')
+  @ApiOperation({ summary: 'Selecionar imobiliária ativa (grava na sessão)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth()
+  async selectTenant(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body(new ZodValidationPipe(SelectTenantInputSchema)) dto: SelectTenantInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const tenant = await this.authService.assertMembership(user.userId, dto.tenantId);
+    const session = await this.sessions.get(req, res);
+    session.activeTenantId = tenant.tenantId;
+    await session.save();
+    return { activeTenant: tenant };
   }
 
   @Post('change-password')
