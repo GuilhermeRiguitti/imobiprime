@@ -106,7 +106,7 @@ export class OnboardingService {
       `Onboarding concluído: tenant ${result.tenant.id} (${dto.slug}) por ${record.email}`,
     );
 
-    const loginUrl = this.config.get<string>('app.url', 'http://localhost:3001');
+    const loginUrl = this.config.get<string>('app.url', 'http://localhost:3002');
     await this.email.sendWelcomeEmail(record.email, dto.name, loginUrl);
 
     return {
@@ -147,7 +147,7 @@ export class OnboardingService {
 
     const base = this.config.get<string>(
       'app.onboardingUrl',
-      'http://localhost:3001/onboarding',
+      'http://localhost:3002/onboarding',
     );
 
     this.logger.log(`[MOCK] Onboarding iniciado para ${email} (tenant ${tenant.id})`);

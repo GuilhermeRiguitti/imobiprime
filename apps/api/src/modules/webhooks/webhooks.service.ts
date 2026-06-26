@@ -26,7 +26,7 @@ export class WebhooksService {
       apiVersion: '2025-02-24.acacia',
     });
     this.webhookSecret = config.get<string>('stripe.webhookSecret', '');
-    this.onboardingBaseUrl = config.get<string>('app.onboardingUrl', 'http://localhost:3001/onboarding');
+    this.onboardingBaseUrl = config.get<string>('app.onboardingUrl', 'http://localhost:3002/onboarding');
   }
 
   async handleStripeWebhook(rawBody: Buffer, signature: string): Promise<void> {

@@ -21,6 +21,6 @@ COPY apps/api/ ./apps/api/
 # Gerar Prisma Client (schema em apps/api/prisma/schema.prisma)
 RUN pnpm --filter @imobimaster/api db:generate
 
-EXPOSE 3000
+EXPOSE 3001
 
 CMD ["pnpm", "--filter", "@imobimaster/api", "dev"]

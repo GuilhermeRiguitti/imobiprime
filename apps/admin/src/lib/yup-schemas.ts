@@ -33,3 +33,65 @@ export const onboardingSchema = yup.object({
 });
 
 export type OnboardingFormValues = yup.InferType<typeof onboardingSchema>;
+
+// ── Branding ────────────────────────────────────────────────────────────────
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const hex = (def: string) =>
+  yup.string().required('Cor obrigatória').matches(HEX, 'Cor inválida (ex.: #2563eb)').default(def);
+
+/** Aceita URL http(s) ou vazio (o editor usa string vazia para "sem valor"). */
+const urlOrEmpty = yup
+  .string()
+  .default('')
+  .test('url', 'URL inválida (use http(s)://…)', (v) => !v || /^https?:\/\/.+/i.test(v));
+
+export const brandingSchema = yup.object({
+  themeMode: yup.string().oneOf(['light', 'dark', 'auto']).default('light'),
+
+  primaryColor: hex('#2563eb'),
+  secondaryColor: hex('#1e293b'),
+  accentColor: hex('#0ea5e9'),
+  backgroundColor: hex('#ffffff'),
+  textColor: hex('#0f172a'),
+  buttonColor: hex('#2563eb'),
+  buttonTextColor: hex('#ffffff'),
+  headerColor: hex('#ffffff'),
+  footerColor: hex('#1e293b'),
+
+  fontFamily: yup.string().required('Informe a fonte').default('Inter'),
+  headingFontFamily: yup.string().default(''),
+
+  radius: yup.string().oneOf(['none', 'sm', 'md', 'lg', 'xl', 'full']).default('md'),
+  headerStyle: yup.string().oneOf(['solid', 'transparent', 'minimal']).default('solid'),
+
+  logoUrl: urlOrEmpty,
+  logoDarkUrl: urlOrEmpty,
+  faviconUrl: urlOrEmpty,
+  ogImageUrl: urlOrEmpty,
+
+  banners: yup
+    .array(
+      yup.object({
+        imageUrl: urlOrEmpty,
+        link: urlOrEmpty,
+        alt: yup.string().default(''),
+      }),
+    )
+    .default([]),
+
+  socialLinks: yup
+    .object({
+      instagram: urlOrEmpty,
+      facebook: urlOrEmpty,
+      whatsapp: yup.string().default(''),
+      youtube: urlOrEmpty,
+      linkedin: urlOrEmpty,
+      x: urlOrEmpty,
+      website: urlOrEmpty,
+    })
+    .default({}),
+});
+
+export type BrandingFormValues = yup.InferType<typeof brandingSchema>;

@@ -34,8 +34,8 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 `EM DESENVOLVIMENTO` (atualizado 2026-06-24).
 
 - **`apps/api` (NestJS + Prisma):** estruturada, com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing). Falta gerar a primeira migração Prisma.
-- **`apps/admin` (Next.js):** iniciado (2026-06-25) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + react-hook-form + yup + react-imask + TanStack Query. Telas de login, onboarding, seletor de imobiliária e dashboard (com RBAC). Falta o miolo (imóveis, leads, equipe, branding, marketing, billing).
-- **`apps/site` (Next.js, multi-tenant por hostname):** não iniciado.
+- **`apps/admin` (Next.js):** iniciado (2026-06-25) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + react-hook-form + yup + react-imask + TanStack Query. Telas de login, onboarding, seletor de imobiliária, dashboard (com RBAC) e **editor de branding** (`/dashboard/branding`, com preview ao vivo). Falta o miolo (imóveis, leads, equipe, marketing, billing).
+- **`apps/site` (Next.js, multi-tenant por hostname):** iniciado (2026-06-25) — vitrine pública que resolve o tenant pelo Host, aplica o **branding via CSS variables** (cores, fonte Google, radius), e renderiza header/hero/grid de imóveis/detalhe + formulário de lead (server action). Consome os endpoints `/public/*`. Falta filtros/busca, ISR e upload de mídia.
 - **`packages/`:** vazio — ver divergência sobre o split de packages em [02](02-architecture.md).
 
 > **Divergências doc ↔ código:** alinhados em 2026-06-25 (auth por **sessão iron-session**, **API self-contained**, **4 cargos** ADMIN/MODERADOR/EDITOR/MARKETING, topologia de domínios admin/site). O único doc mantido como **plano original/histórico** é [03 — Prompt-Mestre](03-master-prompt.md) (ainda descreve JWT e split de packages). Estrutura real no `CLAUDE.md` (raiz).

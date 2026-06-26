@@ -58,11 +58,12 @@ imobimaster/
 ### apps/admin (Next.js) — host única `admin.imobimaster.com.br`
 - **Iniciado (2026-06-25).** Next 14 App Router + **shadcn/ui** + **react-hook-form** + **yup** + **react-imask** + **TanStack Query** + client `fetch` tipado (`credentials:'include'`).
 - Autenticação por sessão (cookie) + **picker de imobiliária pós-login** (multi-tenant). RBAC no front espelha a matriz do backend — **apenas UX**; a API é o gate real.
-- Telas prontas: login, onboarding, seletor de imobiliária, dashboard. A construir: imóveis, anúncios, equipe/permissões, branding, marketing/SEO, leads, billing (portal Stripe), domínio.
+- Telas prontas: login, onboarding, seletor de imobiliária, dashboard (layout com nav RBAC) e **editor de branding** (`/dashboard/branding` — cores/tema/tipografia/logos/banners/social, com preview ao vivo). A construir: imóveis, anúncios, equipe/permissões, marketing/SEO, leads, billing (portal Stripe), domínio.
 
-### apps/site (Next.js)
-- **Resolve o tenant pelo hostname** (middleware). SSR/ISR para SEO.
-- Lê branding + imóveis + config de marketing da API. Renderiza meta tags, tracking e formulários de lead dinamicamente.
+### apps/site (Next.js) — vitrine pública multi-tenant
+- **Iniciado (2026-06-25).** Resolve o tenant pelo **Host** (`getSiteHost()` lê os headers; em dev usa `SITE_DEV_TENANT`). SSR dinâmico (host-based); ISR é evolução.
+- Consome os endpoints **`/public/*`** (sem auth): `GET /public/site`, `/public/properties`, `/public/properties/:id`.
+- Aplica o **branding via CSS variables** no `<body>` (cores, fonte Google dinâmica, radius) + `generateMetadata` (title/favicon/OG). Lead via **server action** (server-side → sem CORS, sem expor a API).
 
 ## 4. Hospedagem (decisão tomada)
 | Componente | Onde | Motivo |
@@ -91,5 +92,16 @@ imobimaster/
 > Para registrar ADRs formais use a skill `engineering:architecture`.
 
 ## 6. Ambientes
-- `local` (docker-compose: postgres) · `staging` · `production`.
+- `local` · `staging` · `production`.
 - Variáveis em `.env` por app; segredos no provedor (Railway/Vercel). Ver [10](10-security.md).
+
+### Dev local (portas)
+Infra via Docker (`docker-compose.yml`: postgres + redis); os 3 apps rodam no host via `pnpm dev` (Turbo).
+
+| App | Porta | URL |
+|-----|-------|-----|
+| **site** (Next.js — vitrine pública) | **3000** | http://localhost:3000 |
+| **api** (NestJS) | **3001** | http://localhost:3001/api/v1 |
+| **admin** (Next.js — painel) | **3002** | http://localhost:3002 |
+
+Fluxo: `pnpm infra:up` (sobe **só** postgres + redis) → `pnpm dev` (sobe os 3 apps). Os frontends apontam para a API em `:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`); CORS da API libera `:3002` (admin) e `:3000` (site). O serviço `api` do `docker-compose.yml` também escuta `:3001` — não use junto com `pnpm dev` (conflito de porta).

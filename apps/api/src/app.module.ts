@@ -20,6 +20,7 @@ import { LeadsModule } from './modules/leads/leads.module';
 import { BrandingModule } from './modules/branding/branding.module';
 import { DomainsModule } from './modules/domains/domains.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
+import { PublicModule } from './modules/public/public.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { MarketingModule } from './modules/marketing/marketing.module';
     BrandingModule,
     DomainsModule,
     MarketingModule,
+    PublicModule,
   ],
   controllers: [AppController],
   providers: [

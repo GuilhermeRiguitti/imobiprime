@@ -15,9 +15,9 @@ async function bootstrap() {
   });
 
   const configService = app.get(ConfigService);
-  const port = configService.get<number>('port', 3000);
+  const port = configService.get<number>('port', 3001);
   const nodeEnv = configService.get<string>('nodeEnv', 'development');
-  const corsOriginsStr = configService.get<string>('corsOrigins', 'http://localhost:3001');
+  const corsOriginsStr = configService.get<string>('corsOrigins', 'http://localhost:3002,http://localhost:3000');
   const corsOrigins = corsOriginsStr.split(',').map((o) => o.trim());
 
   // ─── Security ───────────────────────────────────────────────────────────────

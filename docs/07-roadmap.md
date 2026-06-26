@@ -19,9 +19,9 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 
 ## Fase 2 — Imóveis, Anúncios & Site público — 🟡 parcial (backend ✅)
 - ✅ CRUD de Property + ✅ Listing (modelos + endpoints); 🟡 PropertyMedia modelado, ⬜ upload p/ R2/Supabase.
-- ⬜ Site: vitrine, listagem com filtros, página de detalhe; resolução por hostname (depende de `apps/site`).
-- 🟡 Branding por tenant servido pela API (modelo + endpoints ✅); ⬜ aplicação via CSS variables no site.
-- **DoD:** ⬜ depende do `apps/site`.
+- 🟡 Site: ✅ vitrine + página de detalhe + resolução por hostname (`apps/site`, endpoints `/public/*`); ⬜ filtros/busca e ISR.
+- ✅ Branding por tenant servido pela API + **aplicado via CSS variables no site** (cores, fonte Google, radius); ✅ **editor no admin** (`/dashboard/branding` com preview ao vivo, 2026-06-26); ⬜ upload de mídia.
+- **DoD:** 🟡 vitrine renderiza com a marca do tenant e o editor de branding já existe no admin; falta filtros/ISR e o upload de mídia.
 
 ## Fase 3 — Billing (Stripe) — 🟡 parcial (backend ✅)
 - ✅ Webhook idempotente (`WebhookEvent`), provisionamento de tenant; ⬜ Pricing Table na landing.

@@ -51,9 +51,9 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/imobimaster
       REDIS_URL: redis://redis:6379
-      PORT: 3000
+      PORT: 3001
     ports:
-      - '3000:3000'
+      - '3001:3001'
     volumes:
       # Volume mount para hot-reload do código-fonte
       - .:/app

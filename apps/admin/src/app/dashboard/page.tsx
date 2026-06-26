@@ -1,68 +1,30 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSession } from '@/hooks/use-session';
+import Link from 'next/link';
 import { usePermissions } from '@/hooks/use-permissions';
-import { authApi } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api-client';
-import { ROLE_LABELS, type Permission } from '@/lib/permissions';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Can } from '@/components/can';
+import type { Permission } from '@/lib/permissions';
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const qc = useQueryClient();
-  const { data, error, isLoading } = useSession();
-  const { role } = usePermissions();
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (error instanceof ApiError && error.isUnauthorized) {
-      router.replace('/login');
-      return;
-    }
-    if (data && !data.activeTenant) router.replace('/');
-  }, [isLoading, error, data, router]);
-
-  const logout = useMutation({
-    mutationFn: () => authApi.logout(),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['session'] });
-      router.replace('/login');
-    },
-  });
-
-  if (isLoading || !data?.activeTenant) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Carregando…
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{data.activeTenant.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {data.user?.email} · {role ? ROLE_LABELS[role] : '—'}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {data.memberships.length > 1 && (
-            <Button variant="outline" onClick={() => router.push('/select-tenant')}>
-              Trocar imobiliária
+    <div className="space-y-6">
+      <Can permission="branding.edit">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Marca & Site</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Personalize cores, fontes, logos e banners da sua vitrine pública.
+            </p>
+            <Button asChild>
+              <Link href="/dashboard/branding">Personalizar</Link>
             </Button>
-          )}
-          <Button variant="ghost" onClick={() => logout.mutate()} disabled={logout.isPending}>
-            Sair
-          </Button>
-        </div>
-      </header>
+          </CardContent>
+        </Card>
+      </Can>
 
       <Card>
         <CardHeader>
@@ -81,17 +43,6 @@ export default function DashboardPage() {
           </ul>
         </CardContent>
       </Card>
-
-      <Can
-        permission="property.delete"
-        fallback={
-          <p className="text-xs text-muted-foreground">
-            (Seu cargo não vê o botão de remover imóvel — e a API também bloquearia.)
-          </p>
-        }
-      >
-        <Button variant="destructive">Remover imóvel (visível só para quem pode)</Button>
-      </Can>
     </div>
   );
 }

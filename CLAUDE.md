@@ -74,8 +74,10 @@ apps/api/
 ### Rotas-chave
 - `GET /health` — sem prefixo.
 - `POST /webhooks/stripe` — sem prefixo, raw body, verificação de assinatura.
-- `GET /api/v1/tenants/public-config?hostname=` — consumida pelo `apps/site`.
-- `POST /api/v1/onboarding/complete` — fluxo pós-checkout.
+- `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug).
+- `GET /api/v1/tenants/public-config?hostname=` — config pública por hostname.
+- `GET /api/v1/auth/me` · `/auth/memberships` · `POST /auth/select-tenant` — bootstrap + picker de tenant do admin.
+- `POST /api/v1/onboarding/complete` — fluxo pós-checkout. `POST /api/v1/onboarding/dev/mock-checkout` — dev (sem Stripe).
 - `POST /api/v1/billing/portal` — Stripe Customer Portal.
 
 ## Comandos
@@ -115,11 +117,21 @@ cp .env.example .env     # preencher DATABASE_URL, SESSION_SECRET (≥32 chars),
 pnpm install
 pnpm --filter @imobimaster/api db:generate
 pnpm --filter @imobimaster/api db:migrate
-docker-compose up -d     # postgres + redis + api (hot-reload)
+pnpm infra:up            # sobe SÓ a infra: postgres + redis
+pnpm dev                 # sobe os 3 apps no host (Turbo)
 ```
 
-- `docker-compose.yml` — dev (postgres + redis + api).
-- `docker-compose.prod.yml` — prod (postgres + redis + migrate + api, multi-stage build).
+**Portas de dev** (cada app na sua — não colidem):
+
+| App | Porta | URL |
+|-----|-------|-----|
+| `apps/site` (vitrine pública) | **3000** | http://localhost:3000 |
+| `apps/api` (NestJS) | **3001** | http://localhost:3001/api/v1 · Swagger em `/api/docs` |
+| `apps/admin` (painel) | **3002** | http://localhost:3002 |
+
+- Frontends chamam a API em `:3001` (`NEXT_PUBLIC_API_URL` no admin, `API_URL` no site). CORS da API libera `:3002` (admin) e `:3000` (site); URLs de onboarding/login apontam para o admin (`:3002`).
+- `docker-compose.yml` — dev (postgres + redis + api **na 3001**). ⚠️ Se subir a API pelo Docker (`pnpm docker:up`), **não** rode `pnpm dev` junto (briga pela 3001). Para o fluxo host-only use `pnpm infra:up` (só postgres+redis) + `pnpm dev`.
+- `docker-compose.prod.yml` — prod (postgres + redis + migrate + api, multi-stage build; usa domínios, não portas localhost).
 
 ## Stack
 

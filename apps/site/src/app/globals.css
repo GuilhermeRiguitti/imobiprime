@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* As variáveis --brand-* são injetadas no <body> pelo layout, a partir do
+   Branding do tenant (cores, fonte, radius). Aqui só as consumimos. */
+@layer base {
+  body {
+    font-family: var(--brand-font, Inter), system-ui, -apple-system, sans-serif;
+    color: var(--brand-text, #0f172a);
+    background-color: var(--brand-bg, #ffffff);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--brand-heading-font, var(--brand-font, Inter)), system-ui, sans-serif;
+  }
+}

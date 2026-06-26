@@ -1,7 +1,7 @@
 export default () => ({
-  port: parseInt(process.env.PORT ?? '3000', 10),
+  port: parseInt(process.env.PORT ?? '3001', 10),
   nodeEnv: process.env.NODE_ENV ?? 'development',
-  corsOrigins: process.env.CORS_ORIGINS ?? 'http://localhost:3001',
+  corsOrigins: process.env.CORS_ORIGINS ?? 'http://localhost:3002,http://localhost:3000',
   // Domínio raiz da plataforma (subdomínios de tenant + cookie compartilhado).
   // Codinome do projeto é "imobimaster"; o domínio de produção é configurável aqui.
   platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobimaster.com.br',
@@ -33,8 +33,8 @@ export default () => ({
   },
 
   app: {
-    url: process.env.APP_URL ?? 'http://localhost:3000',
+    url: process.env.APP_URL ?? 'http://localhost:3002',
     onboardingUrl:
-      process.env.APP_ONBOARDING_URL ?? 'http://localhost:3001/onboarding',
+      process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
   },
 });

@@ -33,13 +33,13 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Importação em massa (CSV) — pós-MVP.
 
 ## Épico D — Site público
-> Bloqueado: depende de `apps/site` (não iniciado). A API já expõe `GET /api/v1/tenants/public-config?hostname=` para suportá-lo.
-- [ ] 🔴 Middleware de resolução de tenant por hostname (+ cache).
-- [ ] 🔴 Vitrine, listagem e página de detalhe (SSR/ISR).
-- [ ] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners).
+> `apps/site` iniciado (2026-06-25). Endpoints públicos: `GET /api/v1/public/site`, `/public/properties`, `/public/properties/:id` (resolvem tenant por hostname/slug). `tenants/public-config` continua disponível.
+- [x] 🔴 Resolução de tenant por hostname. — `getSiteHost()` (Host header; dev via `SITE_DEV_TENANT`). [~] cache/edge ainda não.
+- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + `/imoveis/[id]` (SSR dinâmico). [~] ISR pendente.
+- [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — aplicado no `<body>` a partir do Branding.
 - [ ] 🟡 Revalidação ISR ao salvar branding/imóvel.
-- [ ] 🟡 Página 404/indisponível para hostname desconhecido/suspenso.
-- [ ] 🟢 Compartilhamento social (OG) por imóvel.
+- [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout.
+- [~] 🟢 Compartilhamento social (OG) por imóvel. — OG no nível do site (`generateMetadata`); por imóvel pendente.
 
 ## Épico E — Billing (Stripe)
 - [x] 🔴 Modelos Subscription, OnboardingToken, WebhookEvent.
@@ -55,8 +55,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico F — Branding
 - [x] 🔴 Modelo Branding + endpoints. — **schema expandido (2026-06-25):** tema (light/dark/auto), paleta completa (primary/secondary/accent/background/text/button/header/footer), tipografia (corpo + títulos via Google Fonts), `radius` (none→full), `headerStyle`, logos (claro/escuro), favicon, ogImage, banners e `socialLinks`. Sem CSS/script cru (anti-XSS).
-- [ ] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — depende de `apps/admin`.
-- [ ] 🟡 Preview ao vivo no admin. — depende de `apps/admin`.
+- [x] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — **`/dashboard/branding`** (2026-06-26): tema/forma, paleta completa, tipografia, logos/favicon/OG, banners (`useFieldArray`) e redes sociais. RHF + yup; save gated por `branding.edit` (UX) — API é o gate real (ADMIN/MARKETING).
+- [x] 🟡 Preview ao vivo no admin. — `BrandingPreview` espelha a vitrine (header/hero/card/footer) a partir de `form.watch()`.
 - [ ] 🟢 Temas pré-prontos (presets).
 
 ## Épico G — Marketing, SEO & Leads
