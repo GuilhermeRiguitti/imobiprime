@@ -96,12 +96,13 @@ imobimaster/
 - Variáveis em `.env` por app; segredos no provedor (Railway/Vercel). Ver [10](10-security.md).
 
 ### Dev local (portas)
-Infra via Docker (`docker-compose.yml`: postgres + redis); os 3 apps rodam no host via `pnpm dev` (Turbo).
 
-| App | Porta | URL |
-|-----|-------|-----|
-| **site** (Next.js — vitrine pública) | **3000** | http://localhost:3000 |
-| **api** (NestJS) | **3001** | http://localhost:3001/api/v1 |
-| **admin** (Next.js — painel) | **3002** | http://localhost:3002 |
+| App | Porta | Onde (padrão) | URL |
+|-----|-------|----------------|-----|
+| **site** (Next.js — vitrine pública) | **3000** | host | http://localhost:3000 |
+| **api** (NestJS) | **3001** | container | http://localhost:3001/api/v1 |
+| **admin** (Next.js — painel) | **3002** | host | http://localhost:3002 |
 
-Fluxo: `pnpm infra:up` (sobe **só** postgres + redis) → `pnpm dev` (sobe os 3 apps). Os frontends apontam para a API em `:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`); CORS da API libera `:3002` (admin) e `:3000` (site). O serviço `api` do `docker-compose.yml` também escuta `:3001` — não use junto com `pnpm dev` (conflito de porta).
+**Fluxo padrão (API no container, paridade com prod):** `pnpm docker:up` (postgres + redis + API) → `pnpm dev:web` (sobe **só** admin + site no host; em prod eles vão para a Vercel, não containerizam). Os frontends apontam para a API em `:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`); CORS da API libera `:3002` (admin) e `:3000` (site). O serviço `api` lê o `.env` da raiz.
+
+**Alternativa (tudo no host):** `pnpm infra:up` (só postgres + redis) → `pnpm dev` (os 3 apps no host). ⚠️ Não misture: `docker:up` + `dev` brigam pela 3001 (API no container e no host).

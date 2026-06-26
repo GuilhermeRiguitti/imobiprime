@@ -1,0 +1,33 @@
+# Dependências e artefatos de build do HOST não devem entrar no contexto Docker.
+# (Sem isto, COPY despeja o node_modules do host — symlinks pnpm para o store do
+#  host — por cima do que o `pnpm install` montou no container, quebrando o Prisma.)
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+
+# Git / IDE / SO
+.git
+.gitignore
+.vscode
+.idea
+**/.DS_Store
+
+# Segredos não devem ser baked na imagem (o compose injeta via env_file em runtime)
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.prod
+.env.prod.example
+
+# Logs e temporários
+**/*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Docker / docs (não precisam no build da imagem)
+docker-compose*.yml
+Dockerfile*
+**/*.md
+docs
