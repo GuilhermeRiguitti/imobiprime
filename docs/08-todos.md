@@ -54,7 +54,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Pricing Table embutida na landing. — depende da landing.
 
 ## Épico F — Branding
-- [x] 🔴 Modelo Branding + endpoints.
+- [x] 🔴 Modelo Branding + endpoints. — **schema expandido (2026-06-25):** tema (light/dark/auto), paleta completa (primary/secondary/accent/background/text/button/header/footer), tipografia (corpo + títulos via Google Fonts), `radius` (none→full), `headerStyle`, logos (claro/escuro), favicon, ogImage, banners e `socialLinks`. Sem CSS/script cru (anti-XSS).
 - [ ] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — depende de `apps/admin`.
 - [ ] 🟡 Preview ao vivo no admin. — depende de `apps/admin`.
 - [ ] 🟢 Temas pré-prontos (presets).

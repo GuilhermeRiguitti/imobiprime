@@ -138,17 +138,42 @@ model Domain {
 // ─── Branding ─────────────────────────────────────────────────────────────────
 
 model Branding {
-  id             String   @id @default(cuid())
-  tenantId       String   @unique
-  primaryColor   String   @default("#2563eb")
-  secondaryColor String   @default("#1e293b")
-  buttonColor    String   @default("#2563eb")
-  radius         String   @default("md")
-  fontFamily     String   @default("Inter")
-  logoUrl        String?
-  faviconUrl     String?
-  banners        Json?
-  updatedAt      DateTime @updatedAt
+  id       String @id @default(cuid())
+  tenantId String @unique
+
+  // Tema
+  themeMode String @default("light") // light | dark | auto
+
+  // Cores (hex #RRGGBB)
+  primaryColor    String  @default("#2563eb")
+  secondaryColor  String  @default("#1e293b")
+  accentColor     String  @default("#0ea5e9")
+  backgroundColor String  @default("#ffffff")
+  textColor       String  @default("#0f172a")
+  buttonColor     String  @default("#2563eb")
+  buttonTextColor String  @default("#ffffff")
+  headerColor     String? // null = deriva do tema
+  footerColor     String?
+
+  // Tipografia (nomes de Google Fonts)
+  fontFamily        String  @default("Inter") // corpo
+  headingFontFamily String? // títulos (null = usa fontFamily)
+
+  // Forma / estilo
+  radius      String @default("md")    // none | sm | md | lg | xl | full
+  headerStyle String @default("solid") // solid | transparent | minimal
+
+  // Imagens
+  logoUrl     String?
+  logoDarkUrl String? // logo para fundos escuros
+  faviconUrl  String?
+  ogImageUrl  String? // imagem padrão de compartilhamento social
+
+  // Conteúdo
+  banners     Json? // [{ imageUrl, link, alt }]
+  socialLinks Json? // { instagram, facebook, whatsapp, youtube, linkedin, x, website }
+
+  updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }

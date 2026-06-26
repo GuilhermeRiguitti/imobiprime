@@ -16,17 +16,20 @@ export class BrandingService {
   }
 
   async update(tenantId: string, dto: UpdateBrandingInput, actorId: string) {
+    // Campos Json precisam de cast; só inclui no payload se vierem no dto.
+    const { banners, socialLinks, ...rest } = dto;
+    const data: Prisma.BrandingUncheckedUpdateInput = {
+      ...rest,
+      ...(banners !== undefined ? { banners: banners as Prisma.InputJsonValue } : {}),
+      ...(socialLinks !== undefined
+        ? { socialLinks: socialLinks as Prisma.InputJsonValue }
+        : {}),
+    };
+
     const branding = await this.prisma.branding.upsert({
       where: { tenantId },
-      create: {
-        tenantId,
-        ...dto,
-        banners: dto.banners as Prisma.InputJsonValue | undefined,
-      },
-      update: {
-        ...dto,
-        banners: dto.banners as Prisma.InputJsonValue | undefined,
-      },
+      create: { tenantId, ...data } as Prisma.BrandingUncheckedCreateInput,
+      update: data,
     });
 
     await this.prisma.auditLog.create({

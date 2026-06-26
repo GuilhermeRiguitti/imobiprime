@@ -108,17 +108,34 @@ model Domain {
 enum DomainStatus { PENDING VERIFYING ACTIVE ERROR }
 
 model Branding {
-  id            String  @id @default(cuid())
-  tenantId      String  @unique
-  primaryColor  String  @default("#2563eb")
-  secondaryColor String @default("#1e293b")
-  buttonColor   String  @default("#2563eb")
-  radius        String  @default("md")     // sm|md|lg
-  fontFamily    String  @default("Inter")
-  logoUrl       String?
-  faviconUrl    String?
-  banners       Json?                       // [{imageUrl, link, alt}]
-  tenant        Tenant  @relation(fields: [tenantId], references: [id])
+  id              String  @id @default(cuid())
+  tenantId        String  @unique
+  themeMode       String  @default("light")   // light|dark|auto
+  // cores (hex)
+  primaryColor    String  @default("#2563eb")
+  secondaryColor  String  @default("#1e293b")
+  accentColor     String  @default("#0ea5e9")
+  backgroundColor String  @default("#ffffff")
+  textColor       String  @default("#0f172a")
+  buttonColor     String  @default("#2563eb")
+  buttonTextColor String  @default("#ffffff")
+  headerColor     String?
+  footerColor     String?
+  // tipografia (Google Fonts)
+  fontFamily        String  @default("Inter")
+  headingFontFamily String?
+  // forma/estilo
+  radius      String  @default("md")     // none|sm|md|lg|xl|full
+  headerStyle String  @default("solid")  // solid|transparent|minimal
+  // imagens
+  logoUrl     String?
+  logoDarkUrl String?
+  faviconUrl  String?
+  ogImageUrl  String?
+  // conteúdo
+  banners     Json?    // [{imageUrl, link, alt}]
+  socialLinks Json?    // { instagram, facebook, whatsapp, youtube, linkedin, x, website }
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
 }
 
 model Property {

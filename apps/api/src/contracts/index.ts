@@ -173,22 +173,64 @@ export type UpdateLeadStatusInput = z.infer<typeof UpdateLeadStatusInputSchema>;
 
 // ─── Branding ─────────────────────────────────────────────────────────────────
 
+const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida (ex.: #2563eb)');
+
+export const ThemeModeSchema = z.enum(['light', 'dark', 'auto']);
+export type ThemeMode = z.infer<typeof ThemeModeSchema>;
+
+export const RadiusSchema = z.enum(['none', 'sm', 'md', 'lg', 'xl', 'full']);
+export type Radius = z.infer<typeof RadiusSchema>;
+
+export const HeaderStyleSchema = z.enum(['solid', 'transparent', 'minimal']);
+export type HeaderStyle = z.infer<typeof HeaderStyleSchema>;
+
 export const BannerSchema = z.object({
   imageUrl: z.string().url(),
-  link: z.string().optional(),
+  link: z.string().url().optional(),
   alt: z.string().optional(),
 });
 export type Banner = z.infer<typeof BannerSchema>;
 
+export const SocialLinksSchema = z
+  .object({
+    instagram: z.string().url(),
+    facebook: z.string().url(),
+    whatsapp: z.string(), // telefone ou link wa.me
+    youtube: z.string().url(),
+    linkedin: z.string().url(),
+    x: z.string().url(),
+    website: z.string().url(),
+  })
+  .partial();
+export type SocialLinks = z.infer<typeof SocialLinksSchema>;
+
 export const UpdateBrandingInputSchema = z.object({
-  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-  secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-  buttonColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-  radius: z.enum(['sm', 'md', 'lg']).optional(),
+  // Tema
+  themeMode: ThemeModeSchema.optional(),
+  // Cores
+  primaryColor: HexColor.optional(),
+  secondaryColor: HexColor.optional(),
+  accentColor: HexColor.optional(),
+  backgroundColor: HexColor.optional(),
+  textColor: HexColor.optional(),
+  buttonColor: HexColor.optional(),
+  buttonTextColor: HexColor.optional(),
+  headerColor: HexColor.nullable().optional(),
+  footerColor: HexColor.nullable().optional(),
+  // Tipografia
   fontFamily: z.string().optional(),
+  headingFontFamily: z.string().nullable().optional(),
+  // Forma / estilo
+  radius: RadiusSchema.optional(),
+  headerStyle: HeaderStyleSchema.optional(),
+  // Imagens
   logoUrl: z.string().url().nullable().optional(),
+  logoDarkUrl: z.string().url().nullable().optional(),
   faviconUrl: z.string().url().nullable().optional(),
+  ogImageUrl: z.string().url().nullable().optional(),
+  // Conteúdo
   banners: z.array(BannerSchema).optional(),
+  socialLinks: SocialLinksSchema.optional(),
 });
 export type UpdateBrandingInput = z.infer<typeof UpdateBrandingInputSchema>;
 
