@@ -10,6 +10,22 @@ import type { Permission } from '@/lib/permissions';
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
+      <Can permission="property.view">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Imóveis</CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              Cadastre e gerencie os imóveis exibidos na sua vitrine pública.
+            </p>
+            <Button asChild>
+              <Link href="/dashboard/properties">Gerenciar</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </Can>
+
       <Can permission="branding.edit">
         <Card>
           <CardHeader>

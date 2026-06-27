@@ -95,3 +95,54 @@ export const brandingSchema = yup.object({
 });
 
 export type BrandingFormValues = yup.InferType<typeof brandingSchema>;
+
+// ── Imóveis ───────────────────────────────────────────────────────────────────
+
+/** Campo numérico opcional: string vazia vira `undefined` (não `NaN`). */
+const optionalNumber = () =>
+  yup
+    .number()
+    .transform((value, original) =>
+      original === '' || original === null || original === undefined ? undefined : value,
+    )
+    .typeError('Informe um número válido')
+    .optional();
+
+export const propertySchema = yup.object({
+  title: yup.string().required('Informe o título').max(180, 'Máximo 180 caracteres'),
+  description: yup.string().default(''),
+  type: yup
+    .string()
+    .oneOf(['HOUSE', 'APARTMENT', 'LAND', 'COMMERCIAL', 'RURAL'], 'Selecione o tipo')
+    .required('Selecione o tipo'),
+  purpose: yup
+    .string()
+    .oneOf(['SALE', 'RENT', 'BOTH'], 'Selecione a finalidade')
+    .required('Selecione a finalidade'),
+
+  price: optionalNumber().positive('Deve ser maior que zero'),
+  bedrooms: optionalNumber().integer('Use um número inteiro').min(0, 'Não pode ser negativo'),
+  bathrooms: optionalNumber().integer('Use um número inteiro').min(0, 'Não pode ser negativo'),
+  areaM2: optionalNumber().positive('Deve ser maior que zero'),
+
+  // Endereço (achatado no form; reagrupado no submit). `city` é obrigatória se
+  // qualquer outro campo de endereço for preenchido — espelha o AddressSchema da API.
+  zipCode: yup.string().default(''),
+  street: yup.string().default(''),
+  number: yup.string().default(''),
+  complement: yup.string().default(''),
+  neighborhood: yup.string().default(''),
+  city: yup
+    .string()
+    .default('')
+    .when(['zipCode', 'street', 'neighborhood', 'state'], {
+      is: (...vals: string[]) => vals.some((v) => !!v),
+      then: (s) => s.required('Informe a cidade do endereço'),
+    }),
+  state: yup
+    .string()
+    .default('')
+    .test('uf', 'UF deve ter 2 letras (ex.: SP)', (v) => !v || v.length === 2),
+});
+
+export type PropertyFormValues = yup.InferType<typeof propertySchema>;

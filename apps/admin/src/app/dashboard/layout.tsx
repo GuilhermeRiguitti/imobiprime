@@ -16,6 +16,7 @@ type NavItem = { href: string; label: string; permission?: Permission };
 
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Visão geral' },
+  { href: '/dashboard/properties', label: 'Imóveis', permission: 'property.view' },
   { href: '/dashboard/branding', label: 'Marca & Site', permission: 'branding.edit' },
 ];
 
@@ -85,7 +86,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <aside className="w-48 shrink-0">
           <nav className="space-y-1">
             {items.map((item) => {
-              const active = pathname === item.href;
+              const active =
+                item.href === '/dashboard'
+                  ? pathname === item.href
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <Link
                   key={item.href}

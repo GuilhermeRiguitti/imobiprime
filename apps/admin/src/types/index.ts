@@ -94,6 +94,81 @@ export interface Branding {
   socialLinks: BrandingSocialLinks | null;
 }
 
+// ── Imóveis ───────────────────────────────────────────────────────────────────
+
+export type PropertyType = 'HOUSE' | 'APARTMENT' | 'LAND' | 'COMMERCIAL' | 'RURAL';
+export type PropertyPurpose = 'SALE' | 'RENT' | 'BOTH';
+export type PropertyStatus = 'ACTIVE' | 'INACTIVE' | 'SOLD' | 'RENTED';
+
+export interface PropertyAddress {
+  zipCode?: string;
+  street?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  city: string;
+  state: string;
+  lat?: number;
+  lng?: number;
+}
+
+export interface PropertyMedia {
+  id: string;
+  url: string;
+  alt: string | null;
+  position: number;
+}
+
+export interface Property {
+  id: string;
+  tenantId: string;
+  title: string;
+  description: string | null;
+  type: PropertyType;
+  purpose: PropertyPurpose;
+  /** Prisma Decimal serializado como string no JSON. */
+  price: string | number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  areaM2: number | null;
+  address: PropertyAddress | null;
+  status: PropertyStatus;
+  media: PropertyMedia[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Payload de POST /properties. */
+export interface CreatePropertyInput {
+  title: string;
+  description?: string;
+  type: PropertyType;
+  purpose: PropertyPurpose;
+  price?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  areaM2?: number;
+  address?: PropertyAddress;
+}
+
+/** Payload de PATCH /properties/:id (parcial). */
+export type UpdatePropertyInput = Partial<CreatePropertyInput>;
+
+export interface PropertyFilters {
+  type?: PropertyType;
+  purpose?: PropertyPurpose;
+  status?: PropertyStatus;
+  city?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minBedrooms?: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
 /** Payload de PATCH /branding — todos os campos opcionais (parcial). */
 export type UpdateBrandingInput = Partial<{
   themeMode: ThemeMode;
