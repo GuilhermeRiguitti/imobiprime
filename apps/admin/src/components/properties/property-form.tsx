@@ -3,8 +3,18 @@
 import { useForm, type FieldError } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { propertySchema, type PropertyFormValues } from '@/lib/yup-schemas';
-import { PROPERTY_PURPOSE_LABELS, PROPERTY_TYPE_LABELS } from '@/lib/property-labels';
-import type { CreatePropertyInput, Property, PropertyPurpose, PropertyType } from '@/types';
+import {
+  PROPERTY_PURPOSE_LABELS,
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_TYPE_LABELS,
+} from '@/lib/property-labels';
+import type {
+  CreatePropertyInput,
+  Property,
+  PropertyPurpose,
+  PropertyStatus,
+  PropertyType,
+} from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,6 +29,7 @@ function toFormValues(property?: Property): PropertyFormValues {
     description: property?.description ?? '',
     type: (property?.type ?? 'HOUSE') as PropertyFormValues['type'],
     purpose: (property?.purpose ?? 'SALE') as PropertyFormValues['purpose'],
+    status: (property?.status ?? 'ACTIVE') as PropertyFormValues['status'],
     price: property?.price != null && property.price !== '' ? Number(property.price) : undefined,
     bedrooms: property?.bedrooms ?? undefined,
     bathrooms: property?.bathrooms ?? undefined,
@@ -67,12 +78,15 @@ export function PropertyForm({
   pending,
   errorMessage,
   submitLabel,
+  showStatus = false,
 }: {
   property?: Property;
-  onSubmit: (payload: CreatePropertyInput) => void;
+  onSubmit: (payload: CreatePropertyInput, status?: PropertyStatus) => void;
   pending: boolean;
   errorMessage?: string;
   submitLabel: string;
+  /** Exibe o seletor de status (faz sentido só na edição; criação nasce ACTIVE). */
+  showStatus?: boolean;
 }) {
   const {
     register,
@@ -84,7 +98,12 @@ export function PropertyForm({
   });
 
   return (
-    <form onSubmit={handleSubmit((v) => onSubmit(toPayload(v)))} className="space-y-6">
+    <form
+      onSubmit={handleSubmit((v) =>
+        onSubmit(toPayload(v), showStatus ? (v.status as PropertyStatus) : undefined),
+      )}
+      className="space-y-6"
+    >
       {errorMessage && (
         <Alert variant="destructive">
           <AlertTitle>Não foi possível salvar</AlertTitle>
@@ -110,7 +129,7 @@ export function PropertyForm({
             />
           </Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`grid gap-4 sm:grid-cols-2 ${showStatus ? 'lg:grid-cols-3' : ''}`}>
             <Field label="Tipo" error={errors.type}>
               <Select {...register('type')}>
                 {(Object.keys(PROPERTY_TYPE_LABELS) as PropertyType[]).map((t) => (
@@ -129,6 +148,17 @@ export function PropertyForm({
                 ))}
               </Select>
             </Field>
+            {showStatus && (
+              <Field label="Status" error={errors.status}>
+                <Select {...register('status')}>
+                  {(Object.keys(PROPERTY_STATUS_LABELS) as PropertyStatus[]).map((s) => (
+                    <option key={s} value={s}>
+                      {PROPERTY_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

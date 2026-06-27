@@ -151,8 +151,8 @@ export interface CreatePropertyInput {
   address?: PropertyAddress;
 }
 
-/** Payload de PATCH /properties/:id (parcial). */
-export type UpdatePropertyInput = Partial<CreatePropertyInput>;
+/** Payload de PATCH /properties/:id (parcial; `status` editável só na atualização). */
+export type UpdatePropertyInput = Partial<CreatePropertyInput> & { status?: PropertyStatus };
 
 export interface PropertyFilters {
   type?: PropertyType;

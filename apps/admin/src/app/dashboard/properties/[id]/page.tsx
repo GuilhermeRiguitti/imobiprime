@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { PropertyForm } from '@/components/properties/property-form';
 import { PROPERTY_STATUS_BADGE, PROPERTY_STATUS_LABELS } from '@/lib/property-labels';
-import type { CreatePropertyInput } from '@/types';
+import type { UpdatePropertyInput } from '@/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function EditPropertyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,7 +23,7 @@ export default function EditPropertyPage({ params }: { params: Promise<{ id: str
   });
 
   const update = useMutation({
-    mutationFn: (payload: CreatePropertyInput) => propertiesApi.update(id, payload),
+    mutationFn: (payload: UpdatePropertyInput) => propertiesApi.update(id, payload),
     onSuccess: async (updated) => {
       qc.setQueryData(['properties', id], updated);
       await qc.invalidateQueries({ queryKey: ['properties'] });
@@ -87,9 +87,10 @@ export default function EditPropertyPage({ params }: { params: Promise<{ id: str
         <PropertyForm
           key={property.updatedAt}
           property={property}
-          onSubmit={(payload) => {
+          showStatus
+          onSubmit={(payload, status) => {
             setSaved(false);
-            update.mutate(payload);
+            update.mutate({ ...payload, status });
           }}
           pending={update.isPending}
           errorMessage={update.error instanceof ApiError ? update.error.message : undefined}

@@ -119,6 +119,10 @@ export const propertySchema = yup.object({
     .string()
     .oneOf(['SALE', 'RENT', 'BOTH'], 'Selecione a finalidade')
     .required('Selecione a finalidade'),
+  status: yup
+    .string()
+    .oneOf(['ACTIVE', 'INACTIVE', 'SOLD', 'RENTED'], 'Selecione o status')
+    .default('ACTIVE'),
 
   price: optionalNumber().positive('Deve ser maior que zero'),
   bedrooms: optionalNumber().integer('Use um número inteiro').min(0, 'Não pode ser negativo'),

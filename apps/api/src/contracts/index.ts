@@ -137,7 +137,11 @@ export const CreatePropertyInputSchema = z.object({
 });
 export type CreatePropertyInput = z.infer<typeof CreatePropertyInputSchema>;
 
-export const UpdatePropertyInputSchema = CreatePropertyInputSchema.partial();
+export const UpdatePropertyInputSchema = CreatePropertyInputSchema.partial().extend({
+  // `status` só faz sentido na atualização (criação nasce ACTIVE) — permite
+  // marcar o imóvel como vendido/alugado/inativo sem mexer nos demais campos.
+  status: PropertyStatusSchema.optional(),
+});
 export type UpdatePropertyInput = z.infer<typeof UpdatePropertyInputSchema>;
 
 export const PropertyFiltersSchema = z.object({

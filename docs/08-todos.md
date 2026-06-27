@@ -26,7 +26,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico C — Imóveis, Anúncios & Mídia
 - [x] 🔴 CRUD Property + validação Zod.
-- [x] 🔴 Gestão de imóveis no admin (CRUD + filtros + paginação). — `/dashboard/properties` (lista/novo/editar/remover, filtros tipo/finalidade/status/cidade), 2026-06-27. ⬜ edição de status e mídia pendentes (faltam endpoints/upload).
+- [x] 🔴 Gestão de imóveis no admin (CRUD + filtros + paginação). — `/dashboard/properties` (lista/novo/editar/remover, filtros tipo/finalidade/status/cidade), 2026-06-27. ⬜ upload de mídia pendente (falta R2/Supabase).
 - [~] 🔴 Upload de imagens (R2/Supabase) + PropertyMedia + ordenação. — `PropertyMedia` modelado (url/alt/position); **falta** upload real p/ R2/Supabase.
 - [x] 🔴 Listing vinculado ao corretor (agentId) com permissões.
 - [x] 🟡 Filtros/busca (tipo, finalidade, preço, quartos, cidade). — `PropertyFiltersSchema`.
