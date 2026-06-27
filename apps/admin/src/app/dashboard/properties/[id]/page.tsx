@@ -7,6 +7,7 @@ import { propertiesApi } from '@/lib/api/properties';
 import { ApiError } from '@/lib/api-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { PropertyForm } from '@/components/properties/property-form';
+import { PropertyMediaGallery } from '@/components/properties/property-media-gallery';
 import { PROPERTY_STATUS_BADGE, PROPERTY_STATUS_LABELS } from '@/lib/property-labels';
 import type { UpdatePropertyInput } from '@/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -82,6 +83,12 @@ export default function EditPropertyPage({ params }: { params: Promise<{ id: str
           <AlertDescription>As alterações foram salvas com sucesso.</AlertDescription>
         </Alert>
       )}
+
+      <PropertyMediaGallery
+        propertyId={property.id}
+        media={property.media}
+        disabled={readOnly}
+      />
 
       <fieldset disabled={readOnly} className="contents">
         <PropertyForm

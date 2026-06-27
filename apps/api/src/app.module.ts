@@ -16,6 +16,8 @@ import { BillingModule } from './modules/billing/billing.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PropertiesModule } from './modules/properties/properties.module';
+import { MediaModule } from './modules/media/media.module';
+import { StorageModule } from './modules/storage/storage.module';
 import { LeadsModule } from './modules/leads/leads.module';
 import { BrandingModule } from './modules/branding/branding.module';
 import { DomainsModule } from './modules/domains/domains.module';
@@ -44,7 +46,9 @@ import { PublicModule } from './modules/public/public.module';
     BillingModule,
     WebhooksModule,
     OnboardingModule,
+    StorageModule,
     PropertiesModule,
+    MediaModule,
     LeadsModule,
     BrandingModule,
     DomainsModule,

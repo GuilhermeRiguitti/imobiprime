@@ -156,6 +156,28 @@ export const PropertyFiltersSchema = z.object({
 });
 export type PropertyFilters = z.infer<typeof PropertyFiltersSchema>;
 
+// ─── Mídia do imóvel ────────────────────────────────────────────────────────────
+
+export const CreateUploadUrlInputSchema = z.object({
+  filename: z.string().min(1, 'Nome do arquivo obrigatório'),
+  contentType: z
+    .string()
+    .regex(/^image\/(jpeg|png|webp|avif|gif)$/, 'Tipo de imagem não suportado'),
+});
+export type CreateUploadUrlInput = z.infer<typeof CreateUploadUrlInputSchema>;
+
+export const AddMediaInputSchema = z.object({
+  url: z.string().url('URL inválida'),
+  alt: z.string().max(180).optional(),
+});
+export type AddMediaInput = z.infer<typeof AddMediaInputSchema>;
+
+export const ReorderMediaInputSchema = z.object({
+  /** IDs de PropertyMedia na nova ordem desejada. */
+  ids: z.array(z.string().min(1)).min(1, 'Informe a nova ordem'),
+});
+export type ReorderMediaInput = z.infer<typeof ReorderMediaInputSchema>;
+
 // ─── Lead ─────────────────────────────────────────────────────────────────────
 
 export const CreateLeadInputSchema = z.object({

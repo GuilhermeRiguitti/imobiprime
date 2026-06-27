@@ -18,11 +18,12 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 - **DoD:** ⬜ falta o teste e2e provando isolamento entre tenants.
 
 ## Fase 2 — Imóveis, Anúncios & Site público — 🟡 parcial (backend ✅)
-- ✅ CRUD de Property + ✅ Listing (modelos + endpoints); 🟡 PropertyMedia modelado, ⬜ upload p/ R2/Supabase.
-- ✅ **Gestão de imóveis no admin** (`/dashboard/properties`: lista com filtros + paginação, criar/editar/remover, badges de status — 2026-06-27). RHF + yup; ações gated por `property.*` na UX (API é o gate real). ✅ edição de status (ACTIVE/INACTIVE/SOLD/RENTED) via `PATCH /properties/:id` (`status` adicionado ao `UpdatePropertyInputSchema`). ⬜ upload de mídia depende do R2/Supabase.
+- ✅ CRUD de Property + ✅ Listing (modelos + endpoints); ✅ **upload de mídia (Cloudflare R2)**.
+- ✅ **Gestão de imóveis no admin** (`/dashboard/properties`: lista com filtros + paginação, criar/editar/remover, badges de status — 2026-06-27). RHF + yup; ações gated por `property.*` na UX (API é o gate real). ✅ edição de status (ACTIVE/INACTIVE/SOLD/RENTED) via `PATCH /properties/:id` (`status` adicionado ao `UpdatePropertyInputSchema`).
+- ✅ **Upload de mídia (R2)** (2026-06-27): `StorageService` (S3-compatível) com presigned URL (PUT direto do browser) e **fallback automático para mock** (placeholders) sem credenciais; endpoints `POST/PATCH/DELETE /properties/:id/media[...]` (upload-url, registrar, reordenar, remover); galeria no admin (capa, reordenar, remover) e seed de placeholder. ⬜ falta validar com bucket R2 real + CORS.
 - 🟡 Site: ✅ vitrine + página de detalhe + resolução por hostname (`apps/site`, endpoints `/public/*`); ⬜ filtros/busca e ISR.
 - ✅ Branding por tenant servido pela API + **aplicado via CSS variables no site** (cores, fonte Google, radius); ✅ **editor no admin** (`/dashboard/branding` com preview ao vivo, 2026-06-26); ⬜ upload de mídia.
-- **DoD:** 🟡 vitrine renderiza com a marca do tenant e o editor de branding já existe no admin; falta filtros/ISR e o upload de mídia.
+- **DoD:** 🟡 vitrine renderiza com a marca do tenant, o editor de branding existe no admin e o upload de mídia (R2) está implementado; falta filtros/ISR no site e a validação com bucket R2 real.
 
 ## Fase 3 — Billing (Stripe) — 🟡 parcial (backend ✅)
 - ✅ Webhook idempotente (`WebhookEvent`), provisionamento de tenant; ⬜ Pricing Table na landing.

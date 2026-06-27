@@ -119,6 +119,17 @@ export interface PropertyMedia {
   position: number;
 }
 
+/** Resposta de POST /properties/:id/media/upload-url. */
+export interface PresignedUpload {
+  /** URL para PUT direto do arquivo (vazia no modo mock). */
+  uploadUrl: string;
+  /** URL pública final do objeto, registrada como mídia. */
+  publicUrl: string;
+  key: string;
+  /** true quando a API está sem credenciais R2 (placeholder, sem upload real). */
+  mock: boolean;
+}
+
 export interface Property {
   id: string;
   tenantId: string;

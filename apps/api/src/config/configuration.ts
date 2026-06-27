@@ -37,4 +37,18 @@ export default () => ({
     onboardingUrl:
       process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
   },
+
+  // Storage de mídia (Cloudflare R2, S3-compatível). Sem credenciais completas,
+  // o StorageService cai automaticamente no driver "mock" (URLs de placeholder)
+  // para permitir desenvolvimento/seed antes de provisionar o bucket.
+  storage: {
+    r2: {
+      accountId: process.env.R2_ACCOUNT_ID ?? '',
+      accessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
+      bucket: process.env.R2_BUCKET ?? '',
+      // URL pública do bucket (domínio R2 público ou domínio custom via CDN).
+      publicUrl: (process.env.R2_PUBLIC_URL ?? '').replace(/\/$/, ''),
+    },
+  },
 });

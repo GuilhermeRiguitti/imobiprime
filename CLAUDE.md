@@ -155,10 +155,10 @@ pnpm dev:web             # sobe SÓ os frontends no host: admin(3002) + site(300
 
 ## Próximos passos (ver [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md))
 
-1. `apps/admin` (Next.js — painel do tenant).
-2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname).
+1. `apps/admin` (Next.js — painel do tenant). _Em andamento: login/onboarding/picker, branding e **gestão de imóveis** (CRUD + mídia) prontos._
+2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname). _Iniciado: vitrine + detalhe + branding; faltam filtros/ISR._
 3. `packages/sdk` (e `packages/ui`).
-4. Upload de mídia (Cloudflare R2).
+4. ~~Upload de mídia (Cloudflare R2).~~ ✅ implementado (presigned + fallback mock); falta validar com bucket real.
 5. Integração Cloudflare for SaaS (custom hostnames).
 
 ## Índice da documentação
