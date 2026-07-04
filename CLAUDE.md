@@ -80,61 +80,13 @@ apps/api/
 - `POST /api/v1/onboarding/complete` — fluxo pós-checkout. `POST /api/v1/onboarding/dev/mock-checkout` — dev (sem Stripe).
 - `POST /api/v1/billing/portal` — Stripe Customer Portal.
 
-## Comandos
+## Comandos e como rodar
 
-Da raiz (Turborepo orquestra os apps):
+Setup, fluxos de execução (API no container vs. host), portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
 
-```bash
-pnpm install
-pnpm dev                 # sobe apps em modo watch
-pnpm build
-pnpm lint
-pnpm test
-pnpm format
-pnpm db:generate         # prisma generate
-pnpm db:migrate          # prisma migrate dev
-pnpm db:migrate:deploy   # prod
-pnpm db:seed
-```
-
-Escopado na API (`pnpm --filter @imobimaster/api <script>`):
-
-```bash
-pnpm --filter @imobimaster/api dev          # nest start --watch
-pnpm --filter @imobimaster/api lint         # tsc --noEmit
-pnpm --filter @imobimaster/api test         # jest (*.spec.ts em src/)
-pnpm --filter @imobimaster/api test:e2e
-pnpm --filter @imobimaster/api db:studio    # prisma studio
-pnpm --filter @imobimaster/api db:reset
-```
-
-> **Nota:** o script `lint` da API é `tsc --noEmit` (typecheck), não ESLint. Rode-o como verificação rápida antes de concluir.
-
-### Subir o ambiente local
-
-**Fluxo padrão (API no container — paridade com produção):** Docker sobe postgres + redis + API; os frontends (que em prod vão para a Vercel) rodam no host.
-
-```bash
-cp .env.example .env     # preencher DATABASE_URL, SESSION_SECRET (≥32 chars), STRIPE_*, RESEND_*, etc.
-pnpm install
-pnpm --filter @imobimaster/api db:generate
-pnpm --filter @imobimaster/api db:migrate   # aplica no Postgres (mesmo banco do container)
-pnpm docker:up           # postgres + redis + API (container, hot-reload) na 3001
-pnpm dev:web             # sobe SÓ os frontends no host: admin(3002) + site(3000)
-```
-
-**Portas de dev** (cada app na sua — não colidem):
-
-| App | Porta | Onde (padrão) | URL |
-|-----|-------|----------------|-----|
-| `apps/site` (vitrine pública) | **3000** | host (`dev:web`) | http://localhost:3000 |
-| `apps/api` (NestJS) | **3001** | container (`docker:up`) | http://localhost:3001/api/v1 · Swagger em `/api/docs` |
-| `apps/admin` (painel) | **3002** | host (`dev:web`) | http://localhost:3002 |
-
-- Frontends chamam a API em `:3001` (`NEXT_PUBLIC_API_URL` no admin, `API_URL` no site). CORS da API libera `:3002` (admin) e `:3000` (site); URLs de onboarding/login apontam para o admin (`:3002`).
-- O serviço `api` do compose lê o **`.env` da raiz** (`env_file`) e sobrescreve `DATABASE_URL`/`REDIS_URL` para a rede do Docker — por isso `cp .env.example .env` na raiz é necessário para esse fluxo.
-- **Alternativa (tudo no host):** `pnpm infra:up` (só postgres+redis) + `pnpm dev` (sobe os 3 apps no host, API inclusa). ⚠️ **Não misture os dois fluxos:** `pnpm docker:up` (API no container) + `pnpm dev` (API no host) brigam pela 3001. Use `dev:web` com o container, ou `dev` com `infra:up`.
-- `docker-compose.prod.yml` — prod (postgres + redis + migrate + api, multi-stage build; usa domínios, não portas localhost).
+- **Verificação rápida antes de concluir:** `pnpm --filter @imobimaster/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
+- **Não misture os fluxos de dev:** `pnpm docker:up` (API no container) e `pnpm dev` (API no host) brigam pela porta 3001. Use `dev:web` com o container, ou `dev` com `infra:up`.
+- **Testes:** `pnpm --filter @imobimaster/api test` (jest, `*.spec.ts` em `src/`) · `test:e2e` para `apps/api/test/`.
 
 ## Stack
 
