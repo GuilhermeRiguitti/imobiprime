@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 const PAGE_SIZE = 20;
 
@@ -28,6 +29,7 @@ export default function PropertiesPage() {
   const { can } = usePermissions();
   const [filters, setFilters] = useState<PropertyFilters>({});
   const [page, setPage] = useState(1);
+  const [toRemove, setToRemove] = useState<{ id: string; title: string } | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['properties', filters, page],
@@ -36,7 +38,10 @@ export default function PropertiesPage() {
 
   const remove = useMutation({
     mutationFn: (id: string) => propertiesApi.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['properties'] }),
+    onSuccess: async () => {
+      setToRemove(null);
+      await qc.invalidateQueries({ queryKey: ['properties'] });
+    },
   });
 
   function patchFilter(patch: Partial<PropertyFilters>) {
@@ -197,11 +202,7 @@ export default function PropertiesPage() {
                         size="sm"
                         className="text-destructive hover:text-destructive"
                         disabled={remove.isPending}
-                        onClick={() => {
-                          if (confirm(`Remover o imóvel "${p.title}"? Esta ação pode ser desfeita pelo suporte.`)) {
-                            remove.mutate(p.id);
-                          }
-                        }}
+                        onClick={() => setToRemove({ id: p.id, title: p.title })}
                       >
                         Remover
                       </Button>
@@ -237,6 +238,21 @@ export default function PropertiesPage() {
           </Button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!toRemove}
+        title="Remover imóvel?"
+        description={
+          toRemove
+            ? `"${toRemove.title}" sairá do site e do painel (soft delete — o suporte pode restaurar).`
+            : undefined
+        }
+        confirmLabel="Remover"
+        destructive
+        pending={remove.isPending}
+        onConfirm={() => toRemove && remove.mutate(toRemove.id)}
+        onCancel={() => setToRemove(null)}
+      />
     </div>
   );
 }

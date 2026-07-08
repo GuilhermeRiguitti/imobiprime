@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForm, useFormContext, useController, useFieldArray, type FieldPath } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { brandingApi } from '@/lib/api/branding';
+import { brandingApi, uploadBrandingImage } from '@/lib/api/branding';
+import { ACCEPTED_IMAGE_TYPES } from '@/lib/api/media';
 import { brandingSchema, type BrandingFormValues } from '@/lib/yup-schemas';
 import { usePermissions } from '@/hooks/use-permissions';
 import { ApiError } from '@/lib/api-client';
@@ -285,13 +286,15 @@ export default function BrandingPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Logos & imagens</CardTitle>
-                <CardDescription>URLs públicas (https://). Upload chega em breve.</CardDescription>
+                <CardDescription>
+                  Envie um arquivo (JPG/PNG/WebP até 10 MB) ou cole uma URL pública.
+                </CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <TextField name="logoUrl" label="Logo (claro)" placeholder="https://…" />
-                <TextField name="logoDarkUrl" label="Logo (escuro)" placeholder="https://…" />
-                <TextField name="faviconUrl" label="Favicon" placeholder="https://…" />
-                <TextField name="ogImageUrl" label="Imagem de compartilhamento (OG)" placeholder="https://…" />
+                <ImageField name="logoUrl" label="Logo (claro)" />
+                <ImageField name="logoDarkUrl" label="Logo (escuro)" />
+                <ImageField name="faviconUrl" label="Favicon" />
+                <ImageField name="ogImageUrl" label="Imagem de compartilhamento (OG)" />
               </CardContent>
             </Card>
 
@@ -328,11 +331,7 @@ export default function BrandingPage() {
                         Remover
                       </Button>
                     </div>
-                    <TextField
-                      name={`banners.${i}.imageUrl`}
-                      label="Imagem (URL)"
-                      placeholder="https://…"
-                    />
+                    <ImageField name={`banners.${i}.imageUrl`} label="Imagem" />
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <TextField name={`banners.${i}.link`} label="Link (opcional)" placeholder="https://…" />
                       <TextField name={`banners.${i}.alt`} label="Texto alternativo" placeholder="Descrição" />
@@ -436,6 +435,81 @@ function TextField({
         onChange={field.onChange}
         onBlur={field.onBlur}
       />
+      {fieldState.error && (
+        <p className="text-sm font-medium text-destructive">{fieldState.error.message}</p>
+      )}
+    </div>
+  );
+}
+
+/** Campo de imagem: aceita URL manual OU upload direto (presigned R2/mock). */
+function ImageField({ name, label }: { name: FieldPath<BrandingFormValues>; label: string }) {
+  const { control } = useFormContext<BrandingFormValues>();
+  const { field, fieldState } = useController({ name, control });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function onFilePicked(fileList: FileList | null) {
+    const file = fileList?.[0];
+    if (!file) return;
+    setUploadError(null);
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setUploadError('Formato não suportado (use JPG, PNG, WebP, AVIF ou GIF).');
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await uploadBrandingImage(file);
+      field.onChange(url);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : 'Falha no upload');
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  }
+
+  const value = (field.value as string) ?? '';
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <div className="flex items-center gap-2">
+        {value && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={value}
+            alt=""
+            className="h-10 w-10 shrink-0 rounded-md border object-contain"
+          />
+        )}
+        <Input
+          id={name}
+          placeholder="https://…"
+          value={value}
+          onChange={field.onChange}
+          onBlur={field.onBlur}
+        />
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPTED_IMAGE_TYPES.join(',')}
+          hidden
+          onChange={(e) => onFilePicked(e.target.files)}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          disabled={uploading}
+          onClick={() => inputRef.current?.click()}
+        >
+          {uploading ? 'Enviando…' : 'Enviar'}
+        </Button>
+      </div>
+      {uploadError && <p className="text-sm font-medium text-destructive">{uploadError}</p>}
       {fieldState.error && (
         <p className="text-sm font-medium text-destructive">{fieldState.error.message}</p>
       )}

@@ -4,7 +4,7 @@ import { EmailService } from '../email/email.service';
 import type {
   CreateLeadInput,
   UpdateLeadStatusInput,
-  PaginationQuery,
+  LeadFilters,
   PaginatedResponse,
 } from '../../contracts';
 import { Prisma } from '@prisma/client';
@@ -100,8 +100,21 @@ export class LeadsService {
     return lead;
   }
 
-  async findAll(tenantId: string, pagination: PaginationQuery): Promise<PaginatedResponse<Lead>> {
-    const where: Prisma.LeadWhereInput = { tenantId, deletedAt: null };
+  async findAll(tenantId: string, filters: LeadFilters): Promise<PaginatedResponse<Lead>> {
+    const where: Prisma.LeadWhereInput = {
+      tenantId,
+      deletedAt: null,
+      ...(filters.status && { status: filters.status }),
+      ...(filters.propertyId && { propertyId: filters.propertyId }),
+      ...(filters.source && { source: filters.source }),
+      ...(filters.q && {
+        OR: [
+          { name: { contains: filters.q, mode: 'insensitive' } },
+          { email: { contains: filters.q, mode: 'insensitive' } },
+          { phone: { contains: filters.q } },
+        ],
+      }),
+    };
 
     const [total, data] = await Promise.all([
       this.prisma.lead.count({ where }),
@@ -109,14 +122,14 @@ export class LeadsService {
         where,
         include: { property: { select: { title: true } } },
         orderBy: { createdAt: 'desc' },
-        skip: (pagination.page - 1) * pagination.limit,
-        take: pagination.limit,
+        skip: (filters.page - 1) * filters.limit,
+        take: filters.limit,
       }),
     ]);
 
     return {
       data,
-      meta: { total, page: pagination.page, limit: pagination.limit, totalPages: Math.ceil(total / pagination.limit) },
+      meta: { total, page: filters.page, limit: filters.limit, totalPages: Math.ceil(total / filters.limit) },
     };
   }
 

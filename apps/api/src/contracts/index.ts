@@ -229,6 +229,17 @@ export const UpdateLeadStatusInputSchema = z.object({
 });
 export type UpdateLeadStatusInput = z.infer<typeof UpdateLeadStatusInputSchema>;
 
+export const LeadFiltersSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: LeadStatusSchema.optional(),
+  propertyId: z.string().optional(),
+  source: z.string().max(60).optional(),
+  /** Busca livre por nome, e-mail ou telefone. */
+  q: z.string().max(120).optional(),
+});
+export type LeadFilters = z.infer<typeof LeadFiltersSchema>;
+
 // ─── Branding ─────────────────────────────────────────────────────────────────
 
 const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida (ex.: #2563eb)');

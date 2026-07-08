@@ -180,6 +180,94 @@ export interface PaginatedResponse<T> {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
+// ── Leads ─────────────────────────────────────────────────────────────────────
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CONVERTED' | 'LOST';
+
+export interface Lead {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  message: string | null;
+  propertyId: string | null;
+  source: string | null;
+  utm: Record<string, string> | null;
+  consent: boolean;
+  status: LeadStatus;
+  createdAt: string;
+  updatedAt: string;
+  property: { id?: string; title: string } | null;
+}
+
+export interface LeadFilters {
+  status?: LeadStatus;
+  propertyId?: string;
+  source?: string;
+  q?: string;
+}
+
+// ── Equipe ────────────────────────────────────────────────────────────────────
+
+/** Item de GET /memberships (membro do tenant ativo). */
+export interface TeamMember {
+  id: string;
+  role: Role;
+  createdAt: string;
+  user: { id: string; email: string; name: string | null };
+}
+
+// ── Marketing / SEO ───────────────────────────────────────────────────────────
+
+export interface PageSeo {
+  id: string;
+  path: string;
+  title: string | null;
+  description: string | null;
+  ogImage: string | null;
+  robots: string | null;
+}
+
+export interface MarketingConfig {
+  id: string;
+  ga4Id: string | null;
+  gtmId: string | null;
+  metaPixelId: string | null;
+  customHead: string | null;
+  pages: PageSeo[];
+}
+
+export interface UpsertPageSeoInput {
+  path: string;
+  title?: string | null;
+  description?: string | null;
+  ogImage?: string | null;
+  robots?: string | null;
+}
+
+// ── Domínios ──────────────────────────────────────────────────────────────────
+
+export type DomainStatus = 'PENDING' | 'VERIFYING' | 'ACTIVE' | 'ERROR';
+
+export interface Domain {
+  id: string;
+  hostname: string;
+  isPrimary: boolean;
+  status: DomainStatus;
+  createdAt: string;
+}
+
+// ── Billing ───────────────────────────────────────────────────────────────────
+
+export interface Subscription {
+  id: string;
+  priceId: string;
+  status: string;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
 /** Payload de PATCH /branding — todos os campos opcionais (parcial). */
 export type UpdateBrandingInput = Partial<{
   themeMode: ThemeMode;

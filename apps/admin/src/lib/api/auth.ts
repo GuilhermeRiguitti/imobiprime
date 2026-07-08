@@ -14,4 +14,24 @@ export const authApi = {
 
   selectTenant: (tenantId: string) =>
     api.post<{ activeTenant: ActiveTenant }>('/auth/select-tenant', { tenantId }),
+
+  /** Contexto do convite para a tela de aceite (e-mail + imobiliária). */
+  inviteInfo: (token: string) =>
+    api.get<{ email: string; tenantName: string | null }>(
+      `/auth/invite?token=${encodeURIComponent(token)}`,
+    ),
+
+  acceptInvite: (input: { token: string; name: string; password: string }) =>
+    api.post<{ user: { id: string; email: string; name: string | null } }>(
+      '/auth/accept-invite',
+      input,
+    ),
+
+  forgotPassword: (email: string) => api.post<void>('/auth/forgot-password', { email }),
+
+  resetPassword: (input: { token: string; password: string }) =>
+    api.post<{ user: { id: string; email: string; name: string | null } }>(
+      '/auth/reset-password',
+      input,
+    ),
 };

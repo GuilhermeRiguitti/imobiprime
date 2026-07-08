@@ -25,9 +25,10 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   CreateLeadInputSchema,
   UpdateLeadStatusInputSchema,
-  PaginationQuerySchema,
+  LeadFiltersSchema,
   type CreateLeadInput,
   type UpdateLeadStatusInput,
+  type LeadFilters,
 } from '../../contracts';
 
 @ApiTags('Leads')
@@ -51,16 +52,16 @@ export class LeadsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Listar leads do tenant' })
+  @ApiOperation({ summary: 'Listar leads do tenant (filtros: status, imóvel, origem, busca)' })
   @ApiCookieAuth()
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
   @Roles('ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING')
   async findAll(
     @TenantCtx() ctx: TenantContext,
-    @Query(new ZodValidationPipe(PaginationQuerySchema)) pagination: any,
+    @Query(new ZodValidationPipe(LeadFiltersSchema)) filters: LeadFilters,
   ) {
-    return this.leadsService.findAll(ctx.tenantId, pagination);
+    return this.leadsService.findAll(ctx.tenantId, filters);
   }
 
   @Get(':id')

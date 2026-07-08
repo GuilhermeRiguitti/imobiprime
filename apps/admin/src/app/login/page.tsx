@@ -93,6 +93,12 @@ export default function LoginPage() {
               <Button type="submit" className="w-full" disabled={mutation.isPending}>
                 {mutation.isPending ? 'Entrando…' : 'Entrar'}
               </Button>
+
+              <p className="text-center text-sm">
+                <a href="/forgot-password" className="text-muted-foreground hover:underline">
+                  Esqueci minha senha
+                </a>
+              </p>
             </form>
           </Form>
         </CardContent>

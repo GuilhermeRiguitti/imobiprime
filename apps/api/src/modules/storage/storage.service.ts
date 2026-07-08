@@ -59,12 +59,17 @@ export class StorageService {
 
   /** Monta uma chave determinística e isolada por tenant/imóvel. */
   buildKey(tenantId: string, propertyId: string, filename: string): string {
+    return this.buildTenantKey(tenantId, `properties/${propertyId}`, filename);
+  }
+
+  /** Chave isolada por tenant para qualquer pasta (branding, banners etc.). */
+  buildTenantKey(tenantId: string, folder: string, filename: string): string {
     const safe = filename
       .toLowerCase()
       .replace(/[^a-z0-9.]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(-80);
-    return `tenants/${tenantId}/properties/${propertyId}/${randomUUID()}-${safe || 'file'}`;
+    return `tenants/${tenantId}/${folder}/${randomUUID()}-${safe || 'file'}`;
   }
 
   async createPresignedUpload(

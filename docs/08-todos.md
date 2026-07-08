@@ -61,19 +61,19 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Temas pré-prontos (presets).
 
 ## Épico G — Marketing, SEO & Leads
-- [~] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI no admin pendente.
+- [x] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI em `/dashboard/marketing` (tracking + SEO por página) ✅ 2026-07-08.
 - [ ] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — depende de `apps/site`.
 - [ ] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — IDs armazenados na API; injeção depende do `apps/site`.
 - [ ] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — depende de `apps/site`.
 - [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ (form depende do site).
 - [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). ⬜ honeypot no form do site + Turnstile opcional.
-- [~] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação por e-mail ✅; listagem/gestão depende de `apps/admin`.
+- [x] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação ✅; `/dashboard/leads` (lista com filtros/busca/paginação + detalhe com pipeline, WhatsApp e UTM) ✅ 2026-07-08.
 - [x] 🟡 Status/pipeline de leads. — `LeadStatus` (NEW→CONTACTED→QUALIFIED→CONVERTED/LOST) + endpoint de atualização.
 - [ ] 🟢 Webhook de saída de leads (integração externa).
 
 ## Épico H — Domínios
 - [ ] 🔴 Wildcard DNS p/ subdomínios.
-- [~] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints (add/list/verify) ✅; UI depende de `apps/admin`.
+- [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
 - [ ] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — endpoints existem, mas **sem** integração real com a Cloudflare ainda.
 - [ ] 🟡 Canonical/primary + redirects.
 
