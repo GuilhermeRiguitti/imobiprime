@@ -7,6 +7,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SessionModule } from './common/session/session.module';
 import { AuthGuard } from './common/guards/auth.guard';
 import configuration from './config/configuration';
+import { validateEnv } from './config/env.validation';
+import { TokensModule } from './modules/tokens/tokens.module';
 import { EmailModule } from './modules/email/email.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -30,6 +32,7 @@ import { PublicModule } from './modules/public/public.module';
       isGlobal: true,
       load: [configuration],
       envFilePath: ['.env'],
+      validate: validateEnv,
     }),
     ThrottlerModule.forRoot([
       { name: 'short', ttl: 1000, limit: 10 },
@@ -39,6 +42,7 @@ import { PublicModule } from './modules/public/public.module';
     PrismaModule,
     SessionModule,
     EmailModule,
+    TokensModule,
     AuthModule,
     UsersModule,
     TenantsModule,

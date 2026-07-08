@@ -24,7 +24,7 @@ export class MediaService {
   async createUploadUrl(tenantId: string, propertyId: string, dto: CreateUploadUrlInput) {
     await this.assertProperty(tenantId, propertyId);
     const key = this.storage.buildKey(tenantId, propertyId, dto.filename);
-    return this.storage.createPresignedUpload(key, dto.contentType);
+    return this.storage.createPresignedUpload(key, dto.contentType, dto.size);
   }
 
   async addMedia(tenantId: string, propertyId: string, dto: AddMediaInput, actorId: string) {

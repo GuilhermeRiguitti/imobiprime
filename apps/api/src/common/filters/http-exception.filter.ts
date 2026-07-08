@@ -25,12 +25,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : null;
 
+    // Erro não-HTTP (bug, falha de infra): mensagem genérica no body — a
+    // mensagem real pode conter detalhes internos (SQL, paths) e vai só pro log.
     const message =
       typeof exceptionResponse === 'object' && exceptionResponse !== null
         ? (exceptionResponse as Record<string, unknown>)['message'] ?? 'Internal server error'
-        : exception instanceof Error
-          ? exception.message
-          : 'Internal server error';
+        : 'Internal server error';
 
     if (status >= 500) {
       this.logger.error(

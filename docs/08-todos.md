@@ -8,8 +8,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
 - [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — `apps/api` + `apps/admin` (login/onboarding/picker/dashboard, shadcn) criados; `apps/site` pendente.
 - [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
-- [~] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — docker-compose + schema Prisma prontos; **falta gerar a primeira migração**.
-- [~] 🔴 `.env.example` por app; carregamento de config validado (Zod). — `.env.example` ok; config via `configuration.ts` (leitura de env, **sem** validação Zod ainda).
+- [x] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — migrations em `apps/api/prisma/migrations/` (init 2026-06-26 + `action_tokens` 2026-07-08).
+- [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
 - [ ] 🟡 CI (lint + typecheck + test) no GitHub Actions.
 - [~] 🟢 Healthcheck e logging estruturado (pino). — healthcheck ok; logging via Logger do Nest (pino pendente).
@@ -20,9 +20,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Guard de tenant (injeta tenantId; recusa query sem escopo).
 - [x] 🔴 RBAC: decorator/guard de roles e permissões por rota.
 - [ ] 🔴 Teste e2e de isolamento entre tenants.
-- [~] 🟡 Convite de usuários para o tenant (e-mail + token). — cria membership + usuário sem senha + AuditLog; **falta** disparo de e-mail/token de convite.
+- [x] 🟡 Convite de usuários para o tenant (e-mail + token). — `ActionToken` (uso único, 7 dias) + e-mail de convite; usuário existente recebe aviso de acesso; aceite via `POST /auth/accept-invite` (2026-07-08).
 - [x] 🟡 Troca de tenant no admin (multi-membership). — picker pós-login (`GET /auth/memberships` + `POST /auth/select-tenant` → `activeTenantId` na sessão).
-- [~] 🟢 Recuperação de senha. — existe troca de senha autenticada (`changePassword`); fluxo de **reset** por e-mail pendente.
+- [x] 🟢 Recuperação de senha. — `POST /auth/forgot-password` (resposta neutra, anti-enumeration) + `POST /auth/reset-password` via `ActionToken` de 1h (2026-07-08).
 
 ## Épico C — Imóveis, Anúncios & Mídia
 - [x] 🔴 CRUD Property + validação Zod.
@@ -66,6 +66,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — IDs armazenados na API; injeção depende do `apps/site`.
 - [ ] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — depende de `apps/site`.
 - [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ (form depende do site).
+- [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). ⬜ honeypot no form do site + Turnstile opcional.
 - [~] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação por e-mail ✅; listagem/gestão depende de `apps/admin`.
 - [x] 🟡 Status/pipeline de leads. — `LeadStatus` (NEW→CONTACTED→QUALIFIED→CONVERTED/LOST) + endpoint de atualização.
 - [ ] 🟢 Webhook de saída de leads (integração externa).
@@ -87,7 +88,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico J — Segurança & Operação
 - [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler + Helmet + CORS por `CORS_ORIGINS`.
-- [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env` (sem validação Zod ainda).
+- [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env`, com validação Zod fail-fast no boot (`env.validation.ts`).
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
 - [ ] 🟡 Backups automáticos do Postgres + teste de restore.
 - [ ] 🟡 Monitoramento de erros (Sentry) + uptime.

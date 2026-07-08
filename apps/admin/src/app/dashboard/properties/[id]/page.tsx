@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { propertiesApi } from '@/lib/api/properties';
@@ -12,8 +12,9 @@ import { PROPERTY_STATUS_BADGE, PROPERTY_STATUS_LABELS } from '@/lib/property-la
 import type { UpdatePropertyInput } from '@/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-export default function EditPropertyPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+// Next 14: `params` é objeto síncrono (Promise + React.use() é padrão do Next 15).
+export default function EditPropertyPage({ params }: { params: { id: string } }) {
+  const { id } = params;
   const qc = useQueryClient();
   const { can } = usePermissions();
   const [saved, setSaved] = useState(false);

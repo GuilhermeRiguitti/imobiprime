@@ -67,7 +67,11 @@ export class StorageService {
     return `tenants/${tenantId}/properties/${propertyId}/${randomUUID()}-${safe || 'file'}`;
   }
 
-  async createPresignedUpload(key: string, contentType: string): Promise<PresignedUpload> {
+  async createPresignedUpload(
+    key: string,
+    contentType: string,
+    size?: number,
+  ): Promise<PresignedUpload> {
     if (!this.client) {
       // Mock: placeholder determinístico (a imagem real não é armazenada).
       return {
@@ -82,6 +86,9 @@ export class StorageService {
       Bucket: this.bucket,
       Key: key,
       ContentType: contentType,
+      // Assinar o Content-Length impede o cliente de subir um arquivo maior
+      // do que o declarado/validado no contrato (limite de 10 MB).
+      ContentLength: size,
     });
     const uploadUrl = await getSignedUrl(this.client, command, { expiresIn: 600 });
 

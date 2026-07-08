@@ -50,7 +50,7 @@ apps/api/
 ```
 
 - Prisma client/CLI são **dependencies diretas** de `apps/api` (em prod: `migrate deploy` + `generate` em runtime).
-- ⚠️ **Primeira migração ainda não foi gerada** — só o `schema.prisma` existe (sem `prisma/migrations/`). Rode `pnpm --filter @imobimaster/api db:migrate` para criá-la antes de assumir que `migrate deploy` tem o que aplicar.
+- **Migrations existem** em `apps/api/prisma/migrations/` (init 2026-06-26 + incrementais). Mudou o schema? Gere/registre a migração no mesmo passo (`pnpm --filter @imobimaster/api db:migrate`).
 - Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (Zod).
 - Quando os frontends existirem, compartilhe contratos via **`packages/sdk`** (HTTP tipado) — **nunca** importando internals do backend.
 
@@ -62,9 +62,9 @@ apps/api/
 
 ### Autenticação (atenção — não é JWT)
 - Auth **secure-by-default**: um `AuthGuard` global ([`apps/api/src/common/guards/auth.guard.ts`](apps/api/src/common/guards/auth.guard.ts)) exige sessão em **toda** rota. Rotas públicas são marcadas com o decorator **`@Public()`**.
-- Sessão via **iron-session** (cookie `imobimaster_session`); o login abre a sessão, não emite token. Senhas com **argon2id**.
-- Os arquivos `modules/auth/strategies/jwt*.ts` existem mas **não estão em uso** — o app não usa Passport/JWT. Não assuma JWT ao mexer em auth.
-- Ações sensíveis gravam `AuditLog` (ex.: `auth.login`, `auth.password_changed`).
+- Sessão via **iron-session** (cookie `imobimaster_session`); o login abre a sessão, não emite token. Senhas com **argon2id**. **Não há Passport/JWT em lugar nenhum do código** — não assuma JWT ao mexer em auth.
+- Tokens de uso único fora de sessão: `OnboardingToken` (pós-checkout) e `ActionToken` (convite de equipe, reset de senha — `modules/tokens/`).
+- Ações sensíveis gravam `AuditLog` (ex.: `auth.login`, `auth.password_changed`, `auth.invite_accepted`).
 
 ### Billing / Stripe (cuidado aqui)
 - Provisionamento de tenant acontece **SÓ via webhook idempotente** (`POST /webhooks/stripe`, raw body + verificação de assinatura). **Nunca** provisione na página de sucesso nem use `subscription_id` na URL.

@@ -50,6 +50,24 @@ export const SelectTenantInputSchema = z.object({
 });
 export type SelectTenantInput = z.infer<typeof SelectTenantInputSchema>;
 
+export const AcceptInviteInputSchema = z.object({
+  token: z.string().min(1),
+  name: z.string().min(1, 'Nome obrigatório'),
+  password: z.string().min(8, 'Senha deve ter ao menos 8 caracteres'),
+});
+export type AcceptInviteInput = z.infer<typeof AcceptInviteInputSchema>;
+
+export const ForgotPasswordInputSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+});
+export type ForgotPasswordInput = z.infer<typeof ForgotPasswordInputSchema>;
+
+export const ResetPasswordInputSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8, 'Senha deve ter ao menos 8 caracteres'),
+});
+export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
+
 // Dev-only: simula o checkout.session.completed da Stripe (sem gateway de pagamento).
 export const MockCheckoutInputSchema = z.object({
   email: z.string().email('E-mail inválido'),
@@ -63,6 +81,9 @@ export const ValidateOnboardingTokenSchema = z.object({
 });
 export type ValidateOnboardingToken = z.infer<typeof ValidateOnboardingTokenSchema>;
 
+// Slugs que colidem com hosts da plataforma (doc 06 §3) — nunca podem virar subdomínio de tenant.
+export const RESERVED_SLUGS = ['app', 'admin', 'www', 'api', 'ssl', 'mail', 'ftp', 'staging', 'dev'] as const;
+
 export const CompleteOnboardingInputSchema = z.object({
   token: z.string().min(1),
   name: z.string().min(1, 'Nome obrigatório'),
@@ -72,7 +93,8 @@ export const CompleteOnboardingInputSchema = z.object({
     .min(3, 'Slug deve ter ao menos 3 caracteres')
     .max(63)
     .regex(/^[a-z0-9-]+$/, 'Slug deve conter apenas letras minúsculas, números e hífens')
-    .refine((v) => !v.startsWith('-') && !v.endsWith('-'), 'Slug não pode começar ou terminar com hífen'),
+    .refine((v) => !v.startsWith('-') && !v.endsWith('-'), 'Slug não pode começar ou terminar com hífen')
+    .refine((v) => !(RESERVED_SLUGS as readonly string[]).includes(v), 'Este slug é reservado pela plataforma'),
   tenantName: z.string().min(1, 'Nome da imobiliária obrigatório'),
   primaryColor: z
     .string()
@@ -158,11 +180,19 @@ export type PropertyFilters = z.infer<typeof PropertyFiltersSchema>;
 
 // ─── Mídia do imóvel ────────────────────────────────────────────────────────────
 
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export const CreateUploadUrlInputSchema = z.object({
   filename: z.string().min(1, 'Nome do arquivo obrigatório'),
   contentType: z
     .string()
     .regex(/^image\/(jpeg|png|webp|avif|gif)$/, 'Tipo de imagem não suportado'),
+  /** Tamanho do arquivo em bytes — assinado na presigned URL (Content-Length). */
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_UPLOAD_BYTES, 'Arquivo excede o limite de 10 MB'),
 });
 export type CreateUploadUrlInput = z.infer<typeof CreateUploadUrlInputSchema>;
 
@@ -181,14 +211,16 @@ export type ReorderMediaInput = z.infer<typeof ReorderMediaInputSchema>;
 // ─── Lead ─────────────────────────────────────────────────────────────────────
 
 export const CreateLeadInputSchema = z.object({
-  name: z.string().min(1, 'Nome obrigatório'),
+  name: z.string().min(1, 'Nome obrigatório').max(120),
   email: z.string().email().optional(),
-  phone: z.string().optional(),
-  message: z.string().optional(),
+  phone: z.string().max(30).optional(),
+  message: z.string().max(2000).optional(),
   propertyId: z.string().optional(),
-  source: z.string().optional(),
+  source: z.string().max(60).optional(),
   utm: z.record(z.string()).optional(),
   consent: z.boolean(),
+  /** Honeypot anti-spam: campo invisível no form; humano nunca preenche. */
+  website: z.string().max(200).optional(),
 });
 export type CreateLeadInput = z.infer<typeof CreateLeadInputSchema>;
 
