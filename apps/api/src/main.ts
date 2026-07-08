@@ -28,20 +28,34 @@ async function bootstrap() {
   // custom (site público) devem chamar a API server-side (BFF) ou ser liberadas
   // via lookup na tabela Domain numa evolução futura.
   const platformDomain = configService.get<string>('platformDomain', 'imobimaster.com.br');
+  const isDev = nodeEnv !== 'production';
+  const corsLogger = new Logger('CORS');
+
+  const isAllowedOrigin = (origin: string): boolean => {
+    if (corsOrigins.includes(origin)) return true;
+    try {
+      const hostname = new URL(origin).hostname;
+      if (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`)) return true;
+      // Dev: libera localhost e qualquer subdomínio *.localhost (ex.: demo.localhost)
+      // para testar o multi-tenant por hostname localmente.
+      if (isDev && (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1')) {
+        return true;
+      }
+    } catch {
+      // origin malformado
+    }
+    return false;
+  };
+
   app.enableCors({
     origin: (origin, callback) => {
       // Sem Origin: server-to-server, curl, apps mobile → permitido.
       if (!origin) return callback(null, true);
-      if (corsOrigins.includes(origin)) return callback(null, true);
-      try {
-        const hostname = new URL(origin).hostname;
-        if (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`)) {
-          return callback(null, true);
-        }
-      } catch {
-        // origin malformado
-      }
-      return callback(new Error(`Origin não permitido pelo CORS: ${origin}`), false);
+      if (isAllowedOrigin(origin)) return callback(null, true);
+      // Nega SEM lançar Error: evita 500 no preflight (OPTIONS); o browser
+      // simplesmente bloqueia a resposta por falta dos headers CORS.
+      corsLogger.warn(`Origin bloqueado pelo CORS: ${origin}`);
+      return callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
