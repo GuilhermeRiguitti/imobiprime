@@ -108,7 +108,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 ## Próximos passos (ver [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md))
 
 1. `apps/admin` (Next.js — painel do tenant). _Completo (2026-07-08): login/onboarding/picker, imóveis + mídia, **leads**, **equipe (convites)**, **marketing/SEO**, **domínios**, **assinatura (portal Stripe)**, **configurações**, branding com upload; fluxos accept-invite/forgot/reset._
-2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname). _Iniciado: vitrine + detalhe + branding; faltam filtros/ISR/SEO por imóvel/tracking._
+2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname). _Completo (2026-07-08): vitrine + `/imoveis` com filtros + detalhe com SEO/OG/JSON-LD, sitemap/robots dinâmicos, ISR (60s + webhook `/api/revalidate`), banner de consentimento + GA4/GTM/Pixel condicionais, captação de lead com UTM + honeypot._
 3. `packages/sdk` (e `packages/ui`).
 4. ~~Upload de mídia (Cloudflare R2).~~ ✅ implementado (presigned + fallback mock); falta validar com bucket real.
 5. Integração Cloudflare for SaaS (custom hostnames).

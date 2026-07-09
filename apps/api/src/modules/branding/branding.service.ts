@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { RevalidateService } from '../revalidate/revalidate.service';
 import type { CreateUploadUrlInput, UpdateBrandingInput } from '../../contracts';
 import { Prisma } from '@prisma/client';
 
@@ -9,6 +10,7 @@ export class BrandingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly revalidate: RevalidateService,
   ) {}
 
   /** Presigned URL para assets da marca (logo, favicon, OG, banners). */
@@ -45,6 +47,8 @@ export class BrandingService {
     await this.prisma.auditLog.create({
       data: { tenantId, actorId, action: 'branding.updated' },
     });
+
+    this.revalidate.trigger('branding.updated');
 
     return branding;
   }

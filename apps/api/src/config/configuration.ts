@@ -38,6 +38,13 @@ export default () => ({
       process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
   },
 
+  // Vitrine pública (apps/site): usada para disparar revalidação ISR ao salvar
+  // branding/imóvel/marketing. Sem as duas envs, o disparo é no-op (TTL cobre).
+  site: {
+    url: process.env.SITE_URL ?? '',
+    revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
+  },
+
   // Storage de mídia (Cloudflare R2, S3-compatível). Sem credenciais completas,
   // o StorageService cai automaticamente no driver "mock" (URLs de placeholder)
   // para permitir desenvolvimento/seed antes de provisionar o bucket.

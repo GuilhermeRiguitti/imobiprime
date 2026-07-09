@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { RevalidateService } from '../revalidate/revalidate.service';
 import type { AddMediaInput, CreateUploadUrlInput, ReorderMediaInput } from '../../contracts';
 
 @Injectable()
@@ -8,6 +9,7 @@ export class MediaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly revalidate: RevalidateService,
   ) {}
 
   /** Garante que o imóvel existe e pertence ao tenant (anti-IDOR). */
@@ -38,6 +40,8 @@ export class MediaService {
     await this.prisma.auditLog.create({
       data: { tenantId, actorId, action: 'property.media_added', target: propertyId },
     });
+
+    this.revalidate.trigger('property.media_added');
 
     return media;
   }
@@ -76,5 +80,7 @@ export class MediaService {
 
     await this.storage.deleteByUrl(media.url);
     await this.prisma.propertyMedia.delete({ where: { id: mediaId } });
+
+    this.revalidate.trigger('property.media_removed');
   }
 }

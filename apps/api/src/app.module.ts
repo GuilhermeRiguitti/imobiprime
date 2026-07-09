@@ -9,6 +9,7 @@ import { AuthGuard } from './common/guards/auth.guard';
 import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { TokensModule } from './modules/tokens/tokens.module';
+import { RevalidateModule } from './modules/revalidate/revalidate.module';
 import { EmailModule } from './modules/email/email.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -43,6 +44,7 @@ import { PublicModule } from './modules/public/public.module';
     SessionModule,
     EmailModule,
     TokensModule,
+    RevalidateModule,
     AuthModule,
     UsersModule,
     TenantsModule,

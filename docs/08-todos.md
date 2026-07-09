@@ -36,11 +36,11 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 ## Épico D — Site público
 > `apps/site` iniciado (2026-06-25). Endpoints públicos: `GET /api/v1/public/site`, `/public/properties`, `/public/properties/:id` (resolvem tenant por hostname/slug). `tenants/public-config` continua disponível.
 - [x] 🔴 Resolução de tenant por hostname. — `getSiteHost()` (Host header; dev via `SITE_DEV_TENANT`). [~] cache/edge ainda não.
-- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + `/imoveis/[id]` (SSR dinâmico). [~] ISR pendente.
+- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08).
 - [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — aplicado no `<body>` a partir do Branding.
-- [ ] 🟡 Revalidação ISR ao salvar branding/imóvel.
-- [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout.
-- [~] 🟢 Compartilhamento social (OG) por imóvel. — OG no nível do site (`generateMetadata`); por imóvel pendente.
+- [x] 🟡 Revalidação ISR ao salvar branding/imóvel. — fetches públicos com `revalidate: 60` + webhook `POST /api/revalidate` (secret) disparado pela API (`RevalidateService`) em branding/imóvel/mídia/marketing (2026-07-08).
+- [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout + `not-found`/`error`/`loading` dedicados.
+- [x] 🟢 Compartilhamento social (OG) por imóvel. — `generateMetadata` por imóvel (title/description/OG da capa) + **JSON-LD RealEstateListing** (2026-07-08).
 
 ## Épico E — Billing (Stripe)
 - [x] 🔴 Modelos Subscription, OnboardingToken, WebhookEvent.
@@ -62,9 +62,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico G — Marketing, SEO & Leads
 - [x] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI em `/dashboard/marketing` (tracking + SEO por página) ✅ 2026-07-08.
-- [ ] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — depende de `apps/site`.
-- [ ] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — IDs armazenados na API; injeção depende do `apps/site`.
-- [ ] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — depende de `apps/site`.
+- [x] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — home/listagem/imóvel com `buildMetadata` + override por `PageSeo` do tenant (2026-07-08).
+- [x] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — `ConsentManager` no site: banner LGPD + tags só após aceite, GTM-first; `customHead` só com consentimento total (2026-07-08).
+- [x] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — `app/sitemap.ts` + `app/robots.ts` por hostname, consumindo `GET /public/sitemap` (2026-07-08).
 - [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ (form depende do site).
 - [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). ⬜ honeypot no form do site + Turnstile opcional.
 - [x] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação ✅; `/dashboard/leads` (lista com filtros/busca/paginação + detalhe com pipeline, WhatsApp e UTM) ✅ 2026-07-08.
@@ -78,8 +78,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟡 Canonical/primary + redirects.
 
 ## Épico I — LGPD & Compliance
-- [ ] 🔴 Banner de consentimento de cookies (categorias). — depende dos frontends.
-- [~] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead; banner/categorias pendentes.
+- [x] 🔴 Banner de consentimento de cookies (categorias). — `ConsentManager` no site (necessários/analytics/marketing; persistido em localStorage) — 2026-07-08.
+- [x] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead + banner no site.
 - [ ] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador).
 - [ ] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação).
 - [~] 🟡 Retenção/expurgo configurável + soft delete. — soft delete (`deletedAt`) em User/Property/Lead; retenção/expurgo configurável pendente.

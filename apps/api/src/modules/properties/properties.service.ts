@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RevalidateService } from '../revalidate/revalidate.service';
 import type {
   CreatePropertyInput,
   UpdatePropertyInput,
@@ -13,7 +14,10 @@ type PropertyWithMedia = Prisma.PropertyGetPayload<{ include: { media: true } }>
 
 @Injectable()
 export class PropertiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly revalidate: RevalidateService,
+  ) {}
 
   async findAll(
     tenantId: string,
@@ -90,6 +94,8 @@ export class PropertiesService {
       data: { tenantId, actorId, action: 'property.created', target: property.id },
     });
 
+    this.revalidate.trigger('property.created');
+
     return property;
   }
 
@@ -109,6 +115,8 @@ export class PropertiesService {
       data: { tenantId, actorId, action: 'property.updated', target: id },
     });
 
+    this.revalidate.trigger('property.updated');
+
     return property;
   }
 
@@ -123,5 +131,7 @@ export class PropertiesService {
     await this.prisma.auditLog.create({
       data: { tenantId, actorId, action: 'property.deleted', target: id },
     });
+
+    this.revalidate.trigger('property.deleted');
   }
 }

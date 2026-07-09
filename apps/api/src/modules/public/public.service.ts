@@ -9,6 +9,11 @@ export interface PublicPropertyFilters {
   limit?: number;
   purpose?: string;
   type?: string;
+  city?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minBedrooms?: number;
+  q?: string;
 }
 
 /**
@@ -56,10 +61,31 @@ export class PublicService {
       this.prisma.branding.findUnique({ where: { tenantId: tenant.id } }),
       this.prisma.marketingConfig.findUnique({
         where: { tenantId: tenant.id },
-        select: { ga4Id: true, gtmId: true, metaPixelId: true },
+        select: {
+          ga4Id: true,
+          gtmId: true,
+          metaPixelId: true,
+          customHead: true,
+          pages: {
+            select: { path: true, title: true, description: true, ogImage: true, robots: true },
+            orderBy: { path: 'asc' },
+          },
+        },
       }),
     ]);
     return { tenant, branding, marketing };
+  }
+
+  /** Dados para o sitemap.xml dinâmico do site (imóveis ativos do tenant). */
+  async getSitemap(host: string) {
+    const tenant = await this.resolveTenant(host);
+    const properties = await this.prisma.property.findMany({
+      where: { tenantId: tenant.id, status: 'ACTIVE', deletedAt: null },
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+      take: 5000,
+    });
+    return { tenant, properties };
   }
 
   async listProperties(host: string, filters: PublicPropertyFilters) {
@@ -73,6 +99,27 @@ export class PublicService {
       deletedAt: null,
       ...(filters.purpose ? { purpose: filters.purpose } : {}),
       ...(filters.type ? { type: filters.type } : {}),
+      ...(filters.minBedrooms != null ? { bedrooms: { gte: filters.minBedrooms } } : {}),
+      ...(filters.minPrice != null || filters.maxPrice != null
+        ? {
+            price: {
+              ...(filters.minPrice != null ? { gte: filters.minPrice } : {}),
+              ...(filters.maxPrice != null ? { lte: filters.maxPrice } : {}),
+            },
+          }
+        : {}),
+      // `address` é Json — filtra cidade pelo path do objeto.
+      ...(filters.city
+        ? { address: { path: ['city'], string_contains: filters.city } }
+        : {}),
+      ...(filters.q
+        ? {
+            OR: [
+              { title: { contains: filters.q, mode: 'insensitive' } },
+              { description: { contains: filters.q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
     };
 
     const [total, data] = await Promise.all([
