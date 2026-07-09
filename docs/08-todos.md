@@ -11,7 +11,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — migrations em `apps/api/prisma/migrations/` (init 2026-06-26 + `action_tokens` 2026-07-08).
 - [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
-- [ ] 🟡 CI (lint + typecheck + test) no GitHub Actions.
+- [x] 🟡 CI (lint + typecheck + test) no GitHub Actions. — `.github/workflows/ci.yml`: typecheck + unit + e2e (Postgres service) + build dos 3 apps (2026-07-09).
 - [~] 🟢 Healthcheck e logging estruturado (pino). — healthcheck ok; logging via Logger do Nest (pino pendente).
 
 ## Épico B — Auth, Tenancy & RBAC
@@ -19,7 +19,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Cadastro/login + hash **argon2id**. — **Nota:** auth por **sessão em cookie (iron-session)**, não JWT (mudança vs. plano). Guard global secure-by-default + `@Public()`.
 - [x] 🔴 Guard de tenant (injeta tenantId; recusa query sem escopo).
 - [x] 🔴 RBAC: decorator/guard de roles e permissões por rota.
-- [ ] 🔴 Teste e2e de isolamento entre tenants.
+- [x] 🔴 Teste e2e de isolamento entre tenants. — `test/tenant-isolation.e2e-spec.ts`: 8 cenários (leitura/edição cruzada 404, header forjado 403, sem sessão 401, /platform 403); roda no CI com Postgres real (2026-07-09).
 - [x] 🟡 Convite de usuários para o tenant (e-mail + token). — `ActionToken` (uso único, 7 dias) + e-mail de convite; usuário existente recebe aviso de acesso; aceite via `POST /auth/accept-invite` (2026-07-08).
 - [x] 🟡 Troca de tenant no admin (multi-membership). — picker pós-login (`GET /auth/memberships` + `POST /auth/select-tenant` → `activeTenantId` na sessão).
 - [x] 🟢 Recuperação de senha. — `POST /auth/forgot-password` (resposta neutra, anti-enumeration) + `POST /auth/reset-password` via `ActionToken` de 1h (2026-07-08).

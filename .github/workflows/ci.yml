@@ -1,0 +1,68 @@
+# CI do monorepo: typecheck + testes (unit + e2e com Postgres real) + build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: imobimaster
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
+      SESSION_SECRET: ci-only-session-secret-with-32-chars!!
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Prisma generate
+        run: pnpm --filter @imobimaster/api exec prisma generate
+
+      - name: Typecheck (turbo lint = tsc --noEmit)
+        run: pnpm lint
+
+      - name: Migrations
+        run: pnpm --filter @imobimaster/api exec prisma migrate deploy
+
+      - name: Testes unitários (API)
+        run: pnpm --filter @imobimaster/api test
+
+      - name: Testes e2e (isolamento multi-tenant)
+        run: pnpm --filter @imobimaster/api test:e2e
+
+      - name: Build (api + admin + site)
+        run: pnpm build
