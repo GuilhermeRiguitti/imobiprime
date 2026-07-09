@@ -6,6 +6,8 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string | null;
+  /** Operador da plataforma (super-admin): habilita o painel /platform. */
+  isPlatformAdmin?: boolean;
 }
 
 export interface Membership {
@@ -259,6 +261,17 @@ export interface Domain {
 
 // ── Billing ───────────────────────────────────────────────────────────────────
 
+export interface PlanLimits {
+  maxProperties: number;
+  maxUsers: number;
+  monthlyAmount?: number;
+}
+
+export interface PlanUsage {
+  properties: number;
+  users: number;
+}
+
 export interface Subscription {
   id: string;
   priceId: string;
@@ -266,6 +279,41 @@ export interface Subscription {
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  limits: PlanLimits;
+  usage: PlanUsage;
+}
+
+// ── Métricas ──────────────────────────────────────────────────────────────────
+
+export interface MetricsOverview {
+  activeProperties: number;
+  totalLeads: number;
+  leadsLast30d: number;
+  funnel: { status: LeadStatus; count: number }[];
+  sources: { source: string; count: number }[];
+  topProperties: { propertyId: string | null; title: string; leads: number }[];
+  recentLeads: { id: string; name: string; status: LeadStatus; createdAt: string }[];
+}
+
+// ── Plataforma (super-admin) ──────────────────────────────────────────────────
+
+export interface PlatformTenant {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  createdAt: string;
+  subscription: { status: string; priceId: string; currentPeriodEnd: string | null } | null;
+  counts: { members: number; properties: number; leads: number };
+}
+
+export interface PlatformMetrics {
+  tenants: { status: TenantStatus; count: number }[];
+  activeSubscriptions: number;
+  estimatedMrr: number;
+  plans: { priceId: string; subscriptions: number; monthlyAmount: number }[];
+  totalLeads: number;
+  leadsLast30d: number;
 }
 
 /** Payload de PATCH /branding — todos os campos opcionais (parcial). */

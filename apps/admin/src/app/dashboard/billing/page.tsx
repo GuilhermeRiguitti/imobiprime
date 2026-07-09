@@ -112,6 +112,19 @@ export default function BillingPage() {
               </div>
             </div>
 
+            <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+              <UsageBar
+                label="Imóveis"
+                used={subscription.usage.properties}
+                max={subscription.limits.maxProperties}
+              />
+              <UsageBar
+                label="Usuários"
+                used={subscription.usage.users}
+                max={subscription.limits.maxUsers}
+              />
+            </div>
+
             <div className="border-t pt-4">
               <Button onClick={() => portal.mutate()} disabled={portal.isPending}>
                 {portal.isPending ? 'Abrindo…' : 'Gerenciar assinatura (Stripe)'}
@@ -124,6 +137,28 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       ) : null}
+    </div>
+  );
+}
+
+/** Consumo do plano (quota) com barra de progresso. */
+function UsageBar({ label, used, max }: { label: string; used: number; max: number }) {
+  const pct = Math.min(100, Math.round((used / Math.max(1, max)) * 100));
+  const nearLimit = pct >= 90;
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-muted-foreground">{label}</span>
+        <span className={nearLimit ? 'font-medium text-destructive' : 'text-muted-foreground'}>
+          {used} / {max}
+        </span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className={`h-full rounded-full ${nearLimit ? 'bg-destructive' : 'bg-primary'}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
     </div>
   );
 }

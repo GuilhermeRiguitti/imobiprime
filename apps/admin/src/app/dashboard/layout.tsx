@@ -71,6 +71,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <div className="flex gap-2">
+            {data.user?.isPlatformAdmin && (
+              <Button variant="outline" size="sm" onClick={() => router.push('/platform')}>
+                Plataforma
+              </Button>
+            )}
             {data.memberships.length > 1 && (
               <Button variant="outline" size="sm" onClick={() => router.push('/select-tenant')}>
                 Trocar imobiliária

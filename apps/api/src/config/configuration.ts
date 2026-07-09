@@ -45,6 +45,17 @@ export default () => ({
     revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
   },
 
+  // Limites por plano (priceId da Stripe → quotas). JSON em PLAN_LIMITS, ex.:
+  // {"price_basic":{"maxProperties":30,"maxUsers":3,"monthlyAmount":149},
+  //  "price_pro":{"maxProperties":200,"maxUsers":10,"monthlyAmount":299}}
+  // Tenants sem assinatura/priceId desconhecido caem nos defaults abaixo.
+  // monthlyAmount (BRL) alimenta a estimativa de MRR do painel da plataforma.
+  plans: {
+    limits: process.env.PLAN_LIMITS ?? '',
+    defaultMaxProperties: parseInt(process.env.PLAN_DEFAULT_MAX_PROPERTIES ?? '100', 10),
+    defaultMaxUsers: parseInt(process.env.PLAN_DEFAULT_MAX_USERS ?? '10', 10),
+  },
+
   // Storage de mídia (Cloudflare R2, S3-compatível). Sem credenciais completas,
   // o StorageService cai automaticamente no driver "mock" (URLs de placeholder)
   // para permitir desenvolvimento/seed antes de provisionar o bucket.

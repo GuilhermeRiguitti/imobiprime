@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RevalidateService } from '../revalidate/revalidate.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import type {
   CreatePropertyInput,
   UpdatePropertyInput,
@@ -17,6 +18,7 @@ export class PropertiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly revalidate: RevalidateService,
+    private readonly planLimits: PlanLimitsService,
   ) {}
 
   async findAll(
@@ -74,6 +76,8 @@ export class PropertiesService {
   }
 
   async create(tenantId: string, dto: CreatePropertyInput, actorId: string) {
+    await this.planLimits.assertCanCreateProperty(tenantId);
+
     const property = await this.prisma.property.create({
       data: {
         tenantId,

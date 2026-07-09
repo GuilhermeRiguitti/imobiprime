@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { TokensService } from '../tokens/tokens.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import type { InviteMemberInput, UpdateMemberRoleInput } from '../../contracts';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class MembershipsService {
     private readonly email: EmailService,
     private readonly tokens: TokensService,
     private readonly config: ConfigService,
+    private readonly planLimits: PlanLimitsService,
   ) {}
 
   async list(tenantId: string) {
@@ -28,6 +30,8 @@ export class MembershipsService {
   }
 
   async invite(tenantId: string, dto: InviteMemberInput, actorId: string) {
+    await this.planLimits.assertCanAddMember(tenantId);
+
     let user = await this.prisma.user.findUnique({ where: { email: dto.email } });
 
     if (!user) {

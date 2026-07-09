@@ -50,7 +50,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Handlers subscription.created/updated/deleted, invoice.paid/payment_failed.
 - [x] 🔴 Fluxo de onboarding (validar token, criar ADMIN, definir slug/branding) + endpoint dev `mock-checkout` (sem Stripe).
 - [x] 🟡 Stripe Customer Portal (gestão da assinatura). — `POST /api/v1/billing/portal`.
-- [ ] 🟡 Mapeamento priceId → limites do plano.
+- [x] 🟡 Mapeamento priceId → limites do plano. — `PlanLimitsService` (env `PLAN_LIMITS` JSON + defaults) com enforcement na criação de imóvel e convite de membro (403); quotas expostas em `GET /billing/subscription` e exibidas em `/dashboard/billing` (2026-07-08).
 - [~] 🟡 Estados de acesso por status (grace period). — status do tenant sincronizado (ACTIVE/PAST_DUE/CANCELED) via webhooks; **falta** aplicar bloqueio/grace period nas rotas.
 - [ ] 🟢 Pricing Table embutida na landing. — depende da landing.
 
@@ -69,6 +69,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). ⬜ honeypot no form do site + Turnstile opcional.
 - [x] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação ✅; `/dashboard/leads` (lista com filtros/busca/paginação + detalhe com pipeline, WhatsApp e UTM) ✅ 2026-07-08.
 - [x] 🟡 Status/pipeline de leads. — `LeadStatus` (NEW→CONTACTED→QUALIFIED→CONVERTED/LOST) + endpoint de atualização.
+- [x] 🟡 Métricas de marketing no admin. — `GET /metrics/overview` (funil, origem, top imóveis, últimos leads) + dashboard com cards e barras (2026-07-08).
 - [ ] 🟢 Webhook de saída de leads (integração externa).
 
 ## Épico H — Domínios
@@ -95,5 +96,5 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 
 ## Épico K — Super-admin (você)
-- [ ] 🟡 Painel de tenants, assinaturas e métricas (MRR, churn).
+- [x] 🟡 Painel de tenants, assinaturas e métricas (MRR, churn). — `User.isPlatformAdmin` + `PlatformAdminGuard` + `GET /platform/tenants|metrics` (MRR estimado via `monthlyAmount` do `PLAN_LIMITS`); UI em `/platform` no admin (2026-07-08). Churn detalhado fica p/ evolução.
 - [ ] 🟢 Impersonação para suporte (com auditoria).

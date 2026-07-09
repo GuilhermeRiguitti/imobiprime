@@ -179,7 +179,7 @@ export class AuthService {
   async getProfile(userId: string, activeTenantId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true },
+      select: { id: true, email: true, name: true, isPlatformAdmin: true },
     });
     const memberships = await this.listUserTenants(userId);
     const activeTenant =
