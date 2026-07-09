@@ -1,6 +1,14 @@
 # 03 — Prompt-Mestre (reutilizável)
 
-Este é o prompt "ideal", reescrito a partir da sua ideia original — limpo, sem ambiguidades e com as decisões já incorporadas. Use-o como contexto inicial ao pedir geração/evolução do sistema. Há um prompt-mestre completo e depois prompts modulares por fase.
+> ⚠️ **DOCUMENTO HISTÓRICO — não descreve o código atual.** Este prompt reflete o **plano
+> original** e diverge do que foi implementado em pontos já decididos em ADRs:
+> **auth é sessão iron-session (não JWT)** — ADR-008; **API self-contained, sem
+> `packages/db|types|config`** — ADR-007; **RBAC tem 4 cargos** (ADMIN/MODERADOR/EDITOR/
+> MARKETING, sem OWNER/AGENT) — ADR-010. Foi mantido de propósito como referência de
+> escopo/estilo para gerar sistemas semelhantes. Para o estado real, use `CLAUDE.md` e
+> os docs [02](02-architecture.md) e [07](07-roadmap.md).
+
+Este é o prompt "ideal", reescrito a partir da sua ideia original — limpo, sem ambiguidades e com as decisões da época incorporadas. Use-o como contexto inicial ao pedir geração/evolução de um sistema semelhante. Há um prompt-mestre completo e depois prompts modulares por fase.
 
 ---
 

@@ -61,13 +61,35 @@ model User {
   email        String    @unique
   passwordHash String?
   name         String?
+  // Operador da PLATAFORMA (super-admin): enxerga todos os tenants em /platform.
+  // Nunca exposto a fluxos de tenant; setado manualmente (ou via seed em dev).
+  isPlatformAdmin Boolean @default(false)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  memberships Membership[]
-  listings    Listing[]
-  auditLogs   AuditLog[]   @relation("AuditActor")
+  memberships  Membership[]
+  listings     Listing[]
+  auditLogs    AuditLog[]    @relation("AuditActor")
+  actionTokens ActionToken[]
+}
+
+// Token de uso único para ações de conta fora de sessão (convite de equipe,
+// reset de senha). Mesmo padrão do OnboardingToken: hex aleatório, expiração,
+// usedAt para invalidação. DB (não JWT) para permitir revogação/auditoria.
+model ActionToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  type      String // invite | password_reset
+  userId    String
+  tenantId  String? // convite: tenant que convidou (exibição no aceite)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ─── Membership ───────────────────────────────────────────────────────────────

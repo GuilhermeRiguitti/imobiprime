@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { Property } from '@/lib/types';
 import { formatPrice } from '@/lib/branding';
 
@@ -18,13 +19,14 @@ export function PropertyCard({ property }: { property: Property }) {
       href={`/imoveis/${property.id}`}
       className="group block overflow-hidden rounded-[var(--brand-radius)] border border-black/5 bg-white shadow-sm transition hover:shadow-md"
     >
-      <div className="aspect-[4/3] w-full overflow-hidden bg-black/5">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/5">
         {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={cover}
             alt={property.title}
-            className="h-full w-full object-cover transition group-hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover transition group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-black/30">

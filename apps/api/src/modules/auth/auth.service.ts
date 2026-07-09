@@ -4,10 +4,20 @@ import {
   ConflictException,
   BadRequestException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { LoginInput, RegisterInput, ChangePasswordInput } from '../../contracts';
+import { EmailService } from '../email/email.service';
+import { TokensService } from '../tokens/tokens.service';
+import type {
+  LoginInput,
+  RegisterInput,
+  ChangePasswordInput,
+  AcceptInviteInput,
+  ResetPasswordInput,
+} from '../../contracts';
 
 export interface AuthenticatedUser {
   id: string;
@@ -17,7 +27,14 @@ export interface AuthenticatedUser {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email: EmailService,
+    private readonly tokens: TokensService,
+    private readonly config: ConfigService,
+  ) {}
 
   /** Cria o usuário e retorna o identity para o controller abrir a sessão. */
   async register(dto: RegisterInput): Promise<AuthenticatedUser> {
@@ -53,6 +70,93 @@ export class AuthService {
     return { id: user.id, email: user.email, name: user.name };
   }
 
+  /** Exibe o contexto do convite na tela de aceite (e-mail + imobiliária). */
+  async getInviteInfo(token: string) {
+    const record = await this.tokens.validate(token, 'invite');
+    const tenant = record.tenantId
+      ? await this.prisma.tenant.findUnique({
+          where: { id: record.tenantId },
+          select: { name: true },
+        })
+      : null;
+    return { email: record.user.email, tenantName: tenant?.name ?? null };
+  }
+
+  /** Convidado define nome + senha e ganha acesso (membership já existe). */
+  async acceptInvite(dto: AcceptInviteInput): Promise<AuthenticatedUser> {
+    const record = await this.tokens.validate(dto.token, 'invite');
+
+    if (record.user && (await this.userHasPassword(record.user.id))) {
+      throw new ConflictException('Esta conta já está ativa — faça login');
+    }
+
+    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+    const user = await this.prisma.user.update({
+      where: { id: record.userId },
+      data: { name: dto.name, passwordHash },
+      select: { id: true, email: true, name: true },
+    });
+
+    await this.tokens.consume(dto.token, 'invite');
+
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId: record.tenantId,
+        actorId: user.id,
+        action: 'auth.invite_accepted',
+        target: user.email,
+      },
+    });
+
+    return user;
+  }
+
+  /**
+   * Dispara o e-mail de reset. Resposta SEMPRE neutra (não revela se o e-mail
+   * existe — evita user enumeration).
+   */
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email, deletedAt: null },
+      select: { id: true, email: true },
+    });
+    if (!user) {
+      this.logger.log(`forgot-password para e-mail desconhecido (ignorado)`);
+      return;
+    }
+
+    const { token } = await this.tokens.create('password_reset', user.id);
+    const appUrl = this.config.get<string>('app.url', 'http://localhost:3002');
+    await this.email.sendPasswordResetEmail(user.email, `${appUrl}/reset-password?token=${token}`);
+  }
+
+  async resetPassword(dto: ResetPasswordInput): Promise<AuthenticatedUser> {
+    const record = await this.tokens.validate(dto.token, 'password_reset');
+
+    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+    const user = await this.prisma.user.update({
+      where: { id: record.userId },
+      data: { passwordHash },
+      select: { id: true, email: true, name: true },
+    });
+
+    await this.tokens.consume(dto.token, 'password_reset');
+
+    await this.prisma.auditLog.create({
+      data: { actorId: user.id, action: 'auth.password_reset', target: user.email },
+    });
+
+    return user;
+  }
+
+  private async userHasPassword(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    return !!user?.passwordHash;
+  }
+
   async changePassword(userId: string, dto: ChangePasswordInput) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.passwordHash) throw new BadRequestException('Usuário inválido');
@@ -75,7 +179,7 @@ export class AuthService {
   async getProfile(userId: string, activeTenantId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true },
+      select: { id: true, email: true, name: true, isPlatformAdmin: true },
     });
     const memberships = await this.listUserTenants(userId);
     const activeTenant =

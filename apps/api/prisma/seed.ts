@@ -84,10 +84,16 @@ async function seedDemoTenant() {
     ? undefined
     : await argon2.hash(DEMO.adminPassword, { type: argon2.argon2id });
 
+  // Em dev, o admin demo também é operador da plataforma (painel /platform).
   const user = await prisma.user.upsert({
     where: { email: DEMO.adminEmail },
-    update: {},
-    create: { email: DEMO.adminEmail, name: DEMO.adminName, passwordHash },
+    update: { isPlatformAdmin: true },
+    create: {
+      email: DEMO.adminEmail,
+      name: DEMO.adminName,
+      passwordHash,
+      isPlatformAdmin: true,
+    },
   });
 
   await prisma.membership.upsert({

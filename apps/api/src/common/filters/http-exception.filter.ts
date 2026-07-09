@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { Request, Response } from 'express';
 
 @Catch()
@@ -25,18 +26,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : null;
 
+    // Erro não-HTTP (bug, falha de infra): mensagem genérica no body — a
+    // mensagem real pode conter detalhes internos (SQL, paths) e vai só pro log.
     const message =
       typeof exceptionResponse === 'object' && exceptionResponse !== null
         ? (exceptionResponse as Record<string, unknown>)['message'] ?? 'Internal server error'
-        : exception instanceof Error
-          ? exception.message
-          : 'Internal server error';
+        : 'Internal server error';
 
     if (status >= 500) {
       this.logger.error(
         `[${request.method}] ${request.url} - ${status}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
+      // Sentry só reporta erro inesperado (500+); init é env-gated no main.ts.
+      if (process.env.SENTRY_DSN) Sentry.captureException(exception);
     }
 
     response.status(status).json({

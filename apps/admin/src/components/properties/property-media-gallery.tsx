@@ -8,6 +8,7 @@ import type { PropertyMedia } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export function PropertyMediaGallery({
   propertyId,
@@ -21,6 +22,7 @@ export function PropertyMediaGallery({
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [toRemove, setToRemove] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['properties', propertyId] });
   const isMock = media.some((m) => m.url.includes('picsum.photos'));
@@ -44,7 +46,10 @@ export function PropertyMediaGallery({
 
   const remove = useMutation({
     mutationFn: (mediaId: string) => mediaApi.remove(propertyId, mediaId),
-    onSuccess: invalidate,
+    onSuccess: async () => {
+      setToRemove(null);
+      await invalidate();
+    },
   });
 
   const busy = upload.isPending || reorder.isPending || remove.isPending;
@@ -157,9 +162,7 @@ export function PropertyMediaGallery({
                     <IconButton
                       label="Remover foto"
                       disabled={busy}
-                      onClick={() => {
-                        if (confirm('Remover esta foto?')) remove.mutate(m.id);
-                      }}
+                      onClick={() => setToRemove(m.id)}
                     >
                       ✕
                     </IconButton>
@@ -169,6 +172,17 @@ export function PropertyMediaGallery({
             ))}
           </div>
         )}
+
+        <ConfirmDialog
+          open={!!toRemove}
+          title="Remover foto?"
+          description="A imagem será removida do imóvel e do armazenamento."
+          confirmLabel="Remover"
+          destructive
+          pending={remove.isPending}
+          onConfirm={() => toRemove && remove.mutate(toRemove)}
+          onCancel={() => setToRemove(null)}
+        />
       </CardContent>
     </Card>
   );

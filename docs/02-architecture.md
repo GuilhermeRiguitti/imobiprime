@@ -24,7 +24,7 @@
 
 ## 2. Monorepo (pnpm + Turborepo)
 
-> ⚠️ **Divergência implementada (2026-06-24):** o diagrama abaixo descreve o **plano original**. O código adotou uma **API self-contained** — Prisma (schema/migrations/seed) e os contratos **Zod** vivem **dentro** de `apps/api`. **Não** existem `packages/db`, `packages/types` nem `packages/config`; `packages/` está reservado para um futuro `sdk` (client HTTP tipado) e `ui`. Ver **ADR-007**. Estrutura real em `CLAUDE.md` (raiz).
+> **Estrutura real (API self-contained, ADR-007):** Prisma (schema/migrations/seed) e os contratos **Zod** vivem **dentro** de `apps/api`. **Não** existem `packages/db`, `packages/types` nem `packages/config`; `packages/` está reservado para um futuro `sdk` (client HTTP tipado) e `ui`.
 
 ```
 imobimaster/
@@ -33,20 +33,16 @@ imobimaster/
 ├─ turbo.json
 ├─ tsconfig.base.json
 ├─ .env.example
+├─ .github/workflows/       # CI (typecheck + testes + build)
 ├─ apps/
-│  ├─ api/                 # NestJS + Prisma (servidor)
-│  ├─ admin/              # Next.js — painel do tenant
-│  └─ site/               # Next.js — vitrine pública (multi-tenant por hostname)
-├─ packages/
-│  ├─ db/                  # schema.prisma, client, migrations, seed
-│  ├─ types/               # contratos/DTOs compartilhados (zod) entre api e fronts
-│  ├─ ui/                  # design system compartilhado (botões, inputs, tema)
-│  ├─ config/              # eslint, tsconfig, tailwind preset compartilhados
-│  └─ sdk/                 # client tipado da API (fetch wrappers) p/ admin e site
+│  ├─ api/                 # NestJS + Prisma (todo o backend: schema, contratos Zod, módulos)
+│  ├─ admin/               # Next.js — painel do tenant (host único admin.<dominio>)
+│  └─ site/                # Next.js — vitrine pública (multi-tenant por hostname)
+├─ packages/               # (reservado: futuro sdk/ui)
 └─ docs/
 ```
 
-> **Por que `packages/types` com Zod:** valida runtime + gera tipos. API e fronts compartilham os mesmos schemas → menos divergência de contrato.
+> Enquanto não existe `packages/sdk`, cada frontend mantém seus próprios tipos espelhando os contratos da API (`apps/api/src/contracts/index.ts`) — ao mudar um contrato, atualize os tipos de `admin` e `site` no mesmo passo.
 
 ## 3. Apps
 
@@ -88,6 +84,12 @@ imobimaster/
 - **ADR-009 — Painel admin em host única + seletor de tenant pós-login:** o subdomínio do tenant é o **site público**; o admin fica em `admin.imobimaster.com.br` (login 1x → cookie no domínio raiz → picker das memberships → `activeTenantId` na sessão). *Alternativa rejeitada:* admin por-subdomínio (`{slug}.../admin`) — exigiria fundir site+admin no mesmo host. *Gate de segurança:* sempre o `Membership`.
 - **ADR-010 — RBAC com 4 cargos:** 3 hierárquicos (ADMIN > MODERADOR > EDITOR) + MARKETING (especialista lateral). Substitui os 5 papéis originais. Matriz em [10](10-security.md).
 - **ADR-011 — Domínio configurável (`PLATFORM_DOMAIN`):** o domínio de produção não é hardcoded (codinome do projeto/escopo npm = `@imobimaster`; domínio via env). Usado em CORS e na geração do subdomínio no onboarding.
+- **ADR-012 — Limites de plano por env (`PLAN_LIMITS`), não em tabela (2026-07-08):** o mapeamento `priceId → quotas` (imóveis, usuários, `monthlyAmount` p/ MRR) vive num JSON de env com defaults, e o enforcement acontece nos services (criação de imóvel, convite). *Motivo:* planos mudam raramente e junto com a Pricing Table da Stripe; env evita migração/CRUD para um dado quase estático. *Consequência:* trocar quota = trocar env + redeploy; se surgir self-service de planos, promover a tabela.
+- **ADR-013 — Super-admin como flag de usuário (`User.isPlatformAdmin`) (2026-07-08):** operador da plataforma é um booleano no User + `PlatformAdminGuard` (rotas `/platform/*`), fora do RBAC de tenant. *Motivo:* papel de plataforma é ortogonal ao membership; misturá-lo na matriz de roles contaminaria o isolamento por tenant. A flag é lida do banco a cada request (revogação imediata).
+- **ADR-014 — Tokens de ação em DB (`ActionToken`), não JWT (2026-07-08):** convite de equipe e reset de senha usam o mesmo padrão do `OnboardingToken` (hex 32 bytes, TTL, `usedAt`, invalidação dos anteriores). *Motivo:* revogação, uso único e auditoria — impossíveis com JWT stateless (doc 05 §6 já firmava isso para onboarding).
+- **ADR-015 — ISR híbrida no site: TTL 60s + webhook de revalidação (2026-07-08):** as leituras públicas usam `revalidate: 60`, e mutações relevantes (branding, imóvel, mídia, marketing) disparam `POST /api/revalidate` (segredo compartilhado, fire-and-forget) que faz `revalidatePath('/', 'layout')`. *Motivo:* edição no admin reflete em segundos sem abrir mão do cache; a falha do webhook degrada para o TTL, nunca derruba a mutação.
+- **ADR-016 — Tracking só após consentimento, GTM-first (2026-07-08):** nenhum script de GA4/GTM/Pixel/customHead é injetado antes do aceite no banner (LGPD, doc 09/11); com GTM configurado, só o container é injetado. `customHead` exige consentimento total e é injetado de forma controlada (script/meta/link apenas).
+- **ADR-017 — Integrações externas env-gated com modo mock (2026-07-09):** Stripe, R2, Resend, Cloudflare for SaaS, Redis (throttler) e Sentry ativam por env e degradam para mock/no-op sem credenciais. *Motivo:* dev e CI rodam ponta-a-ponta sem contas externas; produção ativa cada peça de forma independente (ver [12 — Runbook](12-deploy-runbook.md)).
 
 > Para registrar ADRs formais use a skill `engineering:architecture`.
 

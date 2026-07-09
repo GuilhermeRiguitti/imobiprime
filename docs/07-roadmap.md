@@ -2,57 +2,63 @@
 
 Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem DoD.
 
-> **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado 2026-06-24.
-> A maior parte do MVP de **backend** está pronta na `apps/api`; o que falta é, sobretudo, **frontends** (`admin`/`site`), a **primeira migração Prisma** e DoDs que dependem de testes/integração ponta-a-ponta.
+> **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado **2026-07-09**.
+> O MVP está **code-complete e testado** (backend + admin + site + testes/CI). O que resta são
+> validações com serviços externos reais (Stripe live, bucket R2, zona Cloudflare) e as
+> pendências jurídicas de LGPD — ver [12 — Deploy & Runbook](12-deploy-runbook.md).
 
-## Fase 0 — Fundação (scaffolding) — 🟡 parcial
-- ✅ Monorepo pnpm + Turborepo; `apps/api` + `apps/admin` criados. ⬜ `apps/site` ainda não existe.
-- 🟡 Decisão alterada: **sem `packages/db|types|config`** — Prisma e contratos Zod vivem dentro da `apps/api` (API self-contained). Ver [02](02-architecture.md).
-- ✅ Healthcheck na API; ✅ `.env.example`; 🟡 format (Prettier) ok, lint = `tsc --noEmit` (sem ESLint), ⬜ CI.
-- **DoD:** ⬜ parcial — `GET /health` responde, mas os 3 apps ainda não sobem (faltam admin/site) e a migração inicial ainda não foi gerada.
+## Fase 0 — Fundação (scaffolding) — ✅ concluída
+- ✅ Monorepo pnpm + Turborepo; `apps/api` + `apps/admin` + `apps/site` criados.
+- ✅ Decisão: **sem `packages/db|types|config`** — API self-contained (ADR-007).
+- ✅ Healthcheck (com ping no DB); ✅ `.env.example`; ✅ env validada com Zod no boot; ✅ **CI GitHub Actions** (typecheck + testes + build). Lint = `tsc --noEmit` (ESLint fica p/ evolução).
+- ✅ Migrations Prisma (init 2026-06-26 + incrementais).
+- **DoD:** ✅ os 3 apps sobem, `GET /health` responde com `db: up`, migração aplicada.
 
-## Fase 1 — Auth, Tenancy & RBAC — 🟡 parcial (backend ✅)
-- ✅ User/Membership/Tenant; ✅ login + hash de senha (**argon2id**). **Auth por sessão em cookie (iron-session)**, não JWT (mudança vs. plano original).
-- ✅ Guard de isolamento por `tenantId`; ✅ RBAC **(ADMIN/MODERADOR/EDITOR/MARKETING)** — ver matriz em [10](10-security.md).
-- ✅ Admin: login + troca de tenant (picker pós-login) em `apps/admin`. ⬜ páginas internas do painel.
-- **DoD:** ⬜ falta o teste e2e provando isolamento entre tenants.
+## Fase 1 — Auth, Tenancy & RBAC — ✅ concluída
+- ✅ User/Membership/Tenant; ✅ login argon2id por **sessão iron-session** (não JWT).
+- ✅ Guard de isolamento por `tenantId`; ✅ RBAC (ADMIN/MODERADOR/EDITOR/MARKETING).
+- ✅ Admin: login + picker de tenant + páginas internas completas.
+- ✅ Convites de equipe (ActionToken + e-mail + accept-invite) e reset de senha por e-mail.
+- **DoD:** ✅ e2e `tenant-isolation.e2e-spec.ts` (8 cenários, roda no CI).
 
-## Fase 2 — Imóveis, Anúncios & Site público — 🟡 parcial (backend ✅)
-- ✅ CRUD de Property + ✅ Listing (modelos + endpoints); ✅ **upload de mídia (Cloudflare R2)**.
-- ✅ **Gestão de imóveis no admin** (`/dashboard/properties`: lista com filtros + paginação, criar/editar/remover, badges de status — 2026-06-27). RHF + yup; ações gated por `property.*` na UX (API é o gate real). ✅ edição de status (ACTIVE/INACTIVE/SOLD/RENTED) via `PATCH /properties/:id` (`status` adicionado ao `UpdatePropertyInputSchema`).
-- ✅ **Upload de mídia (R2)** (2026-06-27): `StorageService` (S3-compatível) com presigned URL (PUT direto do browser) e **fallback automático para mock** (placeholders) sem credenciais; endpoints `POST/PATCH/DELETE /properties/:id/media[...]` (upload-url, registrar, reordenar, remover); galeria no admin (capa, reordenar, remover) e seed de placeholder. ⬜ falta validar com bucket R2 real + CORS.
-- 🟡 Site: ✅ vitrine + página de detalhe + resolução por hostname (`apps/site`, endpoints `/public/*`); ⬜ filtros/busca e ISR.
-- ✅ Branding por tenant servido pela API + **aplicado via CSS variables no site** (cores, fonte Google, radius); ✅ **editor no admin** (`/dashboard/branding` com preview ao vivo, 2026-06-26); ⬜ upload de mídia.
-- **DoD:** 🟡 vitrine renderiza com a marca do tenant, o editor de branding existe no admin e o upload de mídia (R2) está implementado; falta filtros/ISR no site e a validação com bucket R2 real.
+## Fase 2 — Imóveis, Anúncios & Site público — ✅ concluída (🟡 validação R2 real)
+- ✅ CRUD Property + Listing; ✅ upload de mídia (presigned R2, Content-Length assinado, mock sem credenciais); ✅ gestão no admin (filtros, paginação, galeria).
+- ✅ Site: vitrine + `/imoveis` com **filtros/busca/paginação** + detalhe; ✅ **ISR** (60s + webhook `/api/revalidate` disparado pela API).
+- ✅ Branding: editor completo no admin (preview ao vivo + **upload de logos/favicon/OG/banners**) aplicado via CSS variables no site.
+- **DoD:** ✅ vitrine com a marca do tenant + filtros + ISR. ⬜ resta validar com bucket R2 real + CORS (runbook §3).
 
-## Fase 3 — Billing (Stripe) — 🟡 parcial (backend ✅)
-- ✅ Webhook idempotente (`WebhookEvent`), provisionamento de tenant; ⬜ Pricing Table na landing.
-- ✅ OnboardingToken + e-mail (Resend) + fluxo de onboarding.
-- ✅ Customer Portal; sincronização de status (handlers de subscription/invoice).
-- **DoD:** ⬜ falta validar ponta-a-ponta com assinatura de teste (criação via webhook + ativação via token + bloqueio no cancelamento).
+## Fase 3 — Billing (Stripe) — ✅ code-complete (🟡 validação com conta real)
+- ✅ Webhook idempotente **claim-first** (race-safe) + reuso de token em retry; ✅ provisionamento; ✅ onboarding por token; ✅ Customer Portal; ✅ sincronização de status.
+- ✅ **Limites de plano** (`PLAN_LIMITS`: priceId → quotas) com enforcement e exibição no admin.
+- ✅ Testes unitários do webhook (assinatura inválida, idempotência, retry) com payloads assinados.
+- **DoD:** 🟡 fluxo coberto por teste + mock-checkout; falta rodada ponta-a-ponta com Stripe test real (Stripe CLI — runbook §3). ⬜ Pricing Table na landing (depende da landing, Fase 7).
 
-## Fase 4 — Marketing, SEO & Leads — 🟡 parcial (backend ✅)
-- ✅ MarketingConfig/PageSeo (modelos + endpoints); GA4/GTM/Pixel armazenados. ⬜ meta tags dinâmicas e sitemap/robots (dependem do `apps/site`).
-- ✅ Captação de Lead (endpoint público + UTM + consentimento) + ✅ notificação por e-mail; ⬜ listagem/gestão no admin (depende de `apps/admin`).
-- **DoD:** ⬜ depende dos frontends.
+## Fase 4 — Marketing, SEO & Leads — ✅ concluída
+- ✅ MarketingConfig/PageSeo com UI no admin; ✅ meta tags dinâmicas (`generateMetadata` + override por PageSeo); ✅ **JSON-LD RealEstateListing**; ✅ sitemap/robots dinâmicos por tenant.
+- ✅ GA4/GTM/Pixel injetados **só após consentimento** (GTM-first); `customHead` só com consentimento total.
+- ✅ Captação de lead (UTM + honeypot + consentimento + validação de tenant) + notificação + **gestão no admin** (filtros + pipeline).
+- ✅ Métricas no dashboard (funil, origem, top imóveis).
+- **DoD:** ✅.
 
-## Fase 5 — Domínios próprios — 🟡 parcial
-- 🟡 Modelo `Domain` + endpoints de gestão (add/list/verify) ✅; ⬜ integração real com Cloudflare for SaaS (custom hostnames) + verificação DNS.
-- ⬜ Canonical/primary domain; redirects (dependem do `apps/site`).
-- **DoD:** ⬜ falta a integração Cloudflare servindo o domínio com SSL.
+## Fase 5 — Domínios próprios — ✅ code-complete (🟡 validação com zona real)
+- ✅ Modelo `Domain` + UI no admin (add/verify/remove + instruções CNAME).
+- ✅ Integração **Cloudflare for SaaS** env-gated (create/status/delete de custom hostnames; ACTIVE quando SSL emitido).
+- ⬜ Canonical/redirects entre subdomínio e domínio próprio (pós-go-live).
+- **DoD:** 🟡 falta validar com zona Cloudflare real servindo domínio com SSL (runbook §3).
 
 ## Fase 6 — LGPD & Hardening — 🟡 parcial
-- 🟡 `ConsentRecord` modelado + consentimento registrado na captação de lead ✅; ⬜ banner de consentimento (frontend) e endpoints de direitos do titular; ⬜ retenção/expurgo.
-- ✅ `AuditLog`; ✅ rate limiting (Throttler); ✅ Helmet + CORS restrito; ⬜ revisão OWASP formal; ⬜ backups.
-- ⬜ Política de Privacidade + Termos + DPA publicados.
-- **DoD:** ⬜ checklist de [09](09-compliance-lgpd.md) e [10](10-security.md) ainda em aberto.
+- ✅ `ConsentRecord` + consentimento na captação; ✅ **banner de cookies** com categorias no site.
+- ✅ `AuditLog`; ✅ rate limiting (Redis-ready); ✅ Helmet + CORS; ✅ env validada; ✅ e-mails com escape de HTML; ✅ logs estruturados com redação de cookies; ✅ Sentry opcional.
+- ⬜ Endpoints de direitos do titular; ⬜ retenção/expurgo configurável; ⬜ revisão OWASP formal; 🟡 backups (procedimento no runbook; execução depende do provedor).
+- ⬜ Política de Privacidade + Termos + DPA **publicados** (rascunhos não-jurídicos em `docs/legal/`; exige revisão de advogado).
+- **DoD:** ⬜ checklists de [09](09-compliance-lgpd.md) e [10](10-security.md) com pendências jurídicas/operacionais.
 
-## Fase 7 — Polish & Go-live
-- Observabilidade (logs/erros/uptime); dashboards super-admin; documentação de operação.
-- Landing definitiva; testes de carga básicos; runbook de incidentes.
+## Fase 7 — Polish & Go-live — 🟡 em andamento
+- ✅ Observabilidade (pino + Sentry env-gated + health com DB); ✅ dashboard super-admin (`/platform`: tenants, assinaturas, MRR estimado); ✅ runbook de deploy/operação ([12](12-deploy-runbook.md)).
+- ⬜ Landing definitiva com Pricing Table; ⬜ testes de carga básicos; ⬜ execução do checklist go-live (runbook §5).
 - **DoD:** ambiente de produção estável + onboarding < 15 min.
 
 ## Pós-MVP (backlog de futuro)
 - Integração com portais (Zap/VivaReal), CRM, WhatsApp Business API.
-- Relatórios de marketing, A/B testing, templates de site, app mobile.
-- Postgres RLS, multi-região, fila de jobs dedicada.
+- Relatórios de marketing avançados, A/B testing, templates de site, app mobile.
+- Postgres RLS, multi-região, fila de jobs dedicada, impersonação de suporte (com auditoria), churn no /platform.

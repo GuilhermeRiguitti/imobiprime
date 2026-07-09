@@ -38,6 +38,42 @@ export default () => ({
       process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
   },
 
+  // Vitrine pública (apps/site): usada para disparar revalidação ISR ao salvar
+  // branding/imóvel/marketing. Sem as duas envs, o disparo é no-op (TTL cobre).
+  site: {
+    url: process.env.SITE_URL ?? '',
+    revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
+  },
+
+  // Redis (rate limiting distribuído). Sem REDIS_URL o throttler fica in-memory
+  // (suficiente em instância única; multi-instância EXIGE Redis).
+  redis: {
+    url: process.env.REDIS_URL ?? '',
+  },
+
+  // Observabilidade opcional (Sentry). Sem DSN, desativado.
+  sentry: {
+    dsn: process.env.SENTRY_DSN ?? '',
+  },
+
+  // Cloudflare for SaaS (custom hostnames). Sem as duas envs, domínios custom
+  // operam em modo mock (cadastro/instruções funcionam; verificação não).
+  cloudflare: {
+    apiToken: process.env.CLOUDFLARE_API_TOKEN ?? '',
+    zoneId: process.env.CLOUDFLARE_ZONE_ID ?? '',
+  },
+
+  // Limites por plano (priceId da Stripe → quotas). JSON em PLAN_LIMITS, ex.:
+  // {"price_basic":{"maxProperties":30,"maxUsers":3,"monthlyAmount":149},
+  //  "price_pro":{"maxProperties":200,"maxUsers":10,"monthlyAmount":299}}
+  // Tenants sem assinatura/priceId desconhecido caem nos defaults abaixo.
+  // monthlyAmount (BRL) alimenta a estimativa de MRR do painel da plataforma.
+  plans: {
+    limits: process.env.PLAN_LIMITS ?? '',
+    defaultMaxProperties: parseInt(process.env.PLAN_DEFAULT_MAX_PROPERTIES ?? '100', 10),
+    defaultMaxUsers: parseInt(process.env.PLAN_DEFAULT_MAX_USERS ?? '10', 10),
+  },
+
   // Storage de mídia (Cloudflare R2, S3-compatível). Sem credenciais completas,
   // o StorageService cai automaticamente no driver "mock" (URLs de placeholder)
   // para permitir desenvolvimento/seed antes de provisionar o bucket.

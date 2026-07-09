@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, type FieldError } from 'react-hook-form';
+import { useForm, useController, type FieldError } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { propertySchema, type PropertyFormValues } from '@/lib/yup-schemas';
 import {
@@ -18,6 +18,7 @@ import type {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { MaskedInput } from '@/components/ui/masked-input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -91,11 +92,14 @@ export function PropertyForm({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<PropertyFormValues>({
     resolver: yupResolver(propertySchema),
     defaultValues: toFormValues(property),
   });
+
+  const zipCode = useController({ name: 'zipCode', control });
 
   return (
     <form
@@ -185,7 +189,13 @@ export function PropertyForm({
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="CEP" error={errors.zipCode}>
-              <Input placeholder="00000-000" {...register('zipCode')} />
+              <MaskedInput
+                mask="00000-000"
+                placeholder="00000-000"
+                value={zipCode.field.value ?? ''}
+                onAccept={zipCode.field.onChange}
+                onBlur={zipCode.field.onBlur}
+              />
             </Field>
             <Field label="Cidade" error={errors.city} className="sm:col-span-1">
               <Input placeholder="São Paulo" {...register('city')} />

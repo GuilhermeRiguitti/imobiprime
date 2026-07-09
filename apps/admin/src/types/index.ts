@@ -6,6 +6,8 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string | null;
+  /** Operador da plataforma (super-admin): habilita o painel /platform. */
+  isPlatformAdmin?: boolean;
 }
 
 export interface Membership {
@@ -178,6 +180,140 @@ export interface PropertyFilters {
 export interface PaginatedResponse<T> {
   data: T[];
   meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+// ── Leads ─────────────────────────────────────────────────────────────────────
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'CONVERTED' | 'LOST';
+
+export interface Lead {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  message: string | null;
+  propertyId: string | null;
+  source: string | null;
+  utm: Record<string, string> | null;
+  consent: boolean;
+  status: LeadStatus;
+  createdAt: string;
+  updatedAt: string;
+  property: { id?: string; title: string } | null;
+}
+
+export interface LeadFilters {
+  status?: LeadStatus;
+  propertyId?: string;
+  source?: string;
+  q?: string;
+}
+
+// ── Equipe ────────────────────────────────────────────────────────────────────
+
+/** Item de GET /memberships (membro do tenant ativo). */
+export interface TeamMember {
+  id: string;
+  role: Role;
+  createdAt: string;
+  user: { id: string; email: string; name: string | null };
+}
+
+// ── Marketing / SEO ───────────────────────────────────────────────────────────
+
+export interface PageSeo {
+  id: string;
+  path: string;
+  title: string | null;
+  description: string | null;
+  ogImage: string | null;
+  robots: string | null;
+}
+
+export interface MarketingConfig {
+  id: string;
+  ga4Id: string | null;
+  gtmId: string | null;
+  metaPixelId: string | null;
+  customHead: string | null;
+  pages: PageSeo[];
+}
+
+export interface UpsertPageSeoInput {
+  path: string;
+  title?: string | null;
+  description?: string | null;
+  ogImage?: string | null;
+  robots?: string | null;
+}
+
+// ── Domínios ──────────────────────────────────────────────────────────────────
+
+export type DomainStatus = 'PENDING' | 'VERIFYING' | 'ACTIVE' | 'ERROR';
+
+export interface Domain {
+  id: string;
+  hostname: string;
+  isPrimary: boolean;
+  status: DomainStatus;
+  createdAt: string;
+}
+
+// ── Billing ───────────────────────────────────────────────────────────────────
+
+export interface PlanLimits {
+  maxProperties: number;
+  maxUsers: number;
+  monthlyAmount?: number;
+}
+
+export interface PlanUsage {
+  properties: number;
+  users: number;
+}
+
+export interface Subscription {
+  id: string;
+  priceId: string;
+  status: string;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  limits: PlanLimits;
+  usage: PlanUsage;
+}
+
+// ── Métricas ──────────────────────────────────────────────────────────────────
+
+export interface MetricsOverview {
+  activeProperties: number;
+  totalLeads: number;
+  leadsLast30d: number;
+  funnel: { status: LeadStatus; count: number }[];
+  sources: { source: string; count: number }[];
+  topProperties: { propertyId: string | null; title: string; leads: number }[];
+  recentLeads: { id: string; name: string; status: LeadStatus; createdAt: string }[];
+}
+
+// ── Plataforma (super-admin) ──────────────────────────────────────────────────
+
+export interface PlatformTenant {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  createdAt: string;
+  subscription: { status: string; priceId: string; currentPeriodEnd: string | null } | null;
+  counts: { members: number; properties: number; leads: number };
+}
+
+export interface PlatformMetrics {
+  tenants: { status: TenantStatus; count: number }[];
+  activeSubscriptions: number;
+  estimatedMrr: number;
+  plans: { priceId: string; subscriptions: number; monthlyAmount: number }[];
+  totalLeads: number;
+  leadsLast30d: number;
 }
 
 /** Payload de PATCH /branding — todos os campos opcionais (parcial). */

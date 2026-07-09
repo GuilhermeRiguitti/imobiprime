@@ -59,15 +59,24 @@ export class StorageService {
 
   /** Monta uma chave determinística e isolada por tenant/imóvel. */
   buildKey(tenantId: string, propertyId: string, filename: string): string {
+    return this.buildTenantKey(tenantId, `properties/${propertyId}`, filename);
+  }
+
+  /** Chave isolada por tenant para qualquer pasta (branding, banners etc.). */
+  buildTenantKey(tenantId: string, folder: string, filename: string): string {
     const safe = filename
       .toLowerCase()
       .replace(/[^a-z0-9.]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(-80);
-    return `tenants/${tenantId}/properties/${propertyId}/${randomUUID()}-${safe || 'file'}`;
+    return `tenants/${tenantId}/${folder}/${randomUUID()}-${safe || 'file'}`;
   }
 
-  async createPresignedUpload(key: string, contentType: string): Promise<PresignedUpload> {
+  async createPresignedUpload(
+    key: string,
+    contentType: string,
+    size?: number,
+  ): Promise<PresignedUpload> {
     if (!this.client) {
       // Mock: placeholder determinístico (a imagem real não é armazenada).
       return {
@@ -82,6 +91,9 @@ export class StorageService {
       Bucket: this.bucket,
       Key: key,
       ContentType: contentType,
+      // Assinar o Content-Length impede o cliente de subir um arquivo maior
+      // do que o declarado/validado no contrato (limite de 10 MB).
+      ContentLength: size,
     });
     const uploadUrl = await getSignedUrl(this.client, command, { expiresIn: 600 });
 

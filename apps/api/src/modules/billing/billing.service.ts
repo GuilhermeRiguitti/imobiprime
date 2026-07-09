@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PlanLimitsService } from './plan-limits.service';
 
 @Injectable()
 export class BillingService {
@@ -14,6 +15,7 @@ export class BillingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly planLimits: PlanLimitsService,
   ) {
     this.stripe = new Stripe(config.get<string>('stripe.secretKey', ''), {
       apiVersion: '2025-02-24.acacia',
@@ -25,7 +27,13 @@ export class BillingService {
       where: { tenantId },
     });
     if (!subscription) throw new NotFoundException('Assinatura não encontrada');
-    return subscription;
+
+    const [limits, usage] = await Promise.all([
+      this.planLimits.getLimits(tenantId),
+      this.planLimits.getUsage(tenantId),
+    ]);
+
+    return { ...subscription, limits, usage };
   }
 
   async createCustomerPortalSession(tenantId: string, returnUrl: string) {

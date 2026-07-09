@@ -9,9 +9,13 @@ export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'i
  * URL — no modo mock (sem credenciais) a API devolve `mock: true` e a galeria
  * pula o PUT, registrando apenas a URL de placeholder.
  */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // espelha o limite da API
+
 export const mediaApi = {
-  createUploadUrl: (propertyId: string, input: { filename: string; contentType: string }) =>
-    api.post<PresignedUpload>(`/properties/${propertyId}/media/upload-url`, input),
+  createUploadUrl: (
+    propertyId: string,
+    input: { filename: string; contentType: string; size: number },
+  ) => api.post<PresignedUpload>(`/properties/${propertyId}/media/upload-url`, input),
 
   add: (propertyId: string, input: { url: string; alt?: string }) =>
     api.post<PropertyMedia>(`/properties/${propertyId}/media`, input),
@@ -43,9 +47,13 @@ export async function uploadToPresignedUrl(uploadUrl: string, file: File): Promi
  * registra a mídia no imóvel. Retorna a mídia criada.
  */
 export async function uploadPropertyImage(propertyId: string, file: File): Promise<PropertyMedia> {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Arquivo excede o limite de 10 MB');
+  }
   const presigned = await mediaApi.createUploadUrl(propertyId, {
     filename: file.name,
     contentType: file.type,
+    size: file.size,
   });
   if (!presigned.mock && presigned.uploadUrl) {
     await uploadToPresignedUrl(presigned.uploadUrl, file);

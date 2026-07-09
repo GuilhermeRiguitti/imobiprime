@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Body,
+  Query,
   Req,
   Res,
   HttpCode,
@@ -21,10 +22,16 @@ import {
   RegisterInputSchema,
   ChangePasswordInputSchema,
   SelectTenantInputSchema,
+  AcceptInviteInputSchema,
+  ForgotPasswordInputSchema,
+  ResetPasswordInputSchema,
   type LoginInput,
   type RegisterInput,
   type ChangePasswordInput,
   type SelectTenantInput,
+  type AcceptInviteInput,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
 } from '../../contracts';
 
 @ApiTags('Auth')
@@ -75,6 +82,59 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const session = await this.sessions.get(req, res);
     session.destroy();
+  }
+
+  @Public()
+  @Get('invite')
+  @ApiOperation({ summary: 'Contexto do convite (e-mail + imobiliária) para a tela de aceite' })
+  @Throttle({ short: { ttl: 60_000, limit: 10 } })
+  async inviteInfo(@Query('token') token: string) {
+    return this.authService.getInviteInfo(token ?? '');
+  }
+
+  @Public()
+  @Post('accept-invite')
+  @ApiOperation({ summary: 'Aceitar convite: define nome/senha e abre sessão' })
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ short: { ttl: 60_000, limit: 5 } })
+  async acceptInvite(
+    @Body(new ZodValidationPipe(AcceptInviteInputSchema)) dto: AcceptInviteInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.authService.acceptInvite(dto);
+    const session = await this.sessions.get(req, res);
+    session.userId = user.id;
+    await session.save();
+    return { user };
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Solicitar reset de senha (resposta sempre neutra)' })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ short: { ttl: 60_000, limit: 3 }, long: { ttl: 3_600_000, limit: 10 } })
+  async forgotPassword(
+    @Body(new ZodValidationPipe(ForgotPasswordInputSchema)) dto: ForgotPasswordInput,
+  ) {
+    await this.authService.forgotPassword(dto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Redefinir senha via token de uso único' })
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ short: { ttl: 60_000, limit: 5 } })
+  async resetPassword(
+    @Body(new ZodValidationPipe(ResetPasswordInputSchema)) dto: ResetPasswordInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.authService.resetPassword(dto);
+    const session = await this.sessions.get(req, res);
+    session.userId = user.id;
+    await session.save();
+    return { user };
   }
 
   @Get('me')

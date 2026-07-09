@@ -42,13 +42,19 @@ export class WebhooksService {
       throw new BadRequestException('Assinatura do webhook inválida');
     }
 
-    // ─── Idempotência ────────────────────────────────────────────────────────
-    const alreadyProcessed = await this.prisma.webhookEvent.findUnique({
-      where: { id: event.id },
-    });
-    if (alreadyProcessed) {
-      this.logger.log(`Evento ${event.id} já processado — ignorando`);
-      return;
+    // ─── Idempotência (claim-first) ──────────────────────────────────────────
+    // Grava o evento ANTES de processar: o unique de `id` elimina a race entre
+    // entregas concorrentes do mesmo evento (create duplicado → P2002 → ignora).
+    try {
+      await this.prisma.webhookEvent.create({
+        data: { id: event.id, type: event.type },
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') {
+        this.logger.log(`Evento ${event.id} já processado — ignorando`);
+        return;
+      }
+      throw err;
     }
 
     this.logger.log(`Processando evento Stripe: ${event.type} (${event.id})`);
@@ -90,12 +96,11 @@ export class WebhooksService {
         default:
           this.logger.debug(`Evento não tratado: ${event.type}`);
       }
-
-      // Registrar evento processado (idempotência)
-      await this.prisma.webhookEvent.create({
-        data: { id: event.id, type: event.type },
-      });
     } catch (err) {
+      // Libera o claim para o retry do Stripe reprocessar o evento.
+      await this.prisma.webhookEvent
+        .delete({ where: { id: event.id } })
+        .catch(() => undefined);
       this.logger.error(
         `Erro ao processar evento ${event.type} (${event.id})`,
         (err as Error).stack,
@@ -124,6 +129,7 @@ export class WebhooksService {
     // Buscar dados da subscription para obter o priceId
     const stripeSubscription = await this.stripe.subscriptions.retrieve(subscriptionId);
     const priceId = stripeSubscription.items.data[0]?.price.id ?? '';
+    const period = this.subscriptionPeriod(stripeSubscription);
 
     // Criar ou atualizar o tenant (idempotente por stripeCustomerId)
     let tenant = await this.prisma.tenant.findFirst({
@@ -143,8 +149,8 @@ export class WebhooksService {
               stripeSubscriptionId: subscriptionId,
               priceId,
               status: stripeSubscription.status,
-              currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-              currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
+              currentPeriodStart: period.start,
+              currentPeriodEnd: period.end,
             },
           },
         },
@@ -152,14 +158,27 @@ export class WebhooksService {
       this.logger.log(`Tenant criado: ${tenant.id} para ${customerEmail}`);
     }
 
-    // Gerar token de onboarding (uso único, 72h)
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 72);
-
-    await this.prisma.onboardingToken.create({
-      data: { token, tenantId: tenant.id, email: customerEmail, expiresAt },
+    // Reusar token de onboarding válido, se existir — reprocessamento do evento
+    // (retry do Stripe) não pode gerar um segundo link ativo nem duplicar e-mail.
+    const existingToken = await this.prisma.onboardingToken.findFirst({
+      where: {
+        tenantId: tenant.id,
+        email: customerEmail,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
     });
+
+    let token = existingToken?.token;
+    if (!token) {
+      token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 72);
+
+      await this.prisma.onboardingToken.create({
+        data: { token, tenantId: tenant.id, email: customerEmail, expiresAt },
+      });
+    }
 
     const onboardingUrl = `${this.onboardingBaseUrl}?token=${token}`;
 
@@ -185,6 +204,7 @@ export class WebhooksService {
       return;
     }
 
+    const period = this.subscriptionPeriod(subscription);
     await this.prisma.subscription.upsert({
       where: { tenantId: tenant.id },
       create: {
@@ -193,15 +213,15 @@ export class WebhooksService {
         stripeSubscriptionId: subscription.id,
         priceId,
         status: subscription.status,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+        currentPeriodStart: period.start,
+        currentPeriodEnd: period.end,
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
       update: {
         status: subscription.status,
         priceId,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+        currentPeriodStart: period.start,
+        currentPeriodEnd: period.end,
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
     });
@@ -218,13 +238,14 @@ export class WebhooksService {
       return;
     }
 
+    const period = this.subscriptionPeriod(subscription);
     await this.prisma.subscription.update({
       where: { stripeSubscriptionId: subscription.id },
       data: {
         status: subscription.status,
         priceId,
-        currentPeriodStart: new Date(subscription.current_period_start * 1000),
-        currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+        currentPeriodStart: period.start,
+        currentPeriodEnd: period.end,
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
     });
@@ -306,6 +327,26 @@ export class WebhooksService {
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
+
+  /**
+   * Lê current_period_start/end de forma defensiva: em versões novas da API da
+   * Stripe esses campos migraram da subscription para os subscription items.
+   * Nunca produz Invalid Date — campo ausente vira undefined (coluna nullable).
+   */
+  private subscriptionPeriod(subscription: Stripe.Subscription): {
+    start?: Date;
+    end?: Date;
+  } {
+    const item = subscription.items?.data?.[0] as
+      | { current_period_start?: number; current_period_end?: number }
+      | undefined;
+    const start = subscription.current_period_start ?? item?.current_period_start;
+    const end = subscription.current_period_end ?? item?.current_period_end;
+    return {
+      start: typeof start === 'number' ? new Date(start * 1000) : undefined,
+      end: typeof end === 'number' ? new Date(end * 1000) : undefined,
+    };
+  }
 
   private mapStripeStatusToTenantStatus(
     stripeStatus: string,

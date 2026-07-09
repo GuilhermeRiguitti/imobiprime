@@ -24,7 +24,7 @@ export function SiteHeader({ site }: { site: SiteConfig }) {
           <Link href="/" className="hover:opacity-70">
             Início
           </Link>
-          <Link href="/#imoveis" className="hover:opacity-70">
+          <Link href="/imoveis" className="hover:opacity-70">
             Imóveis
           </Link>
           <Link

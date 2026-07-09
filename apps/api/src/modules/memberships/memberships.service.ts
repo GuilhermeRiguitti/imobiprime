@@ -4,12 +4,22 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EmailService } from '../email/email.service';
+import { TokensService } from '../tokens/tokens.service';
+import { PlanLimitsService } from '../billing/plan-limits.service';
 import type { InviteMemberInput, UpdateMemberRoleInput } from '../../contracts';
 
 @Injectable()
 export class MembershipsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email: EmailService,
+    private readonly tokens: TokensService,
+    private readonly config: ConfigService,
+    private readonly planLimits: PlanLimitsService,
+  ) {}
 
   async list(tenantId: string) {
     return this.prisma.membership.findMany({
@@ -20,10 +30,12 @@ export class MembershipsService {
   }
 
   async invite(tenantId: string, dto: InviteMemberInput, actorId: string) {
+    await this.planLimits.assertCanAddMember(tenantId);
+
     let user = await this.prisma.user.findUnique({ where: { email: dto.email } });
 
     if (!user) {
-      // Cria usuário sem senha — ele definirá via convite/link de reset
+      // Cria usuário sem senha — ele definirá via link de convite (ActionToken)
       user = await this.prisma.user.create({
         data: { email: dto.email },
       });
@@ -38,6 +50,26 @@ export class MembershipsService {
       data: { userId: user.id, tenantId, role: dto.role },
       include: { user: { select: { id: true, email: true, name: true } } },
     });
+
+    const tenant = await this.prisma.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { name: true },
+    });
+    const appUrl = this.config.get<string>('app.url', 'http://localhost:3002');
+
+    if (user.passwordHash) {
+      // Já tem conta: basta logar e escolher o tenant no picker.
+      await this.email.sendMemberAddedEmail(user.email, tenant.name, dto.role, `${appUrl}/login`);
+    } else {
+      // Conta nova: convite com token de uso único para definir a senha.
+      const { token } = await this.tokens.create('invite', user.id, tenantId);
+      await this.email.sendInviteEmail(
+        user.email,
+        tenant.name,
+        dto.role,
+        `${appUrl}/accept-invite?token=${token}`,
+      );
+    }
 
     await this.prisma.auditLog.create({
       data: {

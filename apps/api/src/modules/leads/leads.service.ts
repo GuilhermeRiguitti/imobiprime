@@ -1,24 +1,57 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import type {
   CreateLeadInput,
   UpdateLeadStatusInput,
-  PaginationQuery,
+  LeadFilters,
   PaginatedResponse,
 } from '../../contracts';
 import { Prisma } from '@prisma/client';
 
 type Lead = Prisma.LeadGetPayload<{ include: { property: { select: { title: true } } } }>;
 
+// Teto de notificações por lead: evita amplificação de e-mail via POST público.
+const MAX_LEAD_NOTIFICATIONS = 5;
+
 @Injectable()
 export class LeadsService {
+  private readonly logger = new Logger(LeadsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
   ) {}
 
-  async create(tenantId: string, dto: CreateLeadInput, ip?: string, userAgent?: string) {
+  async create(tenantId: string | undefined, dto: CreateLeadInput, ip?: string, userAgent?: string) {
+    // Rota pública: o tenantId vem de header não-autenticado — validar antes de usar.
+    if (!tenantId) throw new BadRequestException('Tenant não informado');
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { id: true, status: true },
+    });
+    if (!tenant || !['ACTIVE', 'PAST_DUE'].includes(tenant.status)) {
+      throw new NotFoundException('Tenant não encontrado');
+    }
+
+    // Honeypot: bots preenchem o campo oculto — responde sucesso sem persistir.
+    if (dto.website) {
+      this.logger.warn(`Honeypot acionado (tenant ${tenantId}, ip ${ip ?? '?'}) — lead descartado`);
+      return { id: 'ok', status: 'NEW' };
+    }
+
+    // propertyId forjado não pode vincular lead a imóvel de outro tenant.
+    let propertyId: string | undefined = dto.propertyId;
+    if (propertyId) {
+      const property = await this.prisma.property.findUnique({
+        where: { id: propertyId },
+        select: { tenantId: true, deletedAt: true },
+      });
+      if (!property || property.tenantId !== tenantId || property.deletedAt) {
+        propertyId = undefined;
+      }
+    }
+
     const lead = await this.prisma.lead.create({
       data: {
         tenantId,
@@ -26,7 +59,7 @@ export class LeadsService {
         email: dto.email,
         phone: dto.phone,
         message: dto.message,
-        propertyId: dto.propertyId,
+        propertyId,
         source: dto.source,
         utm: dto.utm as Prisma.InputJsonValue | undefined,
         consent: dto.consent,
@@ -47,25 +80,41 @@ export class LeadsService {
       });
     }
 
-    // Notificar quem gerencia leads (ADMIN/MODERADOR/MARKETING) — pegar e-mails
-    const owners = await this.prisma.membership.findMany({
-      where: { tenantId, role: { in: ['ADMIN', 'MODERADOR', 'MARKETING'] } },
-      include: { user: { select: { email: true } } },
-    });
-
-    for (const m of owners) {
-      await this.email.sendLeadNotification(
-        m.user.email,
-        dto.name,
-        lead.property?.title,
+    // Notifica quem gerencia leads (ADMIN/MODERADOR/MARKETING). Falha de e-mail
+    // não pode falhar a captação — o lead já está persistido.
+    try {
+      const owners = await this.prisma.membership.findMany({
+        where: { tenantId, role: { in: ['ADMIN', 'MODERADOR', 'MARKETING'] } },
+        include: { user: { select: { email: true } } },
+        orderBy: { createdAt: 'asc' },
+        take: MAX_LEAD_NOTIFICATIONS,
+      });
+      const emails = [...new Set(owners.map((m) => m.user.email))];
+      await Promise.all(
+        emails.map((to) => this.email.sendLeadNotification(to, dto.name, lead.property?.title)),
       );
+    } catch (err) {
+      this.logger.error(`Falha ao notificar lead ${lead.id}`, (err as Error).stack);
     }
 
     return lead;
   }
 
-  async findAll(tenantId: string, pagination: PaginationQuery): Promise<PaginatedResponse<Lead>> {
-    const where: Prisma.LeadWhereInput = { tenantId, deletedAt: null };
+  async findAll(tenantId: string, filters: LeadFilters): Promise<PaginatedResponse<Lead>> {
+    const where: Prisma.LeadWhereInput = {
+      tenantId,
+      deletedAt: null,
+      ...(filters.status && { status: filters.status }),
+      ...(filters.propertyId && { propertyId: filters.propertyId }),
+      ...(filters.source && { source: filters.source }),
+      ...(filters.q && {
+        OR: [
+          { name: { contains: filters.q, mode: 'insensitive' } },
+          { email: { contains: filters.q, mode: 'insensitive' } },
+          { phone: { contains: filters.q } },
+        ],
+      }),
+    };
 
     const [total, data] = await Promise.all([
       this.prisma.lead.count({ where }),
@@ -73,14 +122,14 @@ export class LeadsService {
         where,
         include: { property: { select: { title: true } } },
         orderBy: { createdAt: 'desc' },
-        skip: (pagination.page - 1) * pagination.limit,
-        take: pagination.limit,
+        skip: (filters.page - 1) * filters.limit,
+        take: filters.limit,
       }),
     ]);
 
     return {
       data,
-      meta: { total, page: pagination.page, limit: pagination.limit, totalPages: Math.ceil(total / pagination.limit) },
+      meta: { total, page: filters.page, limit: filters.limit, totalPages: Math.ceil(total / filters.limit) },
     };
   }
 

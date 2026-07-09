@@ -19,6 +19,23 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
   if (!consent) return { ok: false, message: 'É necessário aceitar o contato para enviar.' };
 
   const email = String(formData.get('email') ?? '').trim();
+
+  // UTMs capturadas no client (hidden input, JSON) — origem do lead no painel.
+  let utm: Record<string, string> | undefined;
+  try {
+    const raw = String(formData.get('utm') ?? '');
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      utm = Object.fromEntries(
+        Object.entries(parsed)
+          .filter(([, v]) => typeof v === 'string')
+          .slice(0, 12),
+      ) as Record<string, string>;
+    }
+  } catch {
+    /* utm malformada — ignora */
+  }
+
   const body = {
     name,
     email: email || undefined,
@@ -26,7 +43,10 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
     message: String(formData.get('message') ?? '').trim() || undefined,
     propertyId: String(formData.get('propertyId') ?? '').trim() || undefined,
     source: 'site',
+    utm,
     consent,
+    // Honeypot: repassado à API, que descarta silenciosamente se preenchido.
+    website: String(formData.get('website') ?? '').trim() || undefined,
   };
 
   try {

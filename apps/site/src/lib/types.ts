@@ -43,10 +43,31 @@ export interface TenantPublic {
   name: string;
 }
 
+export interface PageSeo {
+  path: string;
+  title: string | null;
+  description: string | null;
+  ogImage: string | null;
+  robots: string | null;
+}
+
+export interface MarketingPublic {
+  ga4Id: string | null;
+  gtmId: string | null;
+  metaPixelId: string | null;
+  customHead: string | null;
+  pages: PageSeo[];
+}
+
 export interface SiteConfig {
   tenant: TenantPublic;
   branding: Branding | null;
-  marketing: { ga4Id: string | null; gtmId: string | null; metaPixelId: string | null } | null;
+  marketing: MarketingPublic | null;
+}
+
+export interface SitemapData {
+  tenant: TenantPublic;
+  properties: { id: string; updatedAt: string }[];
 }
 
 export interface PropertyMedia {

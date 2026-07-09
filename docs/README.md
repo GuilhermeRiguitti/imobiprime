@@ -17,6 +17,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 | [09 — Compliance & LGPD](09-compliance-lgpd.md) | Papéis (controlador/operador), bases legais, DPA, direitos, retenção |
 | [10 — Segurança](10-security.md) | AuthN/Z, RBAC, segredos, hardening, checklist OWASP |
 | [11 — Módulo de Marketing/SEO](11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, captação de leads |
+| [12 — Deploy & Runbook](12-deploy-runbook.md) | Deploy em produção, integrações reais (Stripe/R2/Resend/Cloudflare), operação |
 
 ## Stack (resumo)
 
@@ -31,11 +32,11 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 
 ## Status
 
-`EM DESENVOLVIMENTO` (atualizado 2026-06-24).
+`MVP CODE-COMPLETE — PRÉ-PRODUÇÃO` (atualizado 2026-07-09). Backend, admin e site completos e testados (unit + e2e de isolamento + CI). Pendências para go-live: validação das integrações com credenciais reais (Stripe/R2/Cloudflare — ver [12 — Deploy & Runbook](12-deploy-runbook.md)), landing com Pricing Table e pendências jurídicas de LGPD (rascunhos em [`legal/`](legal/)).
 
-- **`apps/api` (NestJS + Prisma):** estruturada, com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing). Falta gerar a primeira migração Prisma.
-- **`apps/admin` (Next.js):** iniciado (2026-06-25) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + react-hook-form + yup + react-imask + TanStack Query. Telas de login, onboarding, seletor de imobiliária, dashboard (com RBAC) e **editor de branding** (`/dashboard/branding`, com preview ao vivo). Falta o miolo (imóveis, leads, equipe, marketing, billing).
-- **`apps/site` (Next.js, multi-tenant por hostname):** iniciado (2026-06-25) — vitrine pública que resolve o tenant pelo Host, aplica o **branding via CSS variables** (cores, fonte Google, radius), e renderiza header/hero/grid de imóveis/detalhe + formulário de lead (server action). Consome os endpoints `/public/*`. Falta filtros/busca, ISR e upload de mídia.
+- **`apps/api` (NestJS + Prisma):** estruturada, com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing). Migrations Prisma geradas (init 2026-06-26 + incrementais). Hardening 2026-07-08: leads público validado/anti-spam, e-mails com escape de HTML, webhook Stripe idempotente (claim-first), convites e reset de senha funcionais (`ActionToken`), validação Zod de env no boot, health check com DB.
+- **`apps/admin` (Next.js):** completo para o MVP (2026-07-08) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + RHF/yup + TanStack Query. Telas: login (+ esqueci/reset de senha), onboarding, aceite de convite, seletor de imobiliária, dashboard com RBAC, **imóveis** (CRUD + mídia com upload presigned), **leads** (filtros + pipeline), **equipe** (convites + cargos), **marketing/SEO**, **domínios**, **assinatura** (portal Stripe), **configurações** e **branding** (preview ao vivo + upload de logos).
+- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP (2026-07-08) — resolve tenant pelo Host, branding via CSS variables, home + `/imoveis` (filtros/busca/paginação SSR) + detalhe com `generateMetadata`/OG/**JSON-LD RealEstateListing**, `sitemap.xml`/`robots.txt` dinâmicos, **ISR** (60s + webhook `/api/revalidate` chamado pela API), **banner de consentimento LGPD** com GA4/GTM/Pixel condicionais (GTM-first), lead form com labels/UTM/honeypot, `next/image` com hosts restritos.
 - **`packages/`:** vazio — ver divergência sobre o split de packages em [02](02-architecture.md).
 
 > **Divergências doc ↔ código:** alinhados em 2026-06-25 (auth por **sessão iron-session**, **API self-contained**, **4 cargos** ADMIN/MODERADOR/EDITOR/MARKETING, topologia de domínios admin/site). O único doc mantido como **plano original/histórico** é [03 — Prompt-Mestre](03-master-prompt.md) (ainda descreve JWT e split de packages). Estrutura real no `CLAUDE.md` (raiz).

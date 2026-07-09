@@ -17,7 +17,13 @@ type NavItem = { href: string; label: string; permission?: Permission };
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Visão geral' },
   { href: '/dashboard/properties', label: 'Imóveis', permission: 'property.view' },
+  { href: '/dashboard/leads', label: 'Leads', permission: 'lead.view' },
   { href: '/dashboard/branding', label: 'Marca & Site', permission: 'branding.edit' },
+  { href: '/dashboard/marketing', label: 'Marketing & SEO', permission: 'marketing.view' },
+  { href: '/dashboard/team', label: 'Equipe', permission: 'team.manage' },
+  { href: '/dashboard/domains', label: 'Domínios', permission: 'domains.manage' },
+  { href: '/dashboard/billing', label: 'Assinatura', permission: 'billing.manage' },
+  { href: '/dashboard/settings', label: 'Configurações', permission: 'tenant.config' },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -65,6 +71,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <div className="flex gap-2">
+            {data.user?.isPlatformAdmin && (
+              <Button variant="outline" size="sm" onClick={() => router.push('/platform')}>
+                Plataforma
+              </Button>
+            )}
             {data.memberships.length > 1 && (
               <Button variant="outline" size="sm" onClick={() => router.push('/select-tenant')}>
                 Trocar imobiliária

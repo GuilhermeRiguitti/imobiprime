@@ -6,6 +6,7 @@ import { getSiteHost } from '@/lib/host';
 import { brandingToCssVars, googleFontsHref } from '@/lib/branding';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { ConsentManager } from '@/components/consent-manager';
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite(getSiteHost());
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <SiteHeader site={site} />
             <main>{children}</main>
             <SiteFooter site={site} />
+            <ConsentManager marketing={site.marketing} />
           </>
         ) : (
           <div className="flex min-h-screen items-center justify-center p-6 text-center text-black/50">
