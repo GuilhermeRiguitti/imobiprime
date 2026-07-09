@@ -32,7 +32,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 
 ## Status
 
-`EM DESENVOLVIMENTO` (atualizado 2026-06-24).
+`MVP CODE-COMPLETE — PRÉ-PRODUÇÃO` (atualizado 2026-07-09). Backend, admin e site completos e testados (unit + e2e de isolamento + CI). Pendências para go-live: validação das integrações com credenciais reais (Stripe/R2/Cloudflare — ver [12 — Deploy & Runbook](12-deploy-runbook.md)), landing com Pricing Table e pendências jurídicas de LGPD (rascunhos em [`legal/`](legal/)).
 
 - **`apps/api` (NestJS + Prisma):** estruturada, com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing). Migrations Prisma geradas (init 2026-06-26 + incrementais). Hardening 2026-07-08: leads público validado/anti-spam, e-mails com escape de HTML, webhook Stripe idempotente (claim-first), convites e reset de senha funcionais (`ActionToken`), validação Zod de env no boot, health check com DB.
 - **`apps/admin` (Next.js):** completo para o MVP (2026-07-08) — host `admin.imobimaster.com.br`. Next 14 App Router + shadcn/ui + RHF/yup + TanStack Query. Telas: login (+ esqueci/reset de senha), onboarding, aceite de convite, seletor de imobiliária, dashboard com RBAC, **imóveis** (CRUD + mídia com upload presigned), **leads** (filtros + pipeline), **equipe** (convites + cargos), **marketing/SEO**, **domínios**, **assinatura** (portal Stripe), **configurações** e **branding** (preview ao vivo + upload de logos).

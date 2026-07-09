@@ -14,7 +14,7 @@ Este projeto nasceu da documentação em [`docs/`](docs/). Sempre que você **im
 
 Trate a doc desatualizada como um bug. Se você fizer algo documentado e **não** atualizar a doc, a tarefa não está pronta. Se houver divergência entre doc e código, **explicite-a** (não a deixe silenciosa) e proponha alinhar.
 
-> **Divergência residual:** `README`, `02`, `07` e `08` já foram alinhados ao código (2026-06-24). Resta o [`docs/03-master-prompt.md`](docs/03-master-prompt.md), que ainda descreve o plano original (split `packages/db|types|config` e auth JWT) — é um prompt histórico/reutilizável e foi mantido de propósito. Ao tocar em áreas documentadas, continue alinhando a doc ao código.
+> **Divergência residual:** docs alinhados ao código em 2026-07-09 (`README`, `02`, `07`, `08`, `12`). O [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (tem banner explicando as divergências: JWT, split de packages, 5 roles). Ao tocar em áreas documentadas, continue alinhando a doc ao código.
 
 ## O que é o projeto
 
@@ -24,12 +24,13 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
 ## Estado atual (verifique antes de assumir)
 
-- **`apps/api` (NestJS + Prisma):** estruturada com todos os módulos do MVP implementados (auth, users, tenants, memberships, billing, webhooks, onboarding, email, properties, leads, branding, domains, marketing).
-- **`apps/admin` (Next.js):** não iniciado.
-- **`apps/site` (Next.js, multi-tenant por hostname):** não iniciado.
-- **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado para os frontends).
+- **`apps/api` (NestJS + Prisma):** completa para o MVP — todos os módulos (auth, users, tenants, memberships, billing + limites de plano, webhooks, onboarding, email, tokens, properties, media, leads, branding, domains + Cloudflare, marketing, public, metrics, platform, revalidate). Testes unitários + e2e de isolamento; CI no GitHub Actions.
+- **`apps/admin` (Next.js):** completo para o MVP — login/convite/reset, picker, dashboard com métricas, imóveis + mídia, leads, equipe, marketing/SEO, domínios, assinatura, configurações, branding com upload, painel `/platform` (super-admin).
+- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot.
+- **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado; até lá, os tipos dos frontends espelham `apps/api/src/contracts`).
+- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
-> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — já alinhados ao código em 2026-06-24. Mantenha-os atualizados conforme for fechando itens.
+> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — alinhados ao código em 2026-07-09. Mantenha-os atualizados conforme for fechando itens.
 
 ## Arquitetura importante
 

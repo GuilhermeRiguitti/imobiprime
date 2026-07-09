@@ -81,7 +81,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 ## Épico I — LGPD & Compliance
 - [x] 🔴 Banner de consentimento de cookies (categorias). — `ConsentManager` no site (necessários/analytics/marketing; persistido em localStorage) — 2026-07-08.
 - [x] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead + banner no site.
-- [ ] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador).
+- [~] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador). — **rascunhos não-jurídicos** em [`docs/legal/`](legal/) (2026-07-09); falta revisão de advogado(a) + publicação nos sites.
 - [ ] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação).
 - [~] 🟡 Retenção/expurgo configurável + soft delete. — soft delete (`deletedAt`) em User/Property/Lead; retenção/expurgo configurável pendente.
 - [ ] 🟡 Processo de notificação de incidente (prazo ANPD).
