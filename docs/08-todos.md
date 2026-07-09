@@ -12,7 +12,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
 - [x] 🟡 CI (lint + typecheck + test) no GitHub Actions. — `.github/workflows/ci.yml`: typecheck + unit + e2e (Postgres service) + build dos 3 apps (2026-07-09).
-- [~] 🟢 Healthcheck e logging estruturado (pino). — healthcheck ok; logging via Logger do Nest (pino pendente).
+- [x] 🟢 Healthcheck e logging estruturado (pino). — health com ping no DB; `nestjs-pino` (JSON em prod, pretty em dev, request id, cookies redigidos) — 2026-07-09.
 
 ## Épico B — Auth, Tenancy & RBAC
 - [x] 🔴 Modelos User/Membership/Tenant no Prisma.
@@ -75,7 +75,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 ## Épico H — Domínios
 - [ ] 🔴 Wildcard DNS p/ subdomínios.
 - [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
-- [ ] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — endpoints existem, mas **sem** integração real com a Cloudflare ainda.
+- [x] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — `CloudflareService` env-gated (`CLOUDFLARE_API_TOKEN`/`ZONE_ID`): add registra o custom hostname, verify consulta status real (ACTIVE com SSL emitido), remove deleta; sem envs = modo mock (2026-07-09). ⬜ validar com zona real.
 - [ ] 🟡 Canonical/primary + redirects.
 
 ## Épico I — LGPD & Compliance
@@ -88,11 +88,11 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Nomear encarregado (DPO) + canal de contato.
 
 ## Épico J — Segurança & Operação
-- [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler + Helmet + CORS por `CORS_ORIGINS`.
+- [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler (com storage **Redis** via `REDIS_URL` p/ multi-instância; fallback in-memory) + Helmet + CORS por `CORS_ORIGINS`.
 - [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env`, com validação Zod fail-fast no boot (`env.validation.ts`).
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
-- [ ] 🟡 Backups automáticos do Postgres + teste de restore.
-- [ ] 🟡 Monitoramento de erros (Sentry) + uptime.
+- [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.
+- [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 
 ## Épico K — Super-admin (você)

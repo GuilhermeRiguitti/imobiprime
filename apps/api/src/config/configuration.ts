@@ -45,6 +45,24 @@ export default () => ({
     revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
   },
 
+  // Redis (rate limiting distribuído). Sem REDIS_URL o throttler fica in-memory
+  // (suficiente em instância única; multi-instância EXIGE Redis).
+  redis: {
+    url: process.env.REDIS_URL ?? '',
+  },
+
+  // Observabilidade opcional (Sentry). Sem DSN, desativado.
+  sentry: {
+    dsn: process.env.SENTRY_DSN ?? '',
+  },
+
+  // Cloudflare for SaaS (custom hostnames). Sem as duas envs, domínios custom
+  // operam em modo mock (cadastro/instruções funcionam; verificação não).
+  cloudflare: {
+    apiToken: process.env.CLOUDFLARE_API_TOKEN ?? '',
+    zoneId: process.env.CLOUDFLARE_ZONE_ID ?? '',
+  },
+
   // Limites por plano (priceId da Stripe → quotas). JSON em PLAN_LIMITS, ex.:
   // {"price_basic":{"maxProperties":30,"maxUsers":3,"monthlyAmount":149},
   //  "price_pro":{"maxProperties":200,"maxUsers":10,"monthlyAmount":299}}

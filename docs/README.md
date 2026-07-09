@@ -17,6 +17,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 | [09 — Compliance & LGPD](09-compliance-lgpd.md) | Papéis (controlador/operador), bases legais, DPA, direitos, retenção |
 | [10 — Segurança](10-security.md) | AuthN/Z, RBAC, segredos, hardening, checklist OWASP |
 | [11 — Módulo de Marketing/SEO](11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, captação de leads |
+| [12 — Deploy & Runbook](12-deploy-runbook.md) | Deploy em produção, integrações reais (Stripe/R2/Resend/Cloudflare), operação |
 
 ## Stack (resumo)
 

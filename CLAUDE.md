@@ -128,3 +128,4 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 | [`docs/09-compliance-lgpd.md`](docs/09-compliance-lgpd.md) | LGPD: papéis, bases legais, DPA, direitos, retenção |
 | [`docs/10-security.md`](docs/10-security.md) | AuthN/Z, RBAC, segredos, hardening, OWASP |
 | [`docs/11-marketing-seo-module.md`](docs/11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, leads |
+| [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md) | Deploy em produção, integrações reais, operação |

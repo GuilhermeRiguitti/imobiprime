@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import { LoggerModule } from 'nestjs-pino';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { PrismaModule } from './prisma/prisma.module';
@@ -37,11 +39,39 @@ import { PlatformModule } from './modules/platform/platform.module';
       envFilePath: ['.env'],
       validate: validateEnv,
     }),
-    ThrottlerModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 10 },
-      { name: 'medium', ttl: 10_000, limit: 60 },
-      { name: 'long', ttl: 60_000, limit: 200 },
-    ]),
+    // Logging estruturado (pino): JSON em produção, pretty em dev, com request id.
+    LoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const isProd = config.get<string>('nodeEnv') === 'production';
+        return {
+          pinoHttp: {
+            level: isProd ? 'info' : 'debug',
+            autoLogging: { ignore: (req) => req.url === '/health' },
+            redact: ['req.headers.cookie', 'req.headers.authorization'],
+            transport: isProd
+              ? undefined
+              : { target: 'pino-pretty', options: { singleLine: true } },
+          },
+        };
+      },
+    }),
+    // Rate limiting: com REDIS_URL o contador é distribuído (multi-instância);
+    // sem, cai no in-memory (suficiente para instância única/dev).
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const redisUrl = config.get<string>('redis.url', '');
+        return {
+          throttlers: [
+            { name: 'short', ttl: 1000, limit: 10 },
+            { name: 'medium', ttl: 10_000, limit: 60 },
+            { name: 'long', ttl: 60_000, limit: 200 },
+          ],
+          ...(redisUrl ? { storage: new ThrottlerStorageRedisService(redisUrl) } : {}),
+        };
+      },
+    }),
     PrismaModule,
     SessionModule,
     EmailModule,
