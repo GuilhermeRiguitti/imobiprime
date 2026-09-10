@@ -89,17 +89,17 @@ export function LeadForm({
           name="message"
           placeholder="Como podemos ajudar?"
           rows={3}
-          className="w-full rounded-[var(--brand-radius)] border border-black/10 px-3 py-2 text-sm outline-none focus:border-[var(--brand-primary)]"
+          className="w-full rounded-brand border border-line px-3 py-2 text-sm outline-none focus:border-brand"
         />
       </Field>
 
-      <label className="flex items-start gap-2 text-xs text-black/60">
+      <label className="flex items-start gap-2 text-xs text-fg-muted">
         <input type="checkbox" name="consent" className="mt-0.5" />
         <span>Autorizo o contato sobre imóveis e concordo com a política de privacidade.</span>
       </label>
 
       {state.message && (
-        <p role="status" className={`text-sm ${state.ok ? 'text-green-600' : 'text-red-600'}`}>
+        <p role="status" className={`text-sm ${state.ok ? 'text-success' : 'text-danger'}`}>
           {state.message}
         </p>
       )}
@@ -112,7 +112,7 @@ export function LeadForm({
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs font-medium text-black/60">
+      <label htmlFor={id} className="text-xs font-medium text-fg-muted">
         {label}
       </label>
       {children}
@@ -124,7 +124,7 @@ function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="w-full rounded-[var(--brand-radius)] border border-black/10 px-3 py-2 text-sm outline-none focus:border-[var(--brand-primary)]"
+      className="w-full rounded-brand border border-line px-3 py-2 text-sm outline-none focus:border-brand"
     />
   );
 }
@@ -135,7 +135,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-[var(--brand-radius)] bg-[var(--brand-button)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-button-text)] transition hover:opacity-90 disabled:opacity-60"
+      className="w-full rounded-brand bg-brand-button px-4 py-2.5 text-sm font-semibold text-on-button transition hover:opacity-90 disabled:opacity-60"
     >
       {pending ? 'Enviando…' : 'Enviar'}
     </button>

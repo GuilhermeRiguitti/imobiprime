@@ -18,11 +18,11 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
   ) as [keyof SocialLinks, string][];
 
   return (
-    <footer id="contato" className="mt-16 bg-[var(--brand-footer)] text-white/90">
+    <footer id="contato" className="mt-16 bg-footer text-on-footer">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-lg font-semibold text-white">{tenant.name}</p>
-          <p className="text-sm text-white/60">
+          <p className="font-heading text-lg font-semibold">{tenant.name}</p>
+          <p className="text-sm text-on-footer-muted">
             © {new Date().getFullYear()} — Todos os direitos reservados.
           </p>
         </div>
@@ -34,7 +34,7 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
                   href={normalizeSocial(key, value)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white/80 hover:text-white"
+                  className="text-on-footer-muted transition hover:text-on-footer"
                 >
                   {SOCIAL_LABELS[key]}
                 </a>

@@ -37,7 +37,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 > `apps/site` iniciado (2026-06-25). Endpoints públicos: `GET /api/v1/public/site`, `/public/properties`, `/public/properties/:id` (resolvem tenant por hostname/slug). `tenants/public-config` continua disponível.
 - [x] 🔴 Resolução de tenant por hostname. — `getSiteHost()` (Host header; dev via `SITE_DEV_TENANT`). [~] cache/edge ainda não.
 - [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08).
-- [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — aplicado no `<body>` a partir do Branding.
+- [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — **reescrito como camada de tokens derivados (2026-09-10, [ADR-018](02-architecture.md)):** `lib/color.ts` + `lib/branding.ts` calculam contraste WCAG para cada par fundo/texto e expõem os tokens ao Tailwind; os 73 hardcodes de cor da vitrine foram eliminados.
 - [x] 🟡 Revalidação ISR ao salvar branding/imóvel. — fetches públicos com `revalidate: 60` + webhook `POST /api/revalidate` (secret) disparado pela API (`RevalidateService`) em branding/imóvel/mídia/marketing (2026-07-08).
 - [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout + `not-found`/`error`/`loading` dedicados.
 - [x] 🟢 Compartilhamento social (OG) por imóvel. — `generateMetadata` por imóvel (title/description/OG da capa) + **JSON-LD RealEstateListing** (2026-07-08).
@@ -58,7 +58,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Modelo Branding + endpoints. — **schema expandido (2026-06-25):** tema (light/dark/auto), paleta completa (primary/secondary/accent/background/text/button/header/footer), tipografia (corpo + títulos via Google Fonts), `radius` (none→full), `headerStyle`, logos (claro/escuro), favicon, ogImage, banners e `socialLinks`. Sem CSS/script cru (anti-XSS).
 - [x] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — **`/dashboard/branding`** (2026-06-26): tema/forma, paleta completa, tipografia, logos/favicon/OG, banners (`useFieldArray`) e redes sociais. RHF + yup; save gated por `branding.edit` (UX) — API é o gate real (ADMIN/MARKETING).
 - [x] 🟡 Preview ao vivo no admin. — `BrandingPreview` espelha a vitrine (header/hero/card/footer) a partir de `form.watch()`.
-- [ ] 🟢 Temas pré-prontos (presets).
+- [x] 🟡 `themeMode` (light/dark/auto) aplicado no site. — modelado e editável desde sempre, mas **ignorado pela vitrine até 2026-09-10**; agora `auto` emite bloco `prefers-color-scheme` e os neutros escurecem preservando matiz. `logoDarkUrl` e `headerStyle: minimal` também estavam modelados e sem efeito — corrigidos no mesmo passo.
+- [ ] 🟢 Temas pré-prontos (presets). — a camada de tokens do ADR-018 é a base natural: um preset é só um conjunto de valores de `Branding`.
 
 ## Épico G — Marketing, SEO & Leads
 - [x] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI em `/dashboard/marketing` (tracking + SEO por página) ✅ 2026-07-08.
@@ -93,6 +94,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
 - [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.
 - [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
+- [x] 🔴 Sanitização do branding que vira CSS (2026-09-10). — `fontFamily`/`headingFontFamily` eram `z.string()` livre no contrato e passaram a ter allowlist (`FontFamily`); o site revalida ao montar os tokens (ADR-018). Sem isso, um ADMIN do tenant conseguiria injetar CSS arbitrário na própria vitrine ao fechar a declaração.
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 
 ## Épico K — Super-admin (você)

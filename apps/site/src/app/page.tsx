@@ -34,7 +34,7 @@ export default async function HomePage() {
           </Link>
         </div>
         {items.length === 0 ? (
-          <p className="text-black/50">Nenhum imóvel publicado ainda.</p>
+          <p className="text-fg-muted">Nenhum imóvel publicado ainda.</p>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((p) => (
@@ -45,7 +45,7 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto max-w-md px-4 pb-4">
-        <div className="rounded-[var(--brand-radius)] border border-black/5 bg-white p-6 shadow-sm">
+        <div className="rounded-brand border border-line bg-surface p-6 shadow-sm">
           <LeadForm tenantId={site.tenant.id} title="Fale com a gente" />
         </div>
       </section>

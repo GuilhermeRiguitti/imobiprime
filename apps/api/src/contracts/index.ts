@@ -244,6 +244,16 @@ export type LeadFilters = z.infer<typeof LeadFiltersSchema>;
 
 const HexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida (ex.: #2563eb)');
 
+/**
+ * Nome de fonte (Google Fonts). Precisa ser restrito porque o valor é
+ * interpolado no CSS do site do tenant — sem allowlist, um ADMIN poderia fechar
+ * a declaração e injetar CSS arbitrário na própria vitrine. O site sanitiza de
+ * novo ao montar os tokens (defesa em profundidade, ADR-018).
+ */
+const FontFamily = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 _-]{0,48}$/, 'Nome de fonte inválido (ex.: Inter, Playfair Display)');
+
 export const ThemeModeSchema = z.enum(['light', 'dark', 'auto']);
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 
@@ -287,8 +297,8 @@ export const UpdateBrandingInputSchema = z.object({
   headerColor: HexColor.nullable().optional(),
   footerColor: HexColor.nullable().optional(),
   // Tipografia
-  fontFamily: z.string().optional(),
-  headingFontFamily: z.string().nullable().optional(),
+  fontFamily: FontFamily.optional(),
+  headingFontFamily: FontFamily.nullable().optional(),
   // Forma / estilo
   radius: RadiusSchema.optional(),
   headerStyle: HeaderStyleSchema.optional(),

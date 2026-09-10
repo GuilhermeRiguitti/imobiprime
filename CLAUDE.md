@@ -26,7 +26,7 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
 - **`apps/api` (NestJS + Prisma):** completa para o MVP — todos os módulos (auth, users, tenants, memberships, billing + limites de plano, webhooks, onboarding, email, tokens, properties, media, leads, branding, domains + Cloudflare, marketing, public, metrics, platform, revalidate). Testes unitários + e2e de isolamento; CI no GitHub Actions.
 - **`apps/admin` (Next.js):** completo para o MVP — login/convite/reset, picker, dashboard com métricas, imóveis + mídia, leads, equipe, marketing/SEO, domínios, assinatura, configurações, branding com upload, painel `/platform` (super-admin).
-- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot.
+- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot. **Branding por tokens derivados com contraste calculado (ADR-018)** — não use cor literal do Tailwind na vitrine.
 - **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado; até lá, os tipos dos frontends espelham `apps/api/src/contracts`).
 - **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 

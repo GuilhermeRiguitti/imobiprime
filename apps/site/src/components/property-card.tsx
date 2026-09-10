@@ -17,9 +17,9 @@ export function PropertyCard({ property }: { property: Property }) {
   return (
     <Link
       href={`/imoveis/${property.id}`}
-      className="group block overflow-hidden rounded-[var(--brand-radius)] border border-black/5 bg-white shadow-sm transition hover:shadow-md"
+      className="group block overflow-hidden rounded-brand border border-line bg-surface text-surface-fg shadow-sm transition hover:shadow-md"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/5">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
         {cover ? (
           <Image
             src={cover}
@@ -29,25 +29,25 @@ export function PropertyCard({ property }: { property: Property }) {
             className="object-cover transition group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-black/30">
+          <div className="flex h-full items-center justify-center text-sm text-fg-subtle">
             Sem foto
           </div>
         )}
       </div>
       <div className="space-y-1 p-4">
-        <span className="inline-block rounded-full bg-black/5 px-2 py-0.5 text-xs font-medium text-[var(--brand-accent)]">
+        <span className="inline-block rounded-full bg-brand-accent px-2 py-0.5 text-xs font-medium text-on-accent">
           {PURPOSE_LABEL[property.purpose] ?? property.purpose}
         </span>
-        <h3 className="line-clamp-1 font-semibold">{property.title}</h3>
+        <h3 className="line-clamp-1 font-heading font-semibold">{property.title}</h3>
         {(city || state) && (
-          <p className="text-sm text-black/50">{[city, state].filter(Boolean).join(' · ')}</p>
+          <p className="text-sm text-fg-muted">{[city, state].filter(Boolean).join(' · ')}</p>
         )}
-        <div className="flex items-center gap-3 pt-1 text-xs text-black/60">
+        <div className="flex items-center gap-3 pt-1 text-xs text-fg-muted">
           {property.bedrooms != null && <span>{property.bedrooms} quartos</span>}
           {property.bathrooms != null && <span>{property.bathrooms} banh.</span>}
           {property.areaM2 != null && <span>{property.areaM2} m²</span>}
         </div>
-        <p className="pt-1 text-lg font-bold text-[var(--brand-primary)]">
+        <p className="pt-1 text-lg font-bold text-brand">
           {formatPrice(property.price, property.purpose)}
         </p>
       </div>

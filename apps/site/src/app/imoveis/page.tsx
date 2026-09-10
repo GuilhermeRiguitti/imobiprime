@@ -75,7 +75,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-2xl font-bold">Imóveis</h1>
-      <p className="mt-1 text-sm text-black/50">
+      <p className="mt-1 text-sm text-fg-muted">
         {meta ? `${meta.total} imóvel(is) encontrado(s)` : 'Busque por tipo, cidade e preço.'}
       </p>
 
@@ -83,24 +83,24 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
       <form
         method="get"
         action="/imoveis"
-        className="mt-6 grid grid-cols-2 gap-3 rounded-[var(--brand-radius)] border border-black/5 bg-white p-4 shadow-sm sm:grid-cols-3 lg:grid-cols-7"
+        className="mt-6 grid grid-cols-2 gap-3 rounded-brand border border-line bg-surface p-4 shadow-sm sm:grid-cols-3 lg:grid-cols-7"
       >
-        <label className="col-span-2 flex flex-col gap-1 text-xs font-medium text-black/60 sm:col-span-3 lg:col-span-2">
+        <label className="col-span-2 flex flex-col gap-1 text-xs font-medium text-fg-muted sm:col-span-3 lg:col-span-2">
           Busca
           <input
             type="text"
             name="q"
             defaultValue={filters.q ?? ''}
             placeholder="Bairro, condomínio, palavra-chave…"
-            className="rounded-[var(--brand-radius)] border border-black/10 px-3 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-3 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-black/60">
+        <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
           Finalidade
           <select
             name="purpose"
             defaultValue={filters.purpose ?? ''}
-            className="rounded-[var(--brand-radius)] border border-black/10 px-2 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-2 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           >
             <option value="">Todas</option>
             {PURPOSES.map(([v, l]) => (
@@ -110,12 +110,12 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-black/60">
+        <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
           Tipo
           <select
             name="type"
             defaultValue={filters.type ?? ''}
-            className="rounded-[var(--brand-radius)] border border-black/10 px-2 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-2 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           >
             <option value="">Todos</option>
             {TYPES.map(([v, l]) => (
@@ -125,17 +125,17 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-black/60">
+        <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
           Cidade
           <input
             type="text"
             name="city"
             defaultValue={filters.city ?? ''}
             placeholder="Cidade"
-            className="rounded-[var(--brand-radius)] border border-black/10 px-3 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-3 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-black/60">
+        <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
           Preço até
           <input
             type="number"
@@ -143,15 +143,15 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
             min={0}
             defaultValue={filters.maxPrice ?? ''}
             placeholder="R$"
-            className="rounded-[var(--brand-radius)] border border-black/10 px-3 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-3 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-black/60">
+        <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
           Quartos (mín.)
           <select
             name="minBedrooms"
             defaultValue={filters.minBedrooms ?? ''}
-            className="rounded-[var(--brand-radius)] border border-black/10 px-2 py-2 text-sm font-normal text-black outline-none focus:border-[var(--brand-primary)]"
+            className="rounded-brand border border-line px-2 py-2 text-sm font-normal bg-surface text-fg outline-none focus:border-brand"
           >
             <option value="">Qualquer</option>
             {[1, 2, 3, 4].map((n) => (
@@ -164,7 +164,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
         <div className="flex items-end">
           <button
             type="submit"
-            className="w-full rounded-[var(--brand-radius)] bg-[var(--brand-button)] px-4 py-2 text-sm font-semibold text-[var(--brand-button-text)] hover:opacity-90"
+            className="w-full rounded-brand bg-brand-button px-4 py-2 text-sm font-semibold text-on-button hover:opacity-90"
           >
             Buscar
           </button>
@@ -172,7 +172,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
       </form>
 
       {items.length === 0 ? (
-        <div className="mt-10 rounded-[var(--brand-radius)] border border-dashed border-black/10 p-10 text-center text-black/50">
+        <div className="mt-10 rounded-brand border border-dashed border-line p-10 text-center text-fg-muted">
           <p>Nenhum imóvel encontrado com esses filtros.</p>
           <Link href="/imoveis" className="mt-2 inline-block text-sm underline">
             Limpar filtros
@@ -195,7 +195,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
           ) : (
             <span />
           )}
-          <span className="text-black/50">
+          <span className="text-fg-muted">
             Página {meta.page} de {meta.totalPages}
           </span>
           {meta.page < meta.totalPages ? (

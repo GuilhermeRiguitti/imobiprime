@@ -2,18 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
-/* As variáveis --brand-* são injetadas no <body> pelo layout, a partir do
-   Branding do tenant (cores, fonte, radius). Aqui só as consumimos. */
+/* As variáveis --brand-* e --c-* são injetadas pelo layout a partir do Branding
+   do tenant (src/lib/branding.ts). Aqui só as consumimos — e os valores abaixo
+   são apenas o fallback para o caso de o site renderizar sem tenant resolvido. */
+:root {
+  --brand-radius: 0.5rem;
+  --brand-font: 'Inter';
+  --brand-heading-font: 'Inter';
+  --brand-primary: #2563eb;
+  --brand-secondary: #1e293b;
+  --brand-accent: #0ea5e9;
+  --brand-button: #2563eb;
+  --c-on-primary: #ffffff;
+  --c-on-accent: #0f172a;
+  --c-on-button: #ffffff;
+  --c-bg: #ffffff;
+  --c-fg: #0f172a;
+  --c-fg-muted: rgba(15, 23, 42, 0.68);
+  --c-fg-subtle: rgba(15, 23, 42, 0.45);
+  --c-surface: #f5f6f6;
+  --c-on-surface: #0f172a;
+  --c-surface-muted: #ebeded;
+  --c-border: rgba(15, 23, 42, 0.12);
+  --c-success: #15803d;
+  --c-danger: #b91c1c;
+  --c-header-bg: #ffffff;
+  --c-on-header: #0f172a;
+  --c-header-border: rgba(15, 23, 42, 0.12);
+  --c-footer-bg: #1e293b;
+  --c-on-footer: #ffffff;
+  --c-on-footer-muted: rgba(255, 255, 255, 0.7);
+}
+
 @layer base {
   body {
-    font-family: var(--brand-font, Inter), system-ui, -apple-system, sans-serif;
-    color: var(--brand-text, #0f172a);
-    background-color: var(--brand-bg, #ffffff);
+    font-family: var(--brand-font), system-ui, -apple-system, sans-serif;
+    color: var(--c-fg);
+    background-color: var(--c-bg);
   }
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--brand-heading-font, var(--brand-font, Inter)), system-ui, sans-serif;
+    font-family: var(--brand-heading-font), var(--brand-font), system-ui, sans-serif;
+  }
+  /* Foco visível sobre qualquer paleta do tenant. */
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
   }
 }
