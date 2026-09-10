@@ -172,6 +172,10 @@ model Branding {
   // Tema
   themeMode String @default("light") // light | dark | auto
 
+  // Template da vitrine (ver apps/site/src/templates/registry.ts).
+  // String em vez de enum: templates entram e saem sem exigir migração.
+  template String @default("classic")
+
   // Cores (hex #RRGGBB)
   primaryColor    String  @default("#2563eb")
   secondaryColor  String  @default("#1e293b")

@@ -26,12 +26,16 @@
   --c-border: rgba(15, 23, 42, 0.12);
   --c-success: #15803d;
   --c-danger: #b91c1c;
+  --c-shadow: rgba(15, 23, 42, 0.08);
+  --c-overlay: rgba(0, 0, 0, 0.55);
+  --c-focus-ring: rgba(37, 99, 235, 0.3);
   --c-header-bg: #ffffff;
   --c-on-header: #0f172a;
   --c-header-border: rgba(15, 23, 42, 0.12);
   --c-footer-bg: #1e293b;
   --c-on-footer: #ffffff;
   --c-on-footer-muted: rgba(255, 255, 255, 0.7);
+  --c-footer-line: rgba(255, 255, 255, 0.18);
 }
 
 @layer base {

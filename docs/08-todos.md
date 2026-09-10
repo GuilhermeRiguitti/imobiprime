@@ -36,7 +36,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 ## Épico D — Site público
 > `apps/site` iniciado (2026-06-25). Endpoints públicos: `GET /api/v1/public/site`, `/public/properties`, `/public/properties/:id` (resolvem tenant por hostname/slug). `tenants/public-config` continua disponível.
 - [x] 🔴 Resolução de tenant por hostname. — `getSiteHost()` (Host header; dev via `SITE_DEV_TENANT`). [~] cache/edge ainda não.
-- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08).
+- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08). **Redesenhada em 2026-09-10:** busca no hero (abas de finalidade em CSS puro), cards com hierarquia de preço, painel de filtros com chips do que está aplicado, galeria em mosaico, grid de características e footer em colunas.
 - [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — **reescrito como camada de tokens derivados (2026-09-10, [ADR-018](02-architecture.md)):** `lib/color.ts` + `lib/branding.ts` calculam contraste WCAG para cada par fundo/texto e expõem os tokens ao Tailwind; os 73 hardcodes de cor da vitrine foram eliminados.
 - [x] 🟡 Revalidação ISR ao salvar branding/imóvel. — fetches públicos com `revalidate: 60` + webhook `POST /api/revalidate` (secret) disparado pela API (`RevalidateService`) em branding/imóvel/mídia/marketing (2026-07-08).
 - [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout + `not-found`/`error`/`loading` dedicados.
@@ -59,7 +59,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — **`/dashboard/branding`** (2026-06-26): tema/forma, paleta completa, tipografia, logos/favicon/OG, banners (`useFieldArray`) e redes sociais. RHF + yup; save gated por `branding.edit` (UX) — API é o gate real (ADMIN/MARKETING).
 - [x] 🟡 Preview ao vivo no admin. — `BrandingPreview` espelha a vitrine (header/hero/card/footer) a partir de `form.watch()`.
 - [x] 🟡 `themeMode` (light/dark/auto) aplicado no site. — modelado e editável desde sempre, mas **ignorado pela vitrine até 2026-09-10**; agora `auto` emite bloco `prefers-color-scheme` e os neutros escurecem preservando matiz. `logoDarkUrl` e `headerStyle: minimal` também estavam modelados e sem efeito — corrigidos no mesmo passo.
+- [x] 🟡 Arquitetura de templates da vitrine (2026-09-10, [ADR-019](02-architecture.md)). — `src/templates/<nome>/` + `registry.ts`, campo `Branding.template` (migration `20260910000000_branding_template`), `TemplateSchema` no contrato e seletor no admin. Adicionar um template é criar a pasta e registrá-la.
 - [ ] 🟢 Temas pré-prontos (presets). — a camada de tokens do ADR-018 é a base natural: um preset é só um conjunto de valores de `Branding`.
+- [ ] 🟡 Segundo template da vitrine. — a costura já existe (ADR-019); falta desenhar o layout alternativo.
 
 ## Épico G — Marketing, SEO & Leads
 - [x] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI em `/dashboard/marketing` (tracking + SEO por página) ✅ 2026-07-08.

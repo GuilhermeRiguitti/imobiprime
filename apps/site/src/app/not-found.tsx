@@ -1,19 +1,16 @@
-import Link from 'next/link';
+import { ButtonLink, Container } from '@/components/ui';
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-24 text-center">
-      <p className="text-5xl font-bold text-brand">404</p>
-      <h1 className="mt-2 text-xl font-semibold">Página não encontrada</h1>
-      <p className="mt-1 text-sm text-fg-muted">
+    <Container className="flex flex-col items-center py-24 text-center">
+      <p className="font-heading text-display font-bold text-brand">404</p>
+      <h1 className="mt-2 font-heading text-title font-bold">Página não encontrada</h1>
+      <p className="mt-2 max-w-md text-fg-muted">
         O imóvel ou página que você procura não existe ou não está mais disponível.
       </p>
-      <Link
-        href="/imoveis"
-        className="mt-6 rounded-brand bg-brand-button px-4 py-2 text-sm font-semibold text-on-button hover:opacity-90"
-      >
+      <ButtonLink href="/imoveis" className="mt-7">
         Ver imóveis disponíveis
-      </Link>
-    </div>
+      </ButtonLink>
+    </Container>
   );
 }

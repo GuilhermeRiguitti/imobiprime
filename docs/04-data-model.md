@@ -7,7 +7,7 @@
 - **Subscription** — assinatura Stripe ligada ao Tenant (1:1).
 - **OnboardingToken** — token de uso único para ativar o tenant após o checkout.
 - **Domain** — hostnames do tenant (subdomínio + domínio próprio).
-- **Branding** — config visual do tenant.
+- **Branding** — config visual do tenant (paleta, tipografia, imagens e o `template` da vitrine).
 - **Property** — imóvel (pertence ao Tenant).
 - **PropertyMedia** — imagens/mídia do imóvel.
 - **Listing** — anúncio (pertence ao User/corretor, referencia um Property).
@@ -111,6 +111,7 @@ model Branding {
   id              String  @id @default(cuid())
   tenantId        String  @unique
   themeMode       String  @default("light")   // light|dark|auto
+  template        String  @default("classic") // layout da vitrine (registry no apps/site)
   // cores (hex)
   primaryColor    String  @default("#2563eb")
   secondaryColor  String  @default("#1e293b")

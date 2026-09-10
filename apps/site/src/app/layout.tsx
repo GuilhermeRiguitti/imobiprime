@@ -4,9 +4,8 @@ import type { ReactNode } from 'react';
 import { getSite } from '@/lib/api';
 import { getSiteHost } from '@/lib/host';
 import { themeCss, googleFontsHref } from '@/lib/branding';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
 import { ConsentManager } from '@/components/consent-manager';
+import { getTemplate } from '@/templates/registry';
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite(getSiteHost());
@@ -31,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // src/lib/branding.ts (cores validadas como hex, fontes por allowlist).
   const css = themeCss(branding);
   const fontsHref = googleFontsHref(branding);
+  const { Header, Footer } = getTemplate(branding?.template);
   const mode = (branding?.themeMode ?? 'light').toLowerCase();
   const colorScheme = mode === 'dark' ? 'dark' : mode === 'auto' ? 'light dark' : 'light';
 
@@ -52,9 +52,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             >
               Pular para o conteúdo
             </a>
-            <SiteHeader site={site} />
+            <Header site={site} />
             <main id="conteudo">{children}</main>
-            <SiteFooter site={site} />
+            <Footer site={site} />
             <ConsentManager marketing={site.marketing} />
           </>
         ) : (

@@ -257,6 +257,17 @@ const FontFamily = z
 export const ThemeModeSchema = z.enum(['light', 'dark', 'auto']);
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 
+/**
+ * Template da vitrine. String livre (com formato restrito) em vez de enum:
+ * a lista real vive em `apps/site/src/templates/registry.ts`, e um nome
+ * desconhecido cai no template padrão em vez de derrubar o site — assim
+ * adicionar ou remover template não exige migração nem deploy sincronizado.
+ */
+export const TemplateSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{0,30}$/, 'Template inválido');
+export type TemplateName = z.infer<typeof TemplateSchema>;
+
 export const RadiusSchema = z.enum(['none', 'sm', 'md', 'lg', 'xl', 'full']);
 export type Radius = z.infer<typeof RadiusSchema>;
 
@@ -286,6 +297,7 @@ export type SocialLinks = z.infer<typeof SocialLinksSchema>;
 export const UpdateBrandingInputSchema = z.object({
   // Tema
   themeMode: ThemeModeSchema.optional(),
+  template: TemplateSchema.optional(),
   // Cores
   primaryColor: HexColor.optional(),
   secondaryColor: HexColor.optional(),

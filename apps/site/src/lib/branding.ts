@@ -123,6 +123,13 @@ export interface ThemeTokens {
 
   success: string;
   danger: string;
+  /** Sombra de elevação. Preto sutil no claro; mais denso no escuro, onde sombra some. */
+  shadow: string;
+  /** Scrim para texto sobre imagem. */
+  overlay: string;
+  /** Anel de foco: a cor primária com alfa. Precisa ser token próprio porque o
+   *  modificador de opacidade do Tailwind não opera sobre `var(--x)`. */
+  focusRing: string;
 
   headerBg: string;
   onHeader: string;
@@ -131,6 +138,7 @@ export interface ThemeTokens {
   footerBg: string;
   onFooter: string;
   onFooterMuted: string;
+  footerLine: string;
 
   /** true quando o header é escuro — o header usa isso para escolher o logo. */
   headerIsDark: boolean;
@@ -177,6 +185,9 @@ export function buildTokens(b: Branding | null, mode: ThemeMode): ThemeTokens {
     // Cores de status precisam contrastar com o fundo resolvido, não com branco.
     success: isDark(bg) ? '#4ade80' : '#15803d',
     danger: isDark(bg) ? '#f87171' : '#b91c1c',
+    shadow: isDark(bg) ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.08)',
+    overlay: 'rgba(0, 0, 0, 0.55)',
+    focusRing: alpha(primary, 0.3),
 
     headerBg,
     onHeader: readableOn(headerBg),
@@ -185,6 +196,7 @@ export function buildTokens(b: Branding | null, mode: ThemeMode): ThemeTokens {
     footerBg,
     onFooter,
     onFooterMuted: alpha(onFooter, 0.7),
+    footerLine: alpha(onFooter, 0.18),
 
     headerIsDark: isDark(headerBg),
   };
@@ -214,6 +226,9 @@ function declarations(t: ThemeTokens): string {
     '--c-border': t.border,
     '--c-success': t.success,
     '--c-danger': t.danger,
+    '--c-shadow': t.shadow,
+    '--c-overlay': t.overlay,
+    '--c-focus-ring': t.focusRing,
 
     '--c-header-bg': t.headerBg,
     '--c-on-header': t.onHeader,
@@ -222,6 +237,7 @@ function declarations(t: ThemeTokens): string {
     '--c-footer-bg': t.footerBg,
     '--c-on-footer': t.onFooter,
     '--c-on-footer-muted': t.onFooterMuted,
+    '--c-footer-line': t.footerLine,
   };
 
   return Object.entries(vars)

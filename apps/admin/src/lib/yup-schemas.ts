@@ -49,6 +49,7 @@ const urlOrEmpty = yup
 
 export const brandingSchema = yup.object({
   themeMode: yup.string().oneOf(['light', 'dark', 'auto']).default('light'),
+  template: yup.string().default('classic'),
 
   primaryColor: hex('#2563eb'),
   secondaryColor: hex('#1e293b'),

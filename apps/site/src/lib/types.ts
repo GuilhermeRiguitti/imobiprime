@@ -1,5 +1,7 @@
 export interface Branding {
   themeMode: string;
+  /** Nome do template da vitrine (ver src/templates/registry.ts). */
+  template: string;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;

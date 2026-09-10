@@ -104,7 +104,11 @@ export function mix(a: Rgb, b: Rgb, amount: number): Rgb {
  * cinza: num tema claro o card fica levemente mais escuro que o fundo; num tema
  * escuro, levemente mais claro.
  */
-export function shiftFrom(base: string | null | undefined, amount: number, fallback: string): string {
+export function shiftFrom(
+  base: string | null | undefined,
+  amount: number,
+  fallback: string,
+): string {
   const rgb = parseHex(base);
   if (!rgb) return fallback;
   const target = luminance(rgb) < 0.5 ? WHITE : NEAR_BLACK;
@@ -112,7 +116,11 @@ export function shiftFrom(base: string | null | undefined, amount: number, fallb
 }
 
 /** Versão rgba() de um hex, para bordas e textos suaves. */
-export function alpha(hex: string | null | undefined, a: number, fallback = 'rgba(0,0,0,0.1)'): string {
+export function alpha(
+  hex: string | null | undefined,
+  a: number,
+  fallback = 'rgba(0,0,0,0.1)',
+): string {
   const rgb = parseHex(hex);
   if (!rgb) return fallback;
   return `rgba(${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)}, ${a})`;
@@ -151,7 +159,7 @@ export function hslToRgb({ h, s, l }: Hsl): Rgb {
   }
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
   const p = 2 * l - q;
-  const hk = ((h % 360) + 360) % 360 / 360;
+  const hk = (((h % 360) + 360) % 360) / 360;
 
   const channel = (t: number) => {
     let tc = t;

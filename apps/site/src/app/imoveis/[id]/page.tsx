@@ -1,24 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getProperty, getSite } from '@/lib/api';
 import { getSiteHost } from '@/lib/host';
 import { formatPrice } from '@/lib/branding';
+import { formatLocation, PURPOSE_LABEL, TYPE_LABEL } from '@/lib/property';
 import { LeadForm } from '@/components/lead-form';
-import type { Property, PropertyMedia } from '@/lib/types';
+import { Badge, ButtonLink, Container } from '@/components/ui';
+import { getTemplate } from '@/templates/registry';
+import type { Property } from '@/lib/types';
 
-const PURPOSE_LABEL: Record<string, string> = {
-  SALE: 'Venda',
-  RENT: 'Locação',
-  BOTH: 'Venda/Locação',
-};
-
-export async function generateMetadata({
-  params,
-}: {
-  params: { id: string };
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const result = await getProperty(getSiteHost(), params.id);
   if (!result) return {};
 
@@ -82,118 +74,81 @@ export default async function PropertyPage({ params }: { params: { id: string } 
 
   const { tenant, property } = result;
   const site = await getSite(host);
-  const address = property.address;
-  const location = [address?.neighborhood, address?.city, address?.state].filter(Boolean).join(', ');
+  const { Gallery } = getTemplate(site?.branding?.template);
 
+  const location = formatLocation(property.address);
   const whatsapp = site?.branding?.socialLinks?.whatsapp?.replace(/\D/g, '');
   const whatsappHref = whatsapp
     ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Tenho interesse no imóvel "${property.title}" (https://${host}/imoveis/${property.id})`)}`
     : null;
 
+  const specs = [
+    property.bedrooms != null && { label: 'Quartos', value: String(property.bedrooms) },
+    property.bathrooms != null && { label: 'Banheiros', value: String(property.bathrooms) },
+    property.areaM2 != null && { label: 'Área', value: `${property.areaM2} m²` },
+    TYPE_LABEL[property.type] && { label: 'Tipo', value: TYPE_LABEL[property.type] },
+  ].filter(Boolean) as { label: string; value: string }[];
+
   return (
-    <article className="mx-auto max-w-6xl px-4 py-8">
+    <Container className="py-8 sm:py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(property, host)) }}
       />
-      <Link href="/imoveis" className="text-sm text-fg-muted hover:text-fg">
+
+      <Link href="/imoveis" className="text-sm text-fg-muted transition hover:text-fg">
         ← Voltar para imóveis
       </Link>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="mt-4 grid gap-10 lg:grid-cols-[1fr_360px]">
         <div>
           <Gallery media={property.media} title={property.title} />
 
-          <div className="mt-6 space-y-3">
-            <span className="inline-block rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-brand-accent">
-              {PURPOSE_LABEL[property.purpose] ?? property.purpose}
-            </span>
-            <h1 className="text-2xl font-bold">{property.title}</h1>
-            {location && <p className="text-fg-muted">{location}</p>}
-            <p className="text-2xl font-bold text-brand">
+          <div className="mt-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>{PURPOSE_LABEL[property.purpose] ?? property.purpose}</Badge>
+              {TYPE_LABEL[property.type] && (
+                <Badge tone="neutral">{TYPE_LABEL[property.type]}</Badge>
+              )}
+            </div>
+
+            <h1 className="mt-3 font-heading text-title font-bold">{property.title}</h1>
+            {location && <p className="mt-1 text-fg-muted">{location}</p>}
+            <p className="mt-4 font-heading text-title font-bold text-brand">
               {formatPrice(property.price, property.purpose)}
             </p>
 
-            <div className="flex flex-wrap gap-4 border-y border-line py-4 text-sm">
-              {property.bedrooms != null && <Spec label="Quartos" value={property.bedrooms} />}
-              {property.bathrooms != null && <Spec label="Banheiros" value={property.bathrooms} />}
-              {property.areaM2 != null && <Spec label="Área" value={`${property.areaM2} m²`} />}
-            </div>
+            {specs.length > 0 && (
+              <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-brand border border-line bg-line sm:grid-cols-4">
+                {specs.map((s) => (
+                  <div key={s.label} className="bg-surface px-4 py-3">
+                    <dt className="text-xs uppercase tracking-wide text-fg-subtle">{s.label}</dt>
+                    <dd className="mt-0.5 font-semibold">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
 
             {property.description && (
-              <div className="prose prose-sm max-w-none whitespace-pre-line pt-2 text-fg">
-                {property.description}
+              <div className="mt-8">
+                <h2 className="font-heading text-section font-bold">Sobre o imóvel</h2>
+                <p className="mt-3 whitespace-pre-line leading-relaxed text-fg-muted">
+                  {property.description}
+                </p>
               </div>
             )}
           </div>
         </div>
 
-        <aside className="h-fit space-y-3 rounded-brand border border-line bg-surface p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="h-fit space-y-4 rounded-brand border border-line bg-surface p-6 shadow-card lg:sticky lg:top-24">
           {whatsappHref && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full rounded-brand bg-[#25D366] px-4 py-2.5 text-center text-sm font-semibold text-[#0b2e19] transition hover:opacity-90"
-            >
+            <ButtonLink href={whatsappHref} external className="w-full bg-[#25D366] text-[#0b2e19]">
               Chamar no WhatsApp
-            </a>
+            </ButtonLink>
           )}
           <LeadForm tenantId={tenant.id} propertyId={property.id} title="Tenho interesse" />
         </aside>
       </div>
-    </article>
-  );
-}
-
-function Gallery({ media, title }: { media: PropertyMedia[]; title: string }) {
-  if (media.length === 0) {
-    return (
-      <div className="flex aspect-[16/10] items-center justify-center rounded-brand bg-surface-muted text-fg-subtle">
-        Sem fotos
-      </div>
-    );
-  }
-  const [cover, ...rest] = media;
-  return (
-    <div className="space-y-2">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-brand">
-        <Image
-          src={cover.url}
-          alt={cover.alt ?? title}
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 60vw"
-          className="object-cover"
-        />
-      </div>
-      {rest.length > 0 && (
-        <div className="grid grid-cols-4 gap-2">
-          {rest.slice(0, 8).map((m) => (
-            <div
-              key={m.id}
-              className="relative aspect-square w-full overflow-hidden rounded-brand"
-            >
-              <Image
-                src={m.url}
-                alt={m.alt ?? title}
-                fill
-                sizes="(max-width: 1024px) 25vw, 15vw"
-                className="object-cover"
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Spec({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div>
-      <p className="text-fg-subtle">{label}</p>
-      <p className="font-semibold">{value}</p>
-    </div>
+    </Container>
   );
 }
