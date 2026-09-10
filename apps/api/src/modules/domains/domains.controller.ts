@@ -17,8 +17,9 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { AddDomainInputSchema, type AddDomainInput } from '../../contracts';
+import {
+  AddDomainInput,
+} from '../../contracts';
 
 @ApiTags('Domains')
 @ApiCookieAuth()
@@ -40,7 +41,7 @@ export class DomainsController {
   async add(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(AddDomainInputSchema)) dto: AddDomainInput,
+    @Body() dto: AddDomainInput,
   ) {
     return this.domainsService.add(ctx.tenantId, dto, user.userId);
   }

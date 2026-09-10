@@ -24,7 +24,7 @@
 
 ## 2. Monorepo (pnpm + Turborepo)
 
-> **Estrutura real (API self-contained, ADR-007):** Prisma (schema/migrations/seed) e os contratos **Zod** vivem **dentro** de `apps/api`. **Não** existem `packages/db`, `packages/types` nem `packages/config`; `packages/` está reservado para um futuro `sdk` (client HTTP tipado) e `ui`.
+> **Estrutura real (API self-contained, ADR-007):** Prisma (schema/migrations/seed) e os contratos (DTOs `class-validator`) vivem **dentro** de `apps/api`. **Não** existem `packages/db`, `packages/types` nem `packages/config`; `packages/` está reservado para um futuro `sdk` (client HTTP tipado) e `ui`.
 
 ```
 imobimaster/
@@ -35,7 +35,7 @@ imobimaster/
 ├─ .env.example
 ├─ .github/workflows/       # CI (typecheck + testes + build)
 ├─ apps/
-│  ├─ api/                 # NestJS + Prisma (todo o backend: schema, contratos Zod, módulos)
+│  ├─ api/                 # NestJS + Prisma (todo o backend: schema, contratos, módulos)
 │  ├─ admin/               # Next.js — painel do tenant (host único admin.<dominio>)
 │  └─ site/                # Next.js — vitrine pública (multi-tenant por hostname)
 ├─ packages/               # (reservado: futuro sdk/ui)
@@ -48,7 +48,7 @@ imobimaster/
 
 ### apps/api (NestJS)
 - Módulos: `auth`, `tenants`, `users`, `memberships`, `properties`, `listings`, `media`, `branding`, `marketing`, `leads`, `billing` (Stripe), `webhooks`, `domains`.
-- Prisma como ORM. Guard global de tenant + RBAC. Validação com Zod/`class-validator`.
+- Prisma como ORM. Guard global de tenant + RBAC. Validação com **`class-validator` + `class-transformer`** (DTOs decorados, ADR-020); Zod só na validação de env.
 - Documentação OpenAPI (Swagger) automática.
 
 ### apps/admin (Next.js) — host única `admin.imobimaster.com.br`
@@ -82,7 +82,7 @@ Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 - **ADR-004 — Branding em DB, não em código:** config por tenant servida via API; site aplica via CSS variables. *Consequência:* cache/revalidação ao salvar branding.
 - **ADR-005 — Cloudflare for SaaS p/ domínios:** evita custo por domínio e dá SSL automático. *Alternativa:* Vercel Domains API (mais cara/limitada em escala).
 - **ADR-006 — Isolamento por `tenantId` no app layer no MVP; Postgres RLS na fase 2.**
-- **ADR-007 — API self-contained (substitui o split `packages/db|types|config`):** Prisma e contratos Zod moram dentro de `apps/api`; abrir a API = ver todo o backend. *Consequência:* quando os frontends existirem, os contratos serão compartilhados via `packages/sdk` (HTTP tipado), nunca importando internals do backend. *Motivo:* simplicidade e coesão no MVP de um backend único.
+- **ADR-007 — API self-contained (substitui o split `packages/db|types|config`):** Prisma e contratos moram dentro de `apps/api`; abrir a API = ver todo o backend. *Consequência:* quando os frontends existirem, os contratos serão compartilhados via `packages/sdk` (HTTP tipado), nunca importando internals do backend. *Motivo:* simplicidade e coesão no MVP de um backend único.
 - **ADR-008 — Auth por sessão em cookie (iron-session), não JWT:** guard global secure-by-default exige sessão em toda rota (exceções via `@Public()`); senhas com argon2id. *Alternativa rejeitada:* JWT access+refresh (arquivos de strategy chegaram a existir, mas não estão em uso). *Consequência:* cookie compartilhado entre api/app/landing (`SESSION_COOKIE_DOMAIN`); CORS com `credentials: true`.
 - **ADR-009 — Painel admin em host única + seletor de tenant pós-login:** o subdomínio do tenant é o **site público**; o admin fica em `admin.imobimaster.com.br` (login 1x → cookie no domínio raiz → picker das memberships → `activeTenantId` na sessão). *Alternativa rejeitada:* admin por-subdomínio (`{slug}.../admin`) — exigiria fundir site+admin no mesmo host. *Gate de segurança:* sempre o `Membership`.
 - **ADR-010 — RBAC com 4 cargos:** 3 hierárquicos (ADMIN > MODERADOR > EDITOR) + MARKETING (especialista lateral). Substitui os 5 papéis originais. Matriz em [10](10-security.md).
@@ -99,6 +99,8 @@ Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 - **ADR-018 — White-label por tokens derivados, com contraste calculado (2026-09-10):** o `Branding` do tenant não é mais aplicado direto nos componentes; `apps/site/src/lib/branding.ts` converte as cores de marca num conjunto de **tokens semânticos** (`--c-bg`, `--c-surface`, `--c-fg-muted`, `--c-on-header`, `--c-on-footer`…) em que todo par fundo/texto tem o texto escolhido por **luminância relativa WCAG** (`lib/color.ts`), e os tokens são expostos ao Tailwind (`bg-surface`, `text-fg-muted`, `text-on-footer`). *Motivo:* a aplicação anterior deixava cor fixa nos componentes (73 ocorrências de `bg-white`/`text-black`/`text-white`), então paletas fora do padrão quebravam o site — footer claro apagava o texto branco fixo, e qualquer tema escuro deixava cards brancos. *Consequências:* (a) nenhum componente da vitrine deve usar cor literal do Tailwind — a exceção legítima é texto claro sobre o scrim escuro de uma foto; (b) `themeMode` (light/dark/auto) passou a valer de fato, com `auto` emitindo um bloco `prefers-color-scheme`; (c) os neutros escurecem preservando matiz (um header bege vira marrom escuro, não cinza), enquanto cores de marca nunca são alteradas; (d) como o CSS agora é gerado num `<style>`, a camada de tokens sanitiza tudo que entra nele (cores revalidadas como hex, nomes de fonte por allowlist).
 
 - **ADR-019 — Vitrine organizada em templates plugáveis (2026-09-10):** os componentes de aparência do `apps/site` saíram de `components/` e passaram a viver em `src/templates/<nome>/`, cada template exportando o contrato `Template` (Header, Footer, Home, PropertyCard, Filters, Gallery, Pagination) e sendo registrado em `templates/registry.ts`. As páginas em `app/` cuidam de dados, SEO e composição; o template cuida do visual. O template ativo vem de `Branding.template` (string com default `classic`), e `getTemplate()` cai no padrão diante de um nome desconhecido. *Motivo:* o produto vende site próprio por imobiliária, mas existia um único layout fixo — sem uma costura explícita, o segundo template viraria `if` espalhado pelas páginas. *Consequências:* (a) adicionar um template é criar a pasta e registrá-la, sem tocar nas páginas; (b) o campo é **string, não enum** — templates entram e saem sem migração, e o fallback protege o site de um nome órfão; (c) enquanto não existir `packages/sdk`, o catálogo mostrado no admin (`apps/admin/src/lib/site-templates.ts`) é espelhado à mão a partir do registry; (d) `components/ui/` guarda os primitivos compartilhados entre templates, e `components/lead-form.tsx` e `consent-manager.tsx` seguem fora dos templates por serem comportamento, não aparência.
+
+- **ADR-020 — DTOs em `class-validator` e tipos do site gerados do OpenAPI (2026-09-10):** os contratos da API saíram de schemas **Zod** para **classes decoradas** (`class-validator` + `class-transformer`), e o `apps/site` passou a consumir tipos **gerados** do documento OpenAPI (`pnpm generate:api` → `openapi-typescript` → `apps/site/src/lib/api-schema.ts`). *Motivo:* o `@nestjs/swagger` gera schema por reflexão de metadata em runtime, e um `type` inferido do Zod some na compilação — o resultado é que o Swagger publicava 49 rotas com **zero** schemas, e os frontends mantinham cópias dos formatos escritas à mão que envelheciam em silêncio (foi assim que `fontFamily` ficou sem validação até 2026-09-10). Com DTOs nativos o mesmo documento passou a ter **42 schemas**, e o site deixou de adivinhar o que a API devolve. *Consequências:* (a) foram criados **DTOs de resposta** — antes o contrato só descrevia entradas; (b) as classes mantêm os **nomes** dos tipos antigos (`UpdateBrandingInput`, não `...Dto`), para não quebrar os 26 arquivos que já os importavam; (c) os enums são tupla `as const` + union, **não** `enum` do TS, porque os services passam literais direto ao Prisma; (d) o `ValidationPipe` global usa `whitelist` **sem** `forbidNonWhitelisted`, preservando o `.strip()` que o Zod fazia — ligar o forbid passaria a rejeitar com 400 requisições hoje aceitas; (e) DTO em controller precisa ser **import de valor**: com `import type` o TS apaga o símbolo, `design:paramtypes` vira `Object` e a validação é pulada em silêncio; (f) o Zod **permanece** em `config/env.validation.ts` — é validação de bootstrap de processo, não DTO de rota, e não participa do Swagger; (g) o arquivo gerado é commitado e o CI roda `pnpm generate:api:check`, que regenera offline (sem banco nem API no ar) e falha se divergir — sem esse passo o artefato gerado viraria a segunda fonte de verdade que a mudança queria eliminar.
 
 > Para registrar ADRs formais use a skill `engineering:architecture`.
 

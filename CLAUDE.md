@@ -42,7 +42,7 @@ apps/api/
 ├─ prisma/schema.prisma   ← schema, migrations e seed moram aqui
 ├─ prisma/seed.ts
 └─ src/
-   ├─ contracts/index.ts  ← Zod schemas (substituiu packages/types)
+   ├─ contracts/          ← DTOs class-validator + DTOs de resposta (ADR-020)
    ├─ prisma/             ← PrismaService (DI)
    ├─ common/             ← guards, decorators, filters, pipes
    ├─ config/
@@ -52,7 +52,8 @@ apps/api/
 
 - Prisma client/CLI são **dependencies diretas** de `apps/api` (em prod: `migrate deploy` + `generate` em runtime).
 - **Migrations existem** em `apps/api/prisma/migrations/` (init 2026-06-26 + incrementais). Mudou o schema? Gere/registre a migração no mesmo passo (`pnpm --filter @imobimaster/api db:migrate`).
-- Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (Zod).
+- Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (DTOs).
+- **DTO em controller é import de VALOR, nunca `import type`:** com `import type` o TS apaga o símbolo, `design:paramtypes` vira `Object` e a validação é pulada **em silêncio**.
 - Quando os frontends existirem, compartilhe contratos via **`packages/sdk`** (HTTP tipado) — **nunca** importando internals do backend.
 
 ### Multi-tenancy
@@ -94,7 +95,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 ## Stack
 
 - **Monorepo:** pnpm + Turborepo (Node ≥ 20, pnpm ≥ 9).
-- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **Zod** (pipe custom em `common/pipes`). Swagger/OpenAPI (só fora de produção, em `/api/docs`). Helmet + CORS restrito + Throttler.
+- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-020). Swagger/OpenAPI fora de produção em `/docs`, com `/docs-yaml` alimentando o `pnpm generate:api`. Helmet + CORS restrito + Throttler.
 - **Email:** Resend.
 - **Pagamentos:** Stripe.
 - **Frontends (planejados):** Next.js (App Router) na Vercel — `admin` e `site`.
@@ -103,7 +104,8 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 ## Convenções
 
 - Cada módulo de domínio em `apps/api/src/modules/<nome>/` com `*.module.ts`, `*.controller.ts`, `*.service.ts`.
-- Contratos/DTOs em Zod em [`apps/api/src/contracts/index.ts`](apps/api/src/contracts/index.ts) — reutilize-os, não duplique schemas.
+- Contratos/DTOs em [`apps/api/src/contracts/`](apps/api/src/contracts/) — reutilize-os, não duplique. Mudou um formato de RESPOSTA? Atualize o DTO em `contracts/responses.ts` e rode `pnpm generate:api`, senão o CI acusa drift.
+- Enums de domínio são tupla `as const` + union (`ROLES`/`Role`), **não** `enum` do TS: os services passam literais direto ao Prisma.
 - Toda query com dado de tenant **deve** ser escopada por `tenantId`.
 - Testes: `*.spec.ts` ao lado do código em `src/`; e2e em `apps/api/test/`.
 - Idioma: docs e comunicação em **português**; código/identificadores em inglês.

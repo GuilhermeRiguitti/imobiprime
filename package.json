@@ -11,6 +11,8 @@
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\" --ignore-path .gitignore",
+    "generate:api": "pnpm --filter @imobimaster/site generate:api",
+    "generate:api:check": "node scripts/check-api-types-drift.mjs",
     "db:generate": "turbo run db:generate",
     "db:migrate": "turbo run db:migrate",
     "db:migrate:deploy": "turbo run db:migrate:deploy",

@@ -1,7 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { Logger, RequestMethod } from '@nestjs/common';
+import { SwaggerModule } from '@nestjs/swagger';
+import { buildOpenApiConfig } from './openapi.config';
+import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import * as Sentry from '@sentry/node';
 import helmet from 'helmet';
@@ -83,20 +84,34 @@ async function bootstrap() {
     ],
   });
 
+  // ─── Global validation ──────────────────────────────────────────────────────
+  // `transform` é o que faz o @Type(() => Number) dos DTOs converter query
+  // string em número (o antigo z.coerce). `whitelist` descarta campos não
+  // declarados — equivalente ao strip padrão do Zod.
+  //
+  // `forbidNonWhitelisted` fica DESLIGADO de propósito: ligá-lo passaria a
+  // rejeitar com 400 requisições que hoje são aceitas com o campo extra
+  // ignorado, o que seria mudança de comportamento para os clientes existentes.
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: false,
+      transformOptions: { enableImplicitConversion: false },
+    }),
+  );
+
   // ─── Global filters ─────────────────────────────────────────────────────────
   app.useGlobalFilters(new HttpExceptionFilter());
 
   // ─── Swagger (apenas em desenvolvimento) ────────────────────────────────────
   if (nodeEnv !== 'production') {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('ImobiMaster API')
-      .setDescription('API do SaaS ImobiMaster para imobiliárias')
-      .setVersion('1.0')
-      .addCookieAuth('imobimaster_session')
-      .addApiKey({ type: 'apiKey', in: 'header', name: 'x-tenant-id' }, 'x-tenant-id')
-      .build();
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
-    SwaggerModule.setup('api/docs', app, document, {
+    // Mesma config do gerador offline usado no CI (src/openapi.config.ts).
+    const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
+    // Montado em `docs` (e não sob o prefixo da API) para que o Nest publique
+    // também `/docs-json` e `/docs-yaml` — é o `/docs-yaml` que o
+    // `pnpm generate:api` consome para gerar os tipos do site (ADR-020).
+    SwaggerModule.setup('docs', app, document, {
       swaggerOptions: { persistAuthorization: true },
     });
   }
@@ -107,7 +122,8 @@ async function bootstrap() {
   logger.log(`API rodando em http://localhost:${port}/api/v1`);
   logger.log(`Health check: http://localhost:${port}/health`);
   if (nodeEnv !== 'production') {
-    logger.log(`Swagger: http://localhost:${port}/api/docs`);
+    logger.log(`Swagger: http://localhost:${port}/docs`);
+    logger.log(`OpenAPI (codegen): http://localhost:${port}/docs-yaml`);
   }
 }
 

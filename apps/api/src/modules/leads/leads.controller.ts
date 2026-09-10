@@ -21,14 +21,10 @@ import { TenantGuard } from '../../common/guards/tenant.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
-  CreateLeadInputSchema,
-  UpdateLeadStatusInputSchema,
-  LeadFiltersSchema,
-  type CreateLeadInput,
-  type UpdateLeadStatusInput,
-  type LeadFilters,
+  CreateLeadInput,
+  UpdateLeadStatusInput,
+  LeadFilters,
 } from '../../contracts';
 
 @ApiTags('Leads')
@@ -44,7 +40,7 @@ export class LeadsController {
   @Throttle({ short: { ttl: 60_000, limit: 5 }, long: { ttl: 3_600_000, limit: 30 } })
   async create(
     @Headers('x-tenant-id') tenantId: string,
-    @Body(new ZodValidationPipe(CreateLeadInputSchema)) dto: CreateLeadInput,
+    @Body() dto: CreateLeadInput,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
@@ -59,7 +55,7 @@ export class LeadsController {
   @Roles('ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING')
   async findAll(
     @TenantCtx() ctx: TenantContext,
-    @Query(new ZodValidationPipe(LeadFiltersSchema)) filters: LeadFilters,
+    @Query() filters: LeadFilters,
   ) {
     return this.leadsService.findAll(ctx.tenantId, filters);
   }
@@ -83,7 +79,7 @@ export class LeadsController {
   async updateStatus(
     @Param('id') id: string,
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(UpdateLeadStatusInputSchema)) dto: UpdateLeadStatusInput,
+    @Body() dto: UpdateLeadStatusInput,
   ) {
     return this.leadsService.updateStatus(ctx.tenantId, id, dto);
   }

@@ -1,109 +1,39 @@
-export interface Branding {
-  themeMode: string;
-  /** Nome do template da vitrine (ver src/templates/registry.ts). */
-  template: string;
-  primaryColor: string;
-  secondaryColor: string;
-  accentColor: string;
-  backgroundColor: string;
-  textColor: string;
-  buttonColor: string;
-  buttonTextColor: string;
-  headerColor: string | null;
-  footerColor: string | null;
-  fontFamily: string;
-  headingFontFamily: string | null;
-  radius: string;
-  headerStyle: string;
-  logoUrl: string | null;
-  logoDarkUrl: string | null;
-  faviconUrl: string | null;
-  ogImageUrl: string | null;
-  banners: Banner[] | null;
-  socialLinks: SocialLinks | null;
-}
+import type { components } from './api-schema';
 
-export interface Banner {
-  imageUrl: string;
-  link?: string;
-  alt?: string;
-}
+/**
+ * Tipos da vitrine — todos DERIVADOS do contrato que a API publica.
+ *
+ * Antes este arquivo era escrito à mão: um palpite sobre o formato das
+ * respostas, que envelhecia calado sempre que a API mudava. Agora ele é só um
+ * conjunto de apelidos sobre `api-schema.ts`, que sai do OpenAPI via
+ * `pnpm generate:api` (ADR-020). Os nomes curtos ficam porque são o vocabulário
+ * dos componentes — mudar a forma agora é impossível sem o contrato mudar junto.
+ *
+ * NÃO edite `api-schema.ts` à mão: o CI regenera e falha se divergir.
+ */
+type Schemas = components['schemas'];
 
-export interface SocialLinks {
-  instagram?: string;
-  facebook?: string;
-  whatsapp?: string;
-  youtube?: string;
-  linkedin?: string;
-  x?: string;
-  website?: string;
-}
+export type TenantPublic = Schemas['TenantPublicResponse'];
+export type Branding = Schemas['BrandingResponse'];
+export type Banner = Schemas['BannerResponse'];
+export type SocialLinks = Schemas['SocialLinksResponse'];
+export type PageSeo = Schemas['PageSeoResponse'];
+export type MarketingPublic = Schemas['MarketingPublicResponse'];
+export type SiteConfig = Schemas['PublicSiteResponse'];
 
-export interface TenantPublic {
-  id: string;
-  slug: string;
-  name: string;
-}
+export type Address = Schemas['AddressResponse'];
+export type PropertyMedia = Schemas['PropertyMediaResponse'];
+export type Property = Schemas['PropertyResponse'];
 
-export interface PageSeo {
-  path: string;
-  title: string | null;
-  description: string | null;
-  ogImage: string | null;
-  robots: string | null;
-}
+export type SitemapData = Schemas['PublicSitemapResponse'];
+export type PaginationMeta = Schemas['PaginationMeta'];
 
-export interface MarketingPublic {
-  ga4Id: string | null;
-  gtmId: string | null;
-  metaPixelId: string | null;
-  customHead: string | null;
-  pages: PageSeo[];
-}
-
-export interface SiteConfig {
-  tenant: TenantPublic;
-  branding: Branding | null;
-  marketing: MarketingPublic | null;
-}
-
-export interface SitemapData {
-  tenant: TenantPublic;
-  properties: { id: string; updatedAt: string }[];
-}
-
-export interface PropertyMedia {
-  id: string;
-  url: string;
-  alt: string | null;
-  position: number;
-}
-
-export interface Address {
-  city?: string;
-  state?: string;
-  neighborhood?: string;
-  street?: string;
-  [key: string]: unknown;
-}
-
-export interface Property {
-  id: string;
-  title: string;
-  description: string | null;
-  type: string;
-  purpose: string;
-  price: string | null; // Decimal serializado
-  bedrooms: number | null;
-  bathrooms: number | null;
-  areaM2: number | null;
-  address: Address | null;
-  status: string;
-  media: PropertyMedia[];
-}
-
+/**
+ * A listagem pública vem como `{ tenant, data, meta }`. O genérico existe
+ * porque os componentes falam em `Paginated<Property>`; hoje só há esse uso.
+ */
 export interface Paginated<T> {
   tenant: TenantPublic;
   data: T[];
-  meta: { total: number; page: number; limit: number; totalPages: number };
+  meta: PaginationMeta;
 }

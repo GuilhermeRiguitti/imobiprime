@@ -96,6 +96,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
 - [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.
 - [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
+- [x] 🟡 Contratos em `class-validator` + tipos do site gerados do OpenAPI (2026-09-10, [ADR-020](02-architecture.md)). — o Swagger publicava 49 rotas com **zero** schemas (Zod some na metadata de runtime); agora são 42 schemas, com DTOs de resposta que antes não existiam em contrato nenhum. `pnpm generate:api` gera `apps/site/src/lib/api-schema.ts`; `pnpm generate:api:check` roda no CI e falha se o arquivo commitado divergir. 28 casos de regressão em `contracts.spec.ts` fixam as regras traduzidas.
 - [x] 🔴 Sanitização do branding que vira CSS (2026-09-10). — `fontFamily`/`headingFontFamily` eram `z.string()` livre no contrato e passaram a ter allowlist (`FontFamily`); o site revalida ao montar os tokens (ADR-018). Sem isso, um ADMIN do tenant conseguiria injetar CSS arbitrário na própria vitrine ao fechar a declaração.
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 

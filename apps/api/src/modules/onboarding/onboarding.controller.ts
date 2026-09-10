@@ -3,14 +3,11 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { OnboardingService } from './onboarding.service';
 import { SessionService } from '../../common/session/session.service';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { Public } from '../../common/decorators/public.decorator';
 import {
-  CompleteOnboardingInputSchema,
-  ValidateOnboardingTokenSchema,
-  MockCheckoutInputSchema,
-  type CompleteOnboardingInput,
-  type MockCheckoutInput,
+  CompleteOnboardingInput,
+  MockCheckoutInput,
+  ValidateOnboardingToken,
 } from '../../contracts';
 
 @ApiTags('Onboarding')
@@ -25,7 +22,7 @@ export class OnboardingController {
   @Post('dev/mock-checkout')
   @ApiOperation({ summary: '[DEV] Simula o checkout da Stripe e devolve a URL de onboarding' })
   async mockCheckout(
-    @Body(new ZodValidationPipe(MockCheckoutInputSchema)) dto: MockCheckoutInput,
+    @Body() dto: MockCheckoutInput,
   ) {
     return this.onboardingService.mockCheckout(dto.email);
   }
@@ -33,7 +30,7 @@ export class OnboardingController {
   @Get('validate')
   @ApiOperation({ summary: 'Validar token de onboarding' })
   async validateToken(
-    @Query(new ZodValidationPipe(ValidateOnboardingTokenSchema)) query: { token: string },
+    @Query() query: ValidateOnboardingToken,
   ) {
     return this.onboardingService.validateToken(query.token);
   }
@@ -41,7 +38,7 @@ export class OnboardingController {
   @Post('complete')
   @ApiOperation({ summary: 'Concluir onboarding e abrir sessão (cria ADMIN, slug, branding)' })
   async complete(
-    @Body(new ZodValidationPipe(CompleteOnboardingInputSchema)) dto: CompleteOnboardingInput,
+    @Body() dto: CompleteOnboardingInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {

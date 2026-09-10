@@ -6,12 +6,9 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
-  UpdateBrandingInputSchema,
-  CreateUploadUrlInputSchema,
-  type UpdateBrandingInput,
-  type CreateUploadUrlInput,
+  UpdateBrandingInput,
+  CreateUploadUrlInput,
 } from '../../contracts';
 
 @ApiTags('Branding')
@@ -34,7 +31,7 @@ export class BrandingController {
   @Roles('ADMIN', 'MARKETING')
   async createUploadUrl(
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(CreateUploadUrlInputSchema)) dto: CreateUploadUrlInput,
+    @Body() dto: CreateUploadUrlInput,
   ) {
     return this.brandingService.createUploadUrl(ctx.tenantId, dto);
   }
@@ -46,7 +43,7 @@ export class BrandingController {
   async update(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(UpdateBrandingInputSchema)) dto: UpdateBrandingInput,
+    @Body() dto: UpdateBrandingInput,
   ) {
     return this.brandingService.update(ctx.tenantId, dto, user.userId);
   }

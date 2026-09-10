@@ -7,8 +7,9 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { UpdateTenantInputSchema, type UpdateTenantInput } from '../../contracts';
+import {
+  UpdateTenantInput,
+} from '../../contracts';
 
 @ApiTags('Tenants')
 @Controller('tenants')
@@ -40,7 +41,7 @@ export class TenantsController {
   async update(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(UpdateTenantInputSchema)) dto: UpdateTenantInput,
+    @Body() dto: UpdateTenantInput,
   ) {
     return this.tenantsService.update(ctx.tenantId, dto, user.userId);
   }

@@ -16,14 +16,10 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
-  CreateUploadUrlInputSchema,
-  AddMediaInputSchema,
-  ReorderMediaInputSchema,
-  type CreateUploadUrlInput,
-  type AddMediaInput,
-  type ReorderMediaInput,
+  CreateUploadUrlInput,
+  AddMediaInput,
+  ReorderMediaInput,
 } from '../../contracts';
 
 /**
@@ -46,7 +42,7 @@ export class MediaController {
   async createUploadUrl(
     @Param('propertyId') propertyId: string,
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(CreateUploadUrlInputSchema)) dto: CreateUploadUrlInput,
+    @Body() dto: CreateUploadUrlInput,
   ) {
     return this.mediaService.createUploadUrl(ctx.tenantId, propertyId, dto);
   }
@@ -59,7 +55,7 @@ export class MediaController {
     @Param('propertyId') propertyId: string,
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(AddMediaInputSchema)) dto: AddMediaInput,
+    @Body() dto: AddMediaInput,
   ) {
     return this.mediaService.addMedia(ctx.tenantId, propertyId, dto, user.userId);
   }
@@ -71,7 +67,7 @@ export class MediaController {
   async reorder(
     @Param('propertyId') propertyId: string,
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(ReorderMediaInputSchema)) dto: ReorderMediaInput,
+    @Body() dto: ReorderMediaInput,
   ) {
     return this.mediaService.reorder(ctx.tenantId, propertyId, dto);
   }

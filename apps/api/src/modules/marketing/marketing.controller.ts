@@ -16,12 +16,9 @@ import { TenantGuard } from '../../common/guards/tenant.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
-  UpdateMarketingConfigInputSchema,
-  UpsertPageSeoInputSchema,
-  type UpdateMarketingConfigInput,
-  type UpsertPageSeoInput,
+  UpdateMarketingConfigInput,
+  UpsertPageSeoInput,
 } from '../../contracts';
 
 @ApiTags('Marketing')
@@ -44,7 +41,7 @@ export class MarketingController {
   @Roles('ADMIN', 'MARKETING')
   async updateConfig(
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(UpdateMarketingConfigInputSchema)) dto: UpdateMarketingConfigInput,
+    @Body() dto: UpdateMarketingConfigInput,
   ) {
     return this.marketingService.updateConfig(ctx.tenantId, dto);
   }
@@ -54,7 +51,7 @@ export class MarketingController {
   @Roles('ADMIN', 'MARKETING')
   async upsertPageSeo(
     @TenantCtx() ctx: TenantContext,
-    @Body(new ZodValidationPipe(UpsertPageSeoInputSchema)) dto: UpsertPageSeoInput,
+    @Body() dto: UpsertPageSeoInput,
   ) {
     return this.marketingService.upsertPageSeo(ctx.tenantId, dto);
   }

@@ -7,7 +7,7 @@ SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de le
 ## Stack
 
 - **Monorepo:** pnpm + Turborepo (Node ≥ 20, pnpm ≥ 9)
-- **API:** NestJS 10 + Prisma 5 + PostgreSQL — auth por sessão em cookie (iron-session) + argon2id, validação com Zod
+- **API:** NestJS 10 + Prisma 5 + PostgreSQL — auth por sessão em cookie (iron-session) + argon2id, validação com class-validator
 - **Frontends:** Next.js (App Router) — `admin` (painel) e `site` (vitrine pública)
 - **Serviços:** Stripe (pagamentos) · Resend (email) · Cloudflare R2 (storage de mídia)
 
@@ -57,7 +57,7 @@ Se quiser subir só uma parte: `pnpm dev:api` ou `pnpm dev:web` (admin + site).
 | App | Porta | URL |
 |-----|-------|-----|
 | `apps/site` (vitrine pública) | **3000** | http://localhost:3000 |
-| `apps/api` (NestJS) | **3001** | http://localhost:3001/api/v1 · Swagger em `/api/docs` |
+| `apps/api` (NestJS) | **3001** | http://localhost:3001/api/v1 · Swagger em `/docs` · OpenAPI em `/docs-yaml` |
 | `apps/admin` (painel) | **3002** | http://localhost:3002 |
 
 ## Scripts principais (da raiz)
@@ -72,6 +72,8 @@ O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes 
 | `pnpm lint` | Typecheck (`tsc --noEmit`) em todos |
 | `pnpm test` / `pnpm test:e2e` | Testes (jest) |
 | `pnpm format` | Prettier |
+| `pnpm generate:api` | Gera os tipos do site a partir do OpenAPI da API (precisa da API no ar) |
+| `pnpm generate:api:check` | Falha se os tipos gerados estiverem desatualizados (roda no CI, offline) |
 | `pnpm db:generate` | `prisma generate` |
 | `pnpm db:migrate` | `prisma migrate dev` (cria/aplica migrations em dev) |
 | `pnpm db:migrate:deploy` | `prisma migrate deploy` (prod) |

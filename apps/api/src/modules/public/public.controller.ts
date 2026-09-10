@@ -1,11 +1,23 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiNotFoundResponse } from '@nestjs/swagger';
 import { PublicService } from './public.service';
 import { Public } from '../../common/decorators/public.decorator';
+import {
+  HostQuery,
+  PublicPropertyFiltersQuery,
+  PublicPropertyListResponse,
+  PublicPropertyResponse,
+  PublicSiteResponse,
+  PublicSitemapResponse,
+} from '../../contracts';
 
 /**
  * Endpoints públicos consumidos pelo apps/site (vitrine). Sem autenticação;
  * o tenant é resolvido pelo parâmetro `host` (hostname do site ou slug em dev).
+ *
+ * As anotações de resposta aqui não são decoração: são elas que viram
+ * `components.schemas` no OpenAPI e, daí, os tipos gerados no site pelo
+ * `pnpm generate:api` (ADR-020). Mudou o formato de retorno? Muda aqui junto.
  */
 @ApiTags('Public')
 @Public()
@@ -15,50 +27,32 @@ export class PublicController {
 
   @Get('site')
   @ApiOperation({ summary: 'Config pública do site (tenant + branding + tracking)' })
-  getSite(@Query('host') host: string) {
-    return this.publicService.getSite(host);
+  @ApiOkResponse({ type: PublicSiteResponse })
+  @ApiNotFoundResponse({ description: 'Imobiliária não encontrada ou indisponível' })
+  getSite(@Query() query: HostQuery) {
+    return this.publicService.getSite(query.host);
   }
 
   @Get('properties')
   @ApiOperation({ summary: 'Imóveis ativos do tenant (vitrine, com filtros)' })
-  listProperties(
-    @Query('host') host: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('purpose') purpose?: string,
-    @Query('type') type?: string,
-    @Query('city') city?: string,
-    @Query('minPrice') minPrice?: string,
-    @Query('maxPrice') maxPrice?: string,
-    @Query('minBedrooms') minBedrooms?: string,
-    @Query('q') q?: string,
-  ) {
-    const num = (v?: string) => {
-      const n = v ? Number(v) : NaN;
-      return Number.isFinite(n) ? n : undefined;
-    };
-    return this.publicService.listProperties(host, {
-      page: num(page),
-      limit: num(limit),
-      purpose,
-      type,
-      city: city?.slice(0, 80),
-      minPrice: num(minPrice),
-      maxPrice: num(maxPrice),
-      minBedrooms: num(minBedrooms),
-      q: q?.slice(0, 120),
-    });
+  @ApiOkResponse({ type: PublicPropertyListResponse })
+  listProperties(@Query() query: PublicPropertyFiltersQuery) {
+    const { host, ...filters } = query;
+    return this.publicService.listProperties(host, filters);
   }
 
   @Get('sitemap')
   @ApiOperation({ summary: 'Dados para sitemap.xml dinâmico do site' })
-  getSitemap(@Query('host') host: string) {
-    return this.publicService.getSitemap(host);
+  @ApiOkResponse({ type: PublicSitemapResponse })
+  getSitemap(@Query() query: HostQuery) {
+    return this.publicService.getSitemap(query.host);
   }
 
   @Get('properties/:id')
   @ApiOperation({ summary: 'Detalhe de um imóvel ativo' })
-  getProperty(@Query('host') host: string, @Param('id') id: string) {
-    return this.publicService.getProperty(host, id);
+  @ApiOkResponse({ type: PublicPropertyResponse })
+  @ApiNotFoundResponse({ description: 'Imóvel não encontrado' })
+  getProperty(@Query() query: HostQuery, @Param('id') id: string) {
+    return this.publicService.getProperty(query.host, id);
   }
 }

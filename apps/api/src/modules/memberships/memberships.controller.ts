@@ -17,12 +17,9 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
-  InviteMemberInputSchema,
-  UpdateMemberRoleInputSchema,
-  type InviteMemberInput,
-  type UpdateMemberRoleInput,
+  InviteMemberInput,
+  UpdateMemberRoleInput,
 } from '../../contracts';
 
 @ApiTags('Memberships')
@@ -46,7 +43,7 @@ export class MembershipsController {
   async invite(
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(InviteMemberInputSchema)) dto: InviteMemberInput,
+    @Body() dto: InviteMemberInput,
   ) {
     return this.membershipsService.invite(ctx.tenantId, dto, user.userId);
   }
@@ -59,7 +56,7 @@ export class MembershipsController {
     @Param('id') membershipId: string,
     @TenantCtx() ctx: TenantContext,
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(UpdateMemberRoleInputSchema)) dto: UpdateMemberRoleInput,
+    @Body() dto: UpdateMemberRoleInput,
   ) {
     return this.membershipsService.updateRole(ctx.tenantId, membershipId, dto, user.userId);
   }
