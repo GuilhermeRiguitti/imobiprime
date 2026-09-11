@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -131,7 +131,14 @@ export class CreatePropertyInput {
  * o imóvel como vendido/alugado/inativo sem mexer nos demais campos.
  * `PartialType` do @nestjs/swagger torna tudo opcional e ainda propaga a doc.
  */
-export class UpdatePropertyInput extends PartialType(CreatePropertyInput) {
+// `skipNullProperties: false` é obrigatório: sem ele o PartialType aplica
+// @IsOptional() nos campos herdados, que também ignora `null` — e um
+// `{ title: null }` chegaria ao Prisma numa coluna não-nulável (500 em vez de
+// 400). Com a opção, o helper usa ValidateIf e o comportamento volta a ser o
+// do `.partial()` do Zod.
+export class UpdatePropertyInput extends PartialType(CreatePropertyInput, {
+  skipNullProperties: false,
+}) {
   @ApiPropertyOptional({ enum: asEnum(PROPERTY_STATUSES) })
   @IsOptionalNotNull()
   @IsIn(asEnum(PROPERTY_STATUSES))
@@ -187,15 +194,23 @@ export class PropertyFilters {
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 
+export const IMAGE_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+];
+
 export class CreateUploadUrlInput {
   @ApiProperty()
   @IsString()
   @IsNotEmpty({ message: 'Nome do arquivo obrigatório' })
   filename!: string;
 
-  @ApiProperty({ example: 'image/jpeg' })
+  @ApiProperty({ enum: IMAGE_CONTENT_TYPES, example: 'image/jpeg' })
   @IsString()
-  @IsIn(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'], {
+  @IsIn(IMAGE_CONTENT_TYPES, {
     message: 'Tipo de imagem não suportado',
   })
   contentType!: string;
@@ -236,7 +251,7 @@ export class ReorderMediaInput {
  * ACTIVE são expostos — e porque aqui existe busca livre (`q`).
  */
 export class PublicPropertyFiltersQuery {
-  @ApiPropertyOptional({ description: 'Hostname do tenant, ou o slug em dev' })
+  @ApiProperty({ description: 'Hostname do tenant, ou o slug em dev' })
   @IsString()
   @IsNotEmpty()
   host!: string;
@@ -246,7 +261,11 @@ export class PublicPropertyFiltersQuery {
   page?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 48 })
-  @IsOptionalInt(1)
+  @IsOptionalNotNull()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(48)
   limit?: number;
 
   @ApiPropertyOptional({ enum: asEnum(PROPERTY_PURPOSES) })
@@ -259,10 +278,13 @@ export class PublicPropertyFiltersQuery {
   @IsIn(asEnum(PROPERTY_TYPES))
   type?: PropertyType;
 
+  // A busca pública TRUNCA em vez de rejeitar: o controller antigo fazia
+  // `.slice()`, e devolver 400 para quem colou um texto longo na caixa de
+  // busca seria pior UX do que cortar.
   @ApiPropertyOptional({ maxLength: 80 })
   @IsOptionalNotNull()
   @IsString()
-  @MaxLength(80)
+  @Transform(({ value }) => (typeof value === 'string' ? value.slice(0, 80) : value))
   city?: string;
 
   @ApiPropertyOptional()
@@ -286,13 +308,13 @@ export class PublicPropertyFiltersQuery {
   @ApiPropertyOptional({ maxLength: 120, description: 'Busca livre por título ou descrição' })
   @IsOptionalNotNull()
   @IsString()
-  @MaxLength(120)
+  @Transform(({ value }) => (typeof value === 'string' ? value.slice(0, 120) : value))
   q?: string;
 }
 
 /** Query que só resolve o tenant (`/public/site`, `/public/sitemap`). */
 export class HostQuery {
-  @ApiPropertyOptional({ description: 'Hostname do tenant, ou o slug em dev' })
+  @ApiProperty({ description: 'Hostname do tenant, ou o slug em dev' })
   @IsString()
   @IsNotEmpty()
   host!: string;

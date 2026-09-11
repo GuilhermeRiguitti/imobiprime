@@ -24,6 +24,20 @@ export function IsOptionalNotNull(options?: ValidationOptions) {
   return ValidateIf((_object, value) => value !== undefined, options);
 }
 
+/**
+ * NOTA sobre URLs (ADR-020): o `@IsUrl()` é mais estrito que o
+ * `z.string().url()` anterior em dois sentidos opostos.
+ *
+ * Ele RECUSA `javascript:` e `data:`, que o `new URL()` do Zod aceitava — e
+ * como logo e banner são interpolados no site do tenant, esse aperto é ganho
+ * de segurança e fica.
+ *
+ * Ele também recusa host sem TLD (`http://localhost:9000/a.jpg`). Afrouxar com
+ * `require_tld: false` foi testado e REJEITADO: faria `"nao-e-url"` passar como
+ * URL válida, e esses campos são digitados à mão pelo lojista. Se um dia
+ * aparecer storage local (MinIO) no fluxo, afrouxe só nos campos de mídia.
+ */
+
 /** Cor hexadecimal `#RRGGBB`, como o HexColor do contrato anterior. */
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 

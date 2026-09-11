@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ValidationPipe, type ArgumentMetadata } from '@nestjs/common';
 import {
   CompleteOnboardingInput,
+  UpdatePropertyInput,
   CreateLeadInput,
   CreatePropertyInput,
   CreateUploadUrlInput,
@@ -134,6 +135,47 @@ describe('contratos', () => {
 
     it('recusa cargo inexistente', () =>
       reject(InviteMemberInput, { email: 'a@b.com', role: 'CHEFE' }));
+  });
+
+  // O PartialType do @nestjs/swagger aplica @IsOptional() nos campos herdados
+  // por padrão — e @IsOptional() ignora null também. Sem
+  // `skipNullProperties: false`, um { title: null } passaria a validação e
+  // estouraria no Prisma (500) em vez de virar 400.
+  describe('PartialType não pode afrouxar null nos campos herdados', () => {
+    it.each([['title'], ['type'], ['purpose'], ['price'], ['address']])(
+      'recusa %s explicitamente null',
+      async (campo) => {
+        await reject(UpdatePropertyInput, { [campo]: null });
+      },
+    );
+
+    it('continua aceitando patch vazio e parcial', async () => {
+      await expect(accept(UpdatePropertyInput, {})).resolves.toBeDefined();
+      await expect(accept(UpdatePropertyInput, { title: 'Casa nova' })).resolves.toBeDefined();
+      await expect(accept(UpdatePropertyInput, { status: 'SOLD' })).resolves.toBeDefined();
+    });
+
+    it('mantém a validação aninhada através da herança', () =>
+      reject(UpdatePropertyInput, { address: { city: 'X', state: 'ZZZ' } }));
+  });
+
+  describe('busca pública', () => {
+    // O controller antigo fazia .slice(); devolver 400 para quem colou um
+    // texto longo na caixa de busca seria pior UX do que truncar.
+    it('trunca a busca livre em vez de rejeitar', async () => {
+      const out = (await accept(PublicPropertyFiltersQuery, {
+        host: 'demo',
+        q: 'a'.repeat(300),
+        city: 'b'.repeat(200),
+      })) as PublicPropertyFiltersQuery;
+      expect(out.q).toHaveLength(120);
+      expect(out.city).toHaveLength(80);
+    });
+
+    it('impõe o teto de limit que a documentação anuncia', () =>
+      reject(PublicPropertyFiltersQuery, { host: 'demo', limit: '9999' }));
+
+    it('exige host', () => reject(PublicPropertyFiltersQuery, {}));
   });
 
   describe('coerção de query string', () => {

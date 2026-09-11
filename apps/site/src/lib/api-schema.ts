@@ -958,8 +958,11 @@ export interface components {
         };
         CreateUploadUrlInput: {
             filename: string;
-            /** @example image/jpeg */
-            contentType: string;
+            /**
+             * @example image/jpeg
+             * @enum {string}
+             */
+            contentType: "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "image/gif";
             size: number;
         };
         AddMediaInput: {
@@ -2361,9 +2364,9 @@ export interface operations {
     };
     PublicController_getSite: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Hostname do tenant, ou o slug em dev */
-                host?: string;
+                host: string;
             };
             header?: never;
             path?: never;
@@ -2390,9 +2393,9 @@ export interface operations {
     };
     PublicController_listProperties: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Hostname do tenant, ou o slug em dev */
-                host?: string;
+                host: string;
                 page?: number;
                 limit?: number;
                 purpose?: "SALE" | "RENT" | "BOTH";
@@ -2422,9 +2425,9 @@ export interface operations {
     };
     PublicController_getSitemap: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Hostname do tenant, ou o slug em dev */
-                host?: string;
+                host: string;
             };
             header?: never;
             path?: never;
@@ -2444,9 +2447,9 @@ export interface operations {
     };
     PublicController_getProperty: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Hostname do tenant, ou o slug em dev */
-                host?: string;
+                host: string;
             };
             header?: never;
             path: {

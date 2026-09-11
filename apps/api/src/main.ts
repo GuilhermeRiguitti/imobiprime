@@ -2,12 +2,13 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import { buildOpenApiConfig } from './openapi.config';
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 import { Logger as PinoLogger } from 'nestjs-pino';
 import * as Sentry from '@sentry/node';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { buildValidationPipe } from './common/validation';
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
@@ -30,7 +31,10 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const port = configService.get<number>('port', 3001);
   const nodeEnv = configService.get<string>('nodeEnv', 'development');
-  const corsOriginsStr = configService.get<string>('corsOrigins', 'http://localhost:3002,http://localhost:3000');
+  const corsOriginsStr = configService.get<string>(
+    'corsOrigins',
+    'http://localhost:3002,http://localhost:3000',
+  );
   const corsOrigins = corsOriginsStr.split(',').map((o) => o.trim());
 
   // ─── Security ───────────────────────────────────────────────────────────────
@@ -51,7 +55,10 @@ async function bootstrap() {
       if (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`)) return true;
       // Dev: libera localhost e qualquer subdomínio *.localhost (ex.: demo.localhost)
       // para testar o multi-tenant por hostname localmente.
-      if (isDev && (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1')) {
+      if (
+        isDev &&
+        (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1')
+      ) {
         return true;
       }
     } catch {
@@ -85,21 +92,9 @@ async function bootstrap() {
   });
 
   // ─── Global validation ──────────────────────────────────────────────────────
-  // `transform` é o que faz o @Type(() => Number) dos DTOs converter query
-  // string em número (o antigo z.coerce). `whitelist` descarta campos não
-  // declarados — equivalente ao strip padrão do Zod.
-  //
-  // `forbidNonWhitelisted` fica DESLIGADO de propósito: ligá-lo passaria a
-  // rejeitar com 400 requisições que hoje são aceitas com o campo extra
-  // ignorado, o que seria mudança de comportamento para os clientes existentes.
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: false,
-      transformOptions: { enableImplicitConversion: false },
-    }),
-  );
+  // Config compartilhada com o e2e (src/common/validation.ts) — se ficasse só
+  // aqui, o e2e rodaria sem validação, que foi exatamente o bug encontrado.
+  app.useGlobalPipes(buildValidationPipe());
 
   // ─── Global filters ─────────────────────────────────────────────────────────
   app.useGlobalFilters(new HttpExceptionFilter());
