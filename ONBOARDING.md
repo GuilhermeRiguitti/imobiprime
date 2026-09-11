@@ -21,6 +21,7 @@ pnpm --filter @imobimaster/api db:reset
 ```
 
 > `db:reset` = `prisma migrate reset`. Ele também roda o **seed** ao final (cria o tenant `demo`). Para testar o onboarding com o banco **totalmente limpo**, use `--skip-seed`:
+>
 > ```bash
 > pnpm --filter @imobimaster/api exec prisma migrate reset --force --skip-seed
 > ```
@@ -51,6 +52,7 @@ curl -s -X POST http://localhost:3001/api/v1/onboarding/dev/mock-checkout \
 ```
 
 Resposta:
+
 ```json
 {
   "tenantId": "clx...",
@@ -100,6 +102,7 @@ curl -s http://localhost:3001/api/v1/auth/me -b cookies.txt
 ```
 
 Ou logar de novo do zero:
+
 ```bash
 curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' -c cookies.txt \
@@ -140,10 +143,10 @@ SQL
 
 ## Erros comuns
 
-| Erro | Causa |
-|------|-------|
-| `Token inválido` / `Token já utilizado` / `Token expirado` | Token errado, reutilizado ou passou de 72h — gere outro no passo 3.1. |
-| `Slug já utilizado. Escolha outro.` | O `slug` já existe (ex.: `demo` do seed). Use outro. |
-| `Este slug é reservado pela plataforma` | O slug colide com hosts da plataforma (`app`, `admin`, `www`, `api`…). Use outro. |
-| `Este e-mail já possui uma conta ativa` | O e-mail já tem `passwordHash`. Use outro e-mail ou resete o banco. |
-| `Endpoint indisponível em produção` | `mock-checkout` só funciona fora de `NODE_ENV=production`. |
+| Erro                                                       | Causa                                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Token inválido` / `Token já utilizado` / `Token expirado` | Token errado, reutilizado ou passou de 72h — gere outro no passo 3.1.             |
+| `Slug já utilizado. Escolha outro.`                        | O `slug` já existe (ex.: `demo` do seed). Use outro.                              |
+| `Este slug é reservado pela plataforma`                    | O slug colide com hosts da plataforma (`app`, `admin`, `www`, `api`…). Use outro. |
+| `Este e-mail já possui uma conta ativa`                    | O e-mail já tem `passwordHash`. Use outro e-mail ou resete o banco.               |
+| `Endpoint indisponível em produção`                        | `mock-checkout` só funciona fora de `NODE_ENV=production`.                        |

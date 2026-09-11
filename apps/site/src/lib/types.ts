@@ -6,7 +6,7 @@ import type { components } from './api-schema';
  * Antes este arquivo era escrito à mão: um palpite sobre o formato das
  * respostas, que envelhecia calado sempre que a API mudava. Agora ele é só um
  * conjunto de apelidos sobre `api-schema.ts`, que sai do OpenAPI via
- * `pnpm generate:api` (ADR-020). Os nomes curtos ficam porque são o vocabulário
+ * `pnpm generate:api` (ADR-022). Os nomes curtos ficam porque são o vocabulário
  * dos componentes — mudar a forma agora é impossível sem o contrato mudar junto.
  *
  * NÃO edite `api-schema.ts` à mão: o CI regenera e falha se divergir.

@@ -5,7 +5,7 @@ import type { components } from '@/lib/api-schema';
 const API_URL = process.env.API_URL ?? 'http://localhost:3001/api/v1';
 
 /**
- * Payload de captação, tipado pelo contrato que a API publica (ADR-020).
+ * Payload de captação, tipado pelo contrato que a API publica (ADR-022).
  *
  * O site não carrega biblioteca de validação: a validação real é da API
  * (`class-validator`), e aqui bastam as três checagens de UX abaixo — exigir um

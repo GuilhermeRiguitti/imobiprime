@@ -14,7 +14,7 @@ import {
 } from './index';
 
 /**
- * Regressão dos contratos (ADR-020).
+ * Regressão dos contratos (ADR-022).
  *
  * Quando os DTOs saíram de Zod para class-validator, cada regra teve de ser
  * traduzida à mão. Estes casos fixam o comportamento resultante — em especial

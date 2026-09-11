@@ -1,6 +1,7 @@
 # 05 — Billing / Stripe
 
 ## 1. Princípios
+
 1. **Checkout fica na Stripe.** A landing só embeda a Pricing Table (`<stripe-pricing-table>`). Você não processa cartão.
 2. **Provisionamento só por webhook.** Nunca crie tenant na página de sucesso — o usuário pode fechar o navegador antes.
 3. **Idempotência.** Persistir `event.id` em `WebhookEvent`; se já processado, ignorar.
@@ -8,11 +9,13 @@
 5. **Verificar assinatura do webhook** com `stripe.webhooks.constructEvent` (raw body!).
 
 ## 2. Modelo de planos na Stripe
+
 - Criar Produtos + Prices (mensal/anual) na Stripe.
 - Criar uma **Pricing Table** no dashboard → obter o ID p/ embutir na landing.
 - Mapear `priceId` → limites do plano (ex.: nº de imóveis, usuários) numa tabela de config no seu código.
 
 ## 3. Fluxo de assinatura (happy path)
+
 ```
 1. Visitante na landing → clica num plano (Pricing Table) → Checkout (Stripe).
 2. Pagamento aprovado → Stripe dispara webhook.
@@ -28,22 +31,25 @@
 ```
 
 ## 4. Eventos a tratar
-| Evento | Ação |
-|--------|------|
-| `checkout.session.completed` | Cria Tenant+Subscription, gera token, envia e-mail |
-| `customer.subscription.created` | Garante Subscription persistida |
-| `customer.subscription.updated` | Atualiza status/price/periodEnd |
-| `customer.subscription.deleted` | status=CANCELED; suspender acesso |
-| `invoice.paid` | Confirma período ativo |
-| `invoice.payment_failed` | status=PAST_DUE; notificar; grace period |
+
+| Evento                          | Ação                                               |
+| ------------------------------- | -------------------------------------------------- |
+| `checkout.session.completed`    | Cria Tenant+Subscription, gera token, envia e-mail |
+| `customer.subscription.created` | Garante Subscription persistida                    |
+| `customer.subscription.updated` | Atualiza status/price/periodEnd                    |
+| `customer.subscription.deleted` | status=CANCELED; suspender acesso                  |
+| `invoice.paid`                  | Confirma período ativo                             |
+| `invoice.payment_failed`        | status=PAST_DUE; notificar; grace period           |
 
 ## 5. Segurança do webhook (NestJS)
+
 - Endpoint `POST /webhooks/stripe` com **raw body** (desabilitar body parser JSON nessa rota).
 - `const event = stripe.webhooks.constructEvent(rawBody, sig, endpointSecret)`.
 - Em produção, usar `STRIPE_WEBHOOK_SECRET` do endpoint real (não o do CLI).
 - Responder `200` rápido; processamento pesado em fila/background se necessário.
 
 ## 6. Token de onboarding (por que e como)
+
 - **Problema:** `?subscriptionId=sub_123` é enumerável e permite sequestro.
 - **Solução:** token aleatório (`crypto.randomBytes(32).hex`) salvo em `OnboardingToken`
   com `expiresAt` e `usedAt`. Validação: existe, não expirado, não usado. Após uso, invalida.
@@ -51,18 +57,21 @@
   registro em DB permite revogação e auditoria — preferir DB no MVP.
 
 ## 7. Portal do cliente (gestão da assinatura)
+
 - Usar **Stripe Billing Customer Portal**: o admin clica "Gerenciar assinatura" →
   redirect para o portal (trocar cartão, cancelar, ver faturas). Zero UI sua.
 
 ## 8. Estados de acesso por status
-| Subscription status | Acesso |
-|---------------------|--------|
-| ACTIVE | total |
-| PAST_DUE | acesso com aviso (grace period configurável) |
-| CANCELED / unpaid | bloqueio do admin; site público pode ir offline ou modo "expirado" |
-| PENDING (pré-onboarding) | só fluxo de onboarding |
+
+| Subscription status      | Acesso                                                             |
+| ------------------------ | ------------------------------------------------------------------ |
+| ACTIVE                   | total                                                              |
+| PAST_DUE                 | acesso com aviso (grace period configurável)                       |
+| CANCELED / unpaid        | bloqueio do admin; site público pode ir offline ou modo "expirado" |
+| PENDING (pré-onboarding) | só fluxo de onboarding                                             |
 
 ## 9. Testes essenciais
+
 - Webhook idempotente (mesmo `event.id` 2x → 1 efeito).
 - Assinatura inválida → 400.
 - Token expirado/usado → bloqueio.
@@ -70,9 +79,11 @@
 - Use `stripe listen --forward-to localhost:.../webhooks/stripe` no dev.
 
 ## 11. Onboarding em dev (sem Stripe)
+
 - Endpoint **dev-only** `POST /api/v1/onboarding/dev/mock-checkout { email }` (responde 404 em produção) simula o `checkout.session.completed`: cria `Tenant(PENDING)` + `OnboardingToken` e devolve a `onboardingUrl`. Permite testar o fluxo de ativação ponta-a-ponta sem gateway de pagamento.
 
 ## 10. Variáveis de ambiente
+
 ```
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=

@@ -3,10 +3,10 @@
  *
  * Este é o caminho nativo do Nest: as classes decoradas são validadas pelo
  * `ValidationPipe` global e introspectadas pelo `@nestjs/swagger`, que por sua
- * vez alimenta o `pnpm generate:api` (ADR-020). A classe é o tipo — não há
+ * vez alimenta o `pnpm generate:api` (ADR-022). A classe é o tipo — não há
  * declaração separada de interface.
  *
- * Antes daqui viviam schemas Zod; a migração está registrada no ADR-020.
+ * Antes daqui viviam schemas Zod; a migração está registrada no ADR-022.
  * `config/env.validation.ts` segue em Zod de propósito: é validação de bootstrap
  * de processo, não DTO de rota, e não participa do Swagger.
  */

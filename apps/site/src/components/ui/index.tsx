@@ -4,7 +4,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 /**
  * Primitivos da vitrine. Existem para que os templates componham telas sem
  * repetir classes — e para que nenhuma cor literal volte a entrar no caminho
- * (ver ADR-018). Todo valor visual aqui sai dos tokens do tenant.
+ * (ver ADR-020). Todo valor visual aqui sai dos tokens do tenant.
  */
 
 export function Container({

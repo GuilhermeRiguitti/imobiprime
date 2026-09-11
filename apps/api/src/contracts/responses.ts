@@ -21,7 +21,7 @@ import {
  * Antes da migração o contrato só descrevia entradas — as respostas eram
  * "o que o Prisma devolver", e os frontends mantinham cópias escritas à mão
  * torcendo para acertar. São estas classes que dão forma ao `components.schemas`
- * do OpenAPI e, por consequência, aos tipos gerados no site (ADR-020).
+ * do OpenAPI e, por consequência, aos tipos gerados no site (ADR-022).
  *
  * Servem à documentação: não são instanciadas nem usadas para serializar. Se um
  * campo mudar no Prisma, ele muda aqui no mesmo passo — é isso que o check de

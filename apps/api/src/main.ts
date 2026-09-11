@@ -105,7 +105,7 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
     // Montado em `docs` (e não sob o prefixo da API) para que o Nest publique
     // também `/docs-json` e `/docs-yaml` — é o `/docs-yaml` que o
-    // `pnpm generate:api` consome para gerar os tipos do site (ADR-020).
+    // `pnpm generate:api` consome para gerar os tipos do site (ADR-022).
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: { persistAuthorization: true },
     });

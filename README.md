@@ -54,38 +54,38 @@ Se quiser subir só uma parte: `pnpm dev:api` ou `pnpm dev:web` (admin + site).
 
 ## Portas
 
-| App | Porta | URL |
-|-----|-------|-----|
-| `apps/site` (vitrine pública) | **3000** | http://localhost:3000 |
-| `apps/api` (NestJS) | **3001** | http://localhost:3001/api/v1 · Swagger em `/docs` · OpenAPI em `/docs-yaml` |
-| `apps/admin` (painel) | **3002** | http://localhost:3002 |
+| App                           | Porta    | URL                                                                         |
+| ----------------------------- | -------- | --------------------------------------------------------------------------- |
+| `apps/site` (vitrine pública) | **3000** | http://localhost:3000                                                       |
+| `apps/api` (NestJS)           | **3001** | http://localhost:3001/api/v1 · Swagger em `/docs` · OpenAPI em `/docs-yaml` |
+| `apps/admin` (painel)         | **3002** | http://localhost:3002                                                       |
 
 ## Scripts principais (da raiz)
 
 O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes do workspace que a possuem.
 
-| Script | O que faz |
-|--------|-----------|
-| `pnpm dev` | Sobe **todos** os apps em watch (api + admin + site) |
-| `pnpm dev:api` / `pnpm dev:web` | Sobe só a API / só os frontends |
-| `pnpm build` | Build de todos os apps |
-| `pnpm lint` | Typecheck (`tsc --noEmit`) em todos |
-| `pnpm test` / `pnpm test:e2e` | Testes (jest) |
-| `pnpm format` | Prettier |
-| `pnpm generate:api` | Gera os tipos do site a partir do OpenAPI da API (precisa da API no ar) |
-| `pnpm generate:api:check` | Falha se os tipos gerados estiverem desatualizados (roda no CI, offline) |
-| `pnpm db:generate` | `prisma generate` |
-| `pnpm db:migrate` | `prisma migrate dev` (cria/aplica migrations em dev) |
-| `pnpm db:migrate:deploy` | `prisma migrate deploy` (prod) |
-| `pnpm db:seed` | Popula o banco |
-| `pnpm db:studio` | Abre o Prisma Studio |
+| Script                          | O que faz                                                                |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`                      | Sobe **todos** os apps em watch (api + admin + site)                     |
+| `pnpm dev:api` / `pnpm dev:web` | Sobe só a API / só os frontends                                          |
+| `pnpm build`                    | Build de todos os apps                                                   |
+| `pnpm lint`                     | Typecheck (`tsc --noEmit`) em todos                                      |
+| `pnpm test` / `pnpm test:e2e`   | Testes (jest)                                                            |
+| `pnpm format`                   | Prettier                                                                 |
+| `pnpm generate:api`             | Gera os tipos do site a partir do OpenAPI da API (precisa da API no ar)  |
+| `pnpm generate:api:check`       | Falha se os tipos gerados estiverem desatualizados (roda no CI, offline) |
+| `pnpm db:generate`              | `prisma generate`                                                        |
+| `pnpm db:migrate`               | `prisma migrate dev` (cria/aplica migrations em dev)                     |
+| `pnpm db:migrate:deploy`        | `prisma migrate deploy` (prod)                                           |
+| `pnpm db:seed`                  | Popula o banco                                                           |
+| `pnpm db:studio`                | Abre o Prisma Studio                                                     |
 
 ### Infraestrutura local (Docker)
 
-| Script | O que faz |
-|--------|-----------|
+| Script                         | O que faz                     |
+| ------------------------------ | ----------------------------- |
 | `pnpm infra:up` / `infra:down` | Sobe/derruba Postgres + Redis |
-| `pnpm infra:logs` | Logs dos containers |
+| `pnpm infra:logs`              | Logs dos containers           |
 
 ### Scripts escopados na API
 
@@ -101,15 +101,15 @@ pnpm --filter @imobimaster/api db:reset     # prisma migrate reset
 
 Todas as integrações externas são **env-gated**: sem credenciais elas caem num modo mock que mantém o fluxo funcionando (ADR-017).
 
-| Serviço | Uso | Sem credencial… |
-|---------|-----|-----------------|
-| **PostgreSQL** | Banco principal (Prisma) | **obrigatório** |
-| **Redis** | Rate limiting distribuído (`REDIS_URL`) | throttler usa memória local — ok em instância única |
-| **Stripe** | Assinaturas + provisionamento via webhook | use `POST /onboarding/dev/mock-checkout` para testar sem gateway |
-| **Resend** | E-mails transacionais | e-mails são apenas logados no console |
-| **Cloudflare R2** | Upload de mídia | URLs de placeholder (picsum), sem upload real |
-| **Cloudflare for SaaS** | Domínios próprios dos clientes | cadastro funciona; verificação fica em `VERIFYING` |
-| **Sentry** | Report de erros 5xx | desativado |
+| Serviço                 | Uso                                       | Sem credencial…                                                  |
+| ----------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| **PostgreSQL**          | Banco principal (Prisma)                  | **obrigatório**                                                  |
+| **Redis**               | Rate limiting distribuído (`REDIS_URL`)   | throttler usa memória local — ok em instância única              |
+| **Stripe**              | Assinaturas + provisionamento via webhook | use `POST /onboarding/dev/mock-checkout` para testar sem gateway |
+| **Resend**              | E-mails transacionais                     | e-mails são apenas logados no console                            |
+| **Cloudflare R2**       | Upload de mídia                           | URLs de placeholder (picsum), sem upload real                    |
+| **Cloudflare for SaaS** | Domínios próprios dos clientes            | cadastro funciona; verificação fica em `VERIFYING`               |
+| **Sentry**              | Report de erros 5xx                       | desativado                                                       |
 
 ## Variáveis de ambiente
 

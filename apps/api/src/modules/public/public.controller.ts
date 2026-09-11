@@ -17,7 +17,7 @@ import {
  *
  * As anotações de resposta aqui não são decoração: são elas que viram
  * `components.schemas` no OpenAPI e, daí, os tipos gerados no site pelo
- * `pnpm generate:api` (ADR-020). Mudou o formato de retorno? Muda aqui junto.
+ * `pnpm generate:api` (ADR-022). Mudou o formato de retorno? Muda aqui junto.
  */
 @ApiTags('Public')
 @Public()

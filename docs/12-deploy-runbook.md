@@ -4,16 +4,16 @@ Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo
 
 ## 1. Arquitetura de produção
 
-| Peça | Onde | Por quê |
-|---|---|---|
-| `apps/api` (NestJS) | **Railway** (ou Render) | processo Node long-running; serverless degrada NestJS (ADR-001). Build pelo [`apps/api/Dockerfile`](../apps/api/Dockerfile) |
-| Postgres | **Supabase** | banco gerenciado + backups automáticos; pooler (Supavisor) incluso |
-| Redis | Upstash (ou plugin do Railway) | rate limiting distribuído — só necessário com 2+ instâncias da API |
-| `apps/admin` | **Vercel** | host único `admin.<dominio>` (ADR-009) |
-| `apps/site` | **Vercel** | wildcard `*.<dominio>` + domínios custom; ISR e `next/image` nativos |
-| Mídia | Cloudflare R2 | upload presigned direto do browser |
-| Domínios dos clientes | Cloudflare for SaaS | custom hostnames + SSL automático |
-| E-mail | Resend | transacional |
+| Peça                  | Onde                           | Por quê                                                                                                                     |
+| --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api` (NestJS)   | **Railway** (ou Render)        | processo Node long-running; serverless degrada NestJS (ADR-001). Build pelo [`apps/api/Dockerfile`](../apps/api/Dockerfile) |
+| Postgres              | **Supabase**                   | banco gerenciado + backups automáticos; pooler (Supavisor) incluso                                                          |
+| Redis                 | Upstash (ou plugin do Railway) | rate limiting distribuído — só necessário com 2+ instâncias da API                                                          |
+| `apps/admin`          | **Vercel**                     | host único `admin.<dominio>` (ADR-009)                                                                                      |
+| `apps/site`           | **Vercel**                     | wildcard `*.<dominio>` + domínios custom; ISR e `next/image` nativos                                                        |
+| Mídia                 | Cloudflare R2                  | upload presigned direto do browser                                                                                          |
+| Domínios dos clientes | Cloudflare for SaaS            | custom hostnames + SSL automático                                                                                           |
+| E-mail                | Resend                         | transacional                                                                                                                |
 
 Nada roda em Docker Compose em produção — o compose do repositório é **só infraestrutura local de dev**.
 
@@ -22,17 +22,17 @@ Nada roda em Docker Compose em produção — o compose do repositório é **só
 1. Criar projeto no Supabase, anotar a senha do banco.
 2. Em **Project Settings → Database → Connection string**, copiar **duas** URLs:
 
-| Variável | Porta | Uso |
-|---|---|---|
+| Variável       | Porta                         | Uso                                                              |
+| -------------- | ----------------------------- | ---------------------------------------------------------------- |
 | `DATABASE_URL` | **6543** (pooler / Supavisor) | runtime da API — acrescente `?pgbouncer=true&connection_limit=1` |
-| `DIRECT_URL` | **5432** (conexão direta) | `prisma migrate deploy` |
+| `DIRECT_URL`   | **5432** (conexão direta)     | `prisma migrate deploy`                                          |
 
 ```bash
 DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
 DIRECT_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:5432/postgres"
 ```
 
-> **Por que duas.** O pooler em modo *transaction* não suporta advisory locks nem DDL longo — migrations falham através dele. O schema declara `directUrl` justamente para o Prisma usar a conexão direta só nas migrations ([`schema.prisma`](../apps/api/prisma/schema.prisma)). Sem `DIRECT_URL` definida, o Prisma CLI recusa a rodar.
+> **Por que duas.** O pooler em modo _transaction_ não suporta advisory locks nem DDL longo — migrations falham através dele. O schema declara `directUrl` justamente para o Prisma usar a conexão direta só nas migrations ([`schema.prisma`](../apps/api/prisma/schema.prisma)). Sem `DIRECT_URL` definida, o Prisma CLI recusa a rodar.
 >
 > **`connection_limit=1`** evita estourar o limite de conexões do plano quando a plataforma escala réplicas.
 
@@ -66,19 +66,21 @@ REVALIDATE_SECRET=...   # mesmo valor no projeto do site na Vercel
 
 Dois projetos separados, ambos apontando para o mesmo repositório:
 
-| Projeto | Root Directory | Domínio |
-|---|---|---|
-| `imobimaster-admin` | `apps/admin` | `admin.<dominio>` |
-| `imobimaster-site` | `apps/site` | `<dominio>` + wildcard `*.<dominio>` |
+| Projeto             | Root Directory | Domínio                              |
+| ------------------- | -------------- | ------------------------------------ |
+| `imobimaster-admin` | `apps/admin`   | `admin.<dominio>`                    |
+| `imobimaster-site`  | `apps/site`    | `<dominio>` + wildcard `*.<dominio>` |
 
 A Vercel detecta Next.js e o workspace pnpm automaticamente. Cada app tem um `vercel.json` com headers de segurança e `turbo-ignore` (não rebuilda quando o commit não tocou naquele app).
 
 **Variáveis do admin:**
+
 ```bash
 NEXT_PUBLIC_API_URL=https://api.<dominio>/api/v1
 ```
 
 **Variáveis do site:**
+
 ```bash
 API_URL=https://api.<dominio>/api/v1
 REVALIDATE_SECRET=...        # igual ao da API
@@ -89,16 +91,17 @@ IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 
 ## 5. DNS (resumo)
 
-| Registro | Aponta para |
-|---|---|
-| `api.<dominio>` | domínio do serviço no Railway |
-| `admin.<dominio>` | Vercel (projeto admin) |
-| `<dominio>` e `*.<dominio>` | Vercel (projeto site) |
-| `ssl.<dominio>` | fallback origin do Cloudflare for SaaS → Vercel do site |
+| Registro                    | Aponta para                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `api.<dominio>`             | domínio do serviço no Railway                           |
+| `admin.<dominio>`           | Vercel (projeto admin)                                  |
+| `<dominio>` e `*.<dominio>` | Vercel (projeto site)                                   |
+| `ssl.<dominio>`             | fallback origin do Cloudflare for SaaS → Vercel do site |
 
 ## 6. Ativando as integrações (mock → real)
 
 ### Stripe
+
 1. Criar produtos/preços; anotar cada `priceId` e preencher `PLAN_LIMITS` (quotas + `monthlyAmount`, que alimenta o MRR do `/platform`).
 2. Pricing Table → `STRIPE_PRICING_TABLE_ID` + `STRIPE_PUBLISHABLE_KEY`.
 3. Webhook para `https://api.<dominio>/webhooks/stripe`, eventos: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → copiar `STRIPE_WEBHOOK_SECRET`; setar `STRIPE_SECRET_KEY`.
@@ -106,19 +109,23 @@ IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 5. Teste local: `stripe listen --forward-to localhost:3001/webhooks/stripe`. Sem conta: `POST /api/v1/onboarding/dev/mock-checkout`.
 
 ### Cloudflare R2
+
 1. Bucket + token S3 → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`.
 2. **CORS do bucket:** liberar `PUT` a partir de `https://admin.<dominio>` — o upload é presigned, direto do browser.
 3. Adicionar o host público em `IMAGE_REMOTE_HOSTS` (Vercel, projeto site).
 
 ### Resend
+
 Verificar o domínio de envio → `RESEND_API_KEY` + `EMAIL_FROM=noreply@<dominio>`.
 
 ### Cloudflare for SaaS
+
 1. Ativar na zona e configurar o **fallback origin** (`ssl.<dominio>` → Vercel do site).
 2. Token com `SSL and Certificates: Edit` → `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`.
 3. Fluxo: cliente cadastra o domínio no painel → API registra o custom hostname → cliente cria o CNAME → "Verificar" consulta o status (ACTIVE quando o SSL é emitido).
 
 ### Sentry (opcional)
+
 `SENTRY_DSN` na API liga o report de erros 5xx.
 
 ## 7. Operação

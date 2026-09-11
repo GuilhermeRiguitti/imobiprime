@@ -26,7 +26,7 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
 - **`apps/api` (NestJS + Prisma):** completa para o MVP — todos os módulos (auth, users, tenants, memberships, billing + limites de plano, webhooks, onboarding, email, tokens, properties, media, leads, branding, domains + Cloudflare, marketing, public, metrics, platform, revalidate). Testes unitários + e2e de isolamento; CI no GitHub Actions.
 - **`apps/admin` (Next.js):** completo para o MVP — login/convite/reset, picker, dashboard com métricas, imóveis + mídia, leads, equipe, marketing/SEO, domínios, assinatura, configurações, branding com upload, painel `/platform` (super-admin).
-- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot. **Branding por tokens derivados com contraste calculado (ADR-018)** — não use cor literal do Tailwind na vitrine. **Aparência vive em `src/templates/<nome>/` (ADR-019)**, resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
+- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot. **Branding por tokens derivados com contraste calculado (ADR-020)** — não use cor literal do Tailwind na vitrine. **Aparência vive em `src/templates/<nome>/` (ADR-021)**, resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
 - **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado; até lá, os tipos dos frontends espelham `apps/api/src/contracts`).
 - **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
@@ -35,6 +35,7 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 ## Arquitetura importante
 
 ### API self-contained (decisão firmada)
+
 `apps/api` **É todo o backend**. Prisma (schema, migrations, seed) e contratos vivem **dentro** da API — **não** há `packages/db`, `packages/types` ou `packages/config`. Abrir `apps/api` = ver o backend inteiro.
 
 ```
@@ -42,7 +43,7 @@ apps/api/
 ├─ prisma/schema.prisma   ← schema, migrations e seed moram aqui
 ├─ prisma/seed.ts
 └─ src/
-   ├─ contracts/          ← DTOs class-validator + DTOs de resposta (ADR-020)
+   ├─ contracts/          ← DTOs class-validator + DTOs de resposta (ADR-022)
    ├─ prisma/             ← PrismaService (DI)
    ├─ common/             ← guards, decorators, filters, pipes
    ├─ config/
@@ -57,23 +58,27 @@ apps/api/
 - Quando os frontends existirem, compartilhe contratos via **`packages/sdk`** (HTTP tipado) — **nunca** importando internals do backend.
 
 ### Multi-tenancy
+
 - **Tenant resolvido por `hostname`** no site público; por header **`x-tenant-id`** na API.
 - **Isolamento por `tenantId` em toda query** (fase 1, app layer). Postgres **RLS** fica para a fase 2.
 - Guard de tenant em [`apps/api/src/common/guards/tenant.guard.ts`](apps/api/src/common/guards/tenant.guard.ts); RBAC em [`apps/api/src/common/guards/roles.guard.ts`](apps/api/src/common/guards/roles.guard.ts).
 - Detalhes: [`docs/06-multitenancy-domains.md`](docs/06-multitenancy-domains.md).
 
 ### Autenticação (atenção — não é JWT)
+
 - Auth **secure-by-default**: um `AuthGuard` global ([`apps/api/src/common/guards/auth.guard.ts`](apps/api/src/common/guards/auth.guard.ts)) exige sessão em **toda** rota. Rotas públicas são marcadas com o decorator **`@Public()`**.
 - Sessão via **iron-session** (cookie `imobimaster_session`); o login abre a sessão, não emite token. Senhas com **argon2id**. **Não há Passport/JWT em lugar nenhum do código** — não assuma JWT ao mexer em auth.
 - Tokens de uso único fora de sessão: `OnboardingToken` (pós-checkout) e `ActionToken` (convite de equipe, reset de senha — `modules/tokens/`).
 - Ações sensíveis gravam `AuditLog` (ex.: `auth.login`, `auth.password_changed`, `auth.invite_accepted`).
 
 ### Billing / Stripe (cuidado aqui)
+
 - Provisionamento de tenant acontece **SÓ via webhook idempotente** (`POST /webhooks/stripe`, raw body + verificação de assinatura). **Nunca** provisione na página de sucesso nem use `subscription_id` na URL.
 - Onboarding pós-checkout via **token de uso único**.
 - Idempotência por `event.id`. Detalhes: [`docs/05-stripe-billing.md`](docs/05-stripe-billing.md).
 
 ### Rotas-chave
+
 - `GET /health` — sem prefixo.
 - `POST /webhooks/stripe` — sem prefixo, raw body, verificação de assinatura.
 - `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug).
@@ -95,7 +100,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 ## Stack
 
 - **Monorepo:** pnpm + Turborepo (Node ≥ 20, pnpm ≥ 9).
-- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-020). Swagger/OpenAPI fora de produção em `/docs`, com `/docs-yaml` alimentando o `pnpm generate:api`. Helmet + CORS restrito + Throttler.
+- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-022). Swagger/OpenAPI fora de produção em `/docs`, com `/docs-yaml` alimentando o `pnpm generate:api`. Helmet + CORS restrito + Throttler.
 - **Email:** Resend.
 - **Pagamentos:** Stripe.
 - **Frontends (planejados):** Next.js (App Router) na Vercel — `admin` e `site`.
@@ -120,17 +125,17 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 
 ## Índice da documentação
 
-| Doc | Conteúdo |
-|-----|----------|
-| [`docs/01-prd.md`](docs/01-prd.md) | PRD / visão de produto, personas, escopo MVP |
-| [`docs/02-architecture.md`](docs/02-architecture.md) | Arquitetura, monorepo, stack, ADRs |
-| [`docs/03-master-prompt.md`](docs/03-master-prompt.md) | Prompt-mestre reutilizável |
-| [`docs/04-data-model.md`](docs/04-data-model.md) | Modelo de dados / schema Prisma de referência |
-| [`docs/05-stripe-billing.md`](docs/05-stripe-billing.md) | Billing, webhooks, provisionamento, idempotência |
-| [`docs/06-multitenancy-domains.md`](docs/06-multitenancy-domains.md) | Resolução de tenant, domínios, isolamento |
-| [`docs/07-roadmap.md`](docs/07-roadmap.md) | Fases e critérios de "pronto" (DoD) |
-| [`docs/08-todos.md`](docs/08-todos.md) | Backlog acionável por épico |
-| [`docs/09-compliance-lgpd.md`](docs/09-compliance-lgpd.md) | LGPD: papéis, bases legais, DPA, direitos, retenção |
-| [`docs/10-security.md`](docs/10-security.md) | AuthN/Z, RBAC, segredos, hardening, OWASP |
-| [`docs/11-marketing-seo-module.md`](docs/11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, leads |
-| [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md) | Deploy em produção, integrações reais, operação |
+| Doc                                                                  | Conteúdo                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------- |
+| [`docs/01-prd.md`](docs/01-prd.md)                                   | PRD / visão de produto, personas, escopo MVP        |
+| [`docs/02-architecture.md`](docs/02-architecture.md)                 | Arquitetura, monorepo, stack, ADRs                  |
+| [`docs/03-master-prompt.md`](docs/03-master-prompt.md)               | Prompt-mestre reutilizável                          |
+| [`docs/04-data-model.md`](docs/04-data-model.md)                     | Modelo de dados / schema Prisma de referência       |
+| [`docs/05-stripe-billing.md`](docs/05-stripe-billing.md)             | Billing, webhooks, provisionamento, idempotência    |
+| [`docs/06-multitenancy-domains.md`](docs/06-multitenancy-domains.md) | Resolução de tenant, domínios, isolamento           |
+| [`docs/07-roadmap.md`](docs/07-roadmap.md)                           | Fases e critérios de "pronto" (DoD)                 |
+| [`docs/08-todos.md`](docs/08-todos.md)                               | Backlog acionável por épico                         |
+| [`docs/09-compliance-lgpd.md`](docs/09-compliance-lgpd.md)           | LGPD: papéis, bases legais, DPA, direitos, retenção |
+| [`docs/10-security.md`](docs/10-security.md)                         | AuthN/Z, RBAC, segredos, hardening, OWASP           |
+| [`docs/11-marketing-seo-module.md`](docs/11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, leads        |
+| [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md)             | Deploy em produção, integrações reais, operação     |

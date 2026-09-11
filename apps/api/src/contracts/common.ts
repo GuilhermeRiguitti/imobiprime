@@ -25,7 +25,7 @@ export function IsOptionalNotNull(options?: ValidationOptions) {
 }
 
 /**
- * NOTA sobre URLs (ADR-020): o `@IsUrl()` é mais estrito que o
+ * NOTA sobre URLs (ADR-022): o `@IsUrl()` é mais estrito que o
  * `z.string().url()` anterior em dois sentidos opostos.
  *
  * Ele RECUSA `javascript:` e `data:`, que o `new URL()` do Zod aceitava — e
@@ -45,7 +45,7 @@ export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
  * Nome de fonte (Google Fonts). Restrito porque o valor é interpolado no CSS do
  * site do tenant — sem allowlist, um ADMIN poderia fechar a declaração e injetar
  * CSS arbitrário na própria vitrine. O site sanitiza de novo ao montar os
- * tokens (defesa em profundidade, ADR-018).
+ * tokens (defesa em profundidade, ADR-020).
  */
 export const FONT_FAMILY_REGEX = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,48}$/;
 

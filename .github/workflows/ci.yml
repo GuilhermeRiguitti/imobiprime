@@ -55,7 +55,7 @@ jobs:
       - name: Typecheck (turbo lint = tsc --noEmit)
         run: pnpm lint
 
-      # Os tipos que o site usa saem do OpenAPI da API (ADR-020). Como o arquivo
+      # Os tipos que o site usa saem do OpenAPI da API (ADR-022). Como o arquivo
       # gerado é commitado, sem este passo ele viraria uma segunda fonte de
       # verdade envelhecendo em silêncio. A geração é offline — não precisa da
       # API no ar nem de banco.

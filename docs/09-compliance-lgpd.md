@@ -3,20 +3,23 @@
 > Este documento orienta a conformidade técnica e contratual. **Não substitui aconselhamento jurídico.** Antes de ir a produção, valide os contratos (Termos, Política, DPA) com um(a) advogado(a) especializado(a) em proteção de dados.
 
 ## 1. Papéis (o ponto mais importante)
+
 Sob a LGPD (Lei 13.709/2018), num SaaS multi-tenant há uma cadeia de responsabilidades:
 
-| Dado | Controlador | Operador |
-|------|-------------|----------|
-| **Leads e dados de visitantes** capturados no site de uma imobiliária | A **imobiliária** (tenant) | **Você (ImobiMaster)** |
-| **Dados cadastrais do assinante** (dono/usuários do tenant, billing) | **Você (ImobiMaster)** | Stripe, provedores (sub-operadores) |
+| Dado                                                                  | Controlador                | Operador                            |
+| --------------------------------------------------------------------- | -------------------------- | ----------------------------------- |
+| **Leads e dados de visitantes** capturados no site de uma imobiliária | A **imobiliária** (tenant) | **Você (ImobiMaster)**              |
+| **Dados cadastrais do assinante** (dono/usuários do tenant, billing)  | **Você (ImobiMaster)**     | Stripe, provedores (sub-operadores) |
 
 Implicações:
+
 - Você precisa de **dois instrumentos**:
   1. **Política de Privacidade + Termos de Uso** (você como controlador dos dados dos assinantes).
   2. **DPA / Acordo de Tratamento de Dados** dentro/anexo ao contrato com a imobiliária (você como operador dos dados dos leads dela).
 - A imobiliária é quem define finalidade e base legal do tratamento dos leads; você só trata conforme instrução dela.
 
 ## 2. Bases legais (Art. 7 e 11)
+
 Mapear cada tratamento a uma base:
 | Tratamento | Base legal sugerida |
 |-----------|---------------------|
@@ -28,6 +31,7 @@ Mapear cada tratamento a uma base:
 | Logs de segurança/auditoria | Legítimo interesse / obrigação legal |
 
 ## 3. Consentimento de cookies (banner)
+
 - Banner com categorias: **Necessários** (sempre on), **Analytics**, **Marketing**.
 - GA4/GTM/Meta Pixel e scripts custom **só carregam após consentimento** da categoria correspondente.
 - Registrar a escolha (timestamp, versão da política, categorias) em `ConsentRecord`.
@@ -35,12 +39,15 @@ Mapear cada tratamento a uma base:
 - Banner por tenant: respeitar a marca, mas a obrigação é do controlador (a imobiliária).
 
 ## 4. Consentimento em formulários de lead
+
 - Checkbox **não pré-marcado** com aceite da política do tenant.
 - Salvar `consent=true/false`, IP, user-agent, finalidade e timestamp.
 - Texto deve identificar quem é o controlador (a imobiliária) e a finalidade.
 
 ## 5. Direitos do titular (Art. 18)
+
 Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
+
 - [ ] **Confirmação e acesso** aos dados.
 - [ ] **Correção** de dados incompletos/incorretos.
 - [ ] **Anonimização/eliminação** (Art. 18, IV e VI).
@@ -50,12 +57,14 @@ Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 - Como **operador**, encaminhar à imobiliária (controladora) os pedidos que cheguem a você.
 
 ## 6. Minimização, retenção e expurgo
+
 - Coletar só o necessário (nome, contato, mensagem, imóvel de interesse).
 - **Retenção configurável** por tenant (ex.: leads inativos expurgados após X meses).
 - **Soft delete** + rotina de expurgo definitivo.
 - Documentar prazos de retenção por tipo de dado.
 
 ## 7. Segurança e incidentes (Art. 46–48)
+
 - Criptografia em trânsito (TLS) e em repouso (banco/storage).
 - Controle de acesso (RBAC), logs de auditoria, segregação por tenant.
 - **Plano de resposta a incidente:** ao detectar vazamento, notificar a ANPD e os
@@ -63,16 +72,19 @@ Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
   a controladora** (a imobiliária). Ver runbook em [10](10-security.md).
 
 ## 8. Sub-operadores e transferência internacional
+
 - Listar terceiros que tratam dados: Stripe, Vercel, Railway/Render, Neon/Supabase,
   Cloudflare, Resend/SES, Sentry. Vários processam fora do Brasil → **transferência
   internacional** (Art. 33). Garantir cláusulas/adequação e listar na política.
 - Manter um **registro de operações de tratamento (ROPA)**.
 
 ## 9. Encarregado (DPO) — Art. 41
+
 - Nomear um encarregado e publicar canal de contato (e-mail `privacidade@imobimaster...`).
 - Pode ser pessoa ou prestador; obrigatório divulgar o contato.
 
 ## 10. Documentos a produzir
+
 - [ ] Política de Privacidade (controlador dos assinantes).
 - [ ] Termos de Uso do SaaS.
 - [ ] DPA / Cláusulas de Operador (anexo ao contrato com a imobiliária).
@@ -83,6 +95,7 @@ Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 - [ ] (Se aplicável) Relatório de Impacto (RIPD/DPIA) para tratamentos de risco.
 
 ## 11. Checklist rápido de "pronto para LGPD"
+
 - [ ] Banner de consentimento funcional e bloqueando scripts antes do aceite.
 - [ ] ConsentRecord gravando todas as escolhas.
 - [ ] Política, Termos, DPA e Política de Cookies publicados e versionados.
