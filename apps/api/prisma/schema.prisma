@@ -4,7 +4,13 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  // Runtime: no Supabase use o POOLER (Supavisor, porta 6543) — conexões curtas
+  // e reaproveitadas, que é o que a API precisa.
   url      = env("DATABASE_URL")
+  // Migrations/introspect: exigem conexão DIRETA (porta 5432). O pooler em modo
+  // transaction não suporta os comandos DDL/advisory locks do migrate.
+  // Em dev local as duas apontam para o mesmo Postgres do docker-compose.
+  directUrl = env("DIRECT_URL")
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────

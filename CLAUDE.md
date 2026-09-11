@@ -86,7 +86,9 @@ apps/api/
 Setup, fluxos de execução (API no container vs. host), portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
 
 - **Verificação rápida antes de concluir:** `pnpm --filter @imobimaster/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
-- **Não misture os fluxos de dev:** `pnpm docker:up` (API no container) e `pnpm dev` (API no host) brigam pela porta 3001. Use `dev:web` com o container, ou `dev` com `infra:up`.
+- **Dev roda no host:** `pnpm infra:up` (só Postgres + Redis em container) + `pnpm dev` (os 3 apps). O `apps/api/Dockerfile` é **exclusivo de produção** — não há imagem de dev.
+- **Prisma lê `apps/api/.env`** (não o `.env` da raiz), porque o schema mora em `apps/api/prisma/`. Ao adicionar env usada pelo schema, atualize os dois arquivos.
+- **Duas URLs de banco:** `DATABASE_URL` (pooler, runtime) e `DIRECT_URL` (direta, migrations) — exigência do Supabase; em dev as duas apontam para o mesmo Postgres local.
 - **Testes:** `pnpm --filter @imobimaster/api test` (jest, `*.spec.ts` em `src/`) · `test:e2e` para `apps/api/test/`.
 
 ## Stack
@@ -96,7 +98,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - **Email:** Resend.
 - **Pagamentos:** Stripe.
 - **Frontends (planejados):** Next.js (App Router) na Vercel — `admin` e `site`.
-- **Hospedagem:** API em Railway/Render; Postgres Neon/Supabase; site/admin na Vercel; domínios via **Cloudflare for SaaS**; storage em Cloudflare R2.
+- **Hospedagem:** API no **Railway** (imagem Docker); Postgres no **Supabase** (pooler + direta); admin/site na **Vercel**; domínios via **Cloudflare for SaaS**; storage em Cloudflare R2. Passo a passo em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Convenções
 

@@ -66,11 +66,13 @@ imobimaster/
 |-----------|------|--------|
 | Site | Vercel | SSR/ISR, edge, ótimo p/ SEO |
 | Admin | Vercel | DX, deploy fácil |
-| API (NestJS) | Railway ou Render | conexão persistente, sem cold start crítico, Prisma estável |
-| Postgres | Neon ou Supabase | free tier, PgBouncer/pooling |
+| API (NestJS) | **Railway** (Render como alternativa) | conexão persistente, sem cold start crítico, Prisma estável; build pelo `apps/api/Dockerfile` |
+| Postgres | **Supabase** | gerenciado, backups automáticos, pooler (Supavisor) incluso — ver ADR-018 |
 | Domínios custom | Cloudflare for SaaS | custom hostnames com SSL automático, free até ~100 |
-| Storage | Cloudflare R2 / Supabase Storage | barato, S3-compatible |
-| Email | Resend ou Amazon SES | transacional (onboarding, leads) |
+| Storage | Cloudflare R2 | barato, S3-compatible |
+| Email | Resend | transacional (onboarding, leads) |
+
+Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 
 ## 5. Decisões de arquitetura (ADRs resumidas)
 - **ADR-001 — NestJS fora da Vercel:** serverless degrada NestJS (cold start, pool). API dedicada em Railway/Render. *Consequência:* CORS + auth entre domínios; dois ambientes de deploy.
@@ -90,6 +92,8 @@ imobimaster/
 - **ADR-015 — ISR híbrida no site: TTL 60s + webhook de revalidação (2026-07-08):** as leituras públicas usam `revalidate: 60`, e mutações relevantes (branding, imóvel, mídia, marketing) disparam `POST /api/revalidate` (segredo compartilhado, fire-and-forget) que faz `revalidatePath('/', 'layout')`. *Motivo:* edição no admin reflete em segundos sem abrir mão do cache; a falha do webhook degrada para o TTL, nunca derruba a mutação.
 - **ADR-016 — Tracking só após consentimento, GTM-first (2026-07-08):** nenhum script de GA4/GTM/Pixel/customHead é injetado antes do aceite no banner (LGPD, doc 09/11); com GTM configurado, só o container é injetado. `customHead` exige consentimento total e é injetado de forma controlada (script/meta/link apenas).
 - **ADR-017 — Integrações externas env-gated com modo mock (2026-07-09):** Stripe, R2, Resend, Cloudflare for SaaS, Redis (throttler) e Sentry ativam por env e degradam para mock/no-op sem credenciais. *Motivo:* dev e CI rodam ponta-a-ponta sem contas externas; produção ativa cada peça de forma independente (ver [12 — Runbook](12-deploy-runbook.md)).
+- **ADR-018 — Supabase como Postgres gerenciado, com duas URLs (2026-07-30):** `DATABASE_URL` aponta para o pooler (Supavisor, :6543) e `DIRECT_URL` para a conexão direta (:5432); o schema declara `directUrl` para o Prisma usar a direta apenas em migrations. *Motivo:* o pooler em modo transaction não suporta advisory locks/DDL do `migrate deploy`, mas é o que o runtime precisa para não estourar conexões. *Consequência:* `DIRECT_URL` é obrigatória em qualquer ambiente que rode o Prisma CLI (inclusive dev e CI, onde aponta para o mesmo banco).
+- **ADR-019 — Dev roda no host; Docker só para infra e produção (2026-07-30):** o compose local sobe apenas Postgres e Redis; os 3 apps rodam via `pnpm dev`. O `apps/api/Dockerfile` é exclusivo de produção. *Motivo:* a imagem de dev duplicava o ambiente (dois `node_modules`, duas fontes de verdade para portas) e brigava pela 3001 com o fluxo host, sem ganho real — a paridade que importa é a da imagem de produção, exercitada no deploy. *Consequência:* não há hot-reload em container; para validar a imagem roda-se `docker build -f apps/api/Dockerfile .`.
 
 > Para registrar ADRs formais use a skill `engineering:architecture`.
 
@@ -102,9 +106,9 @@ imobimaster/
 | App | Porta | Onde (padrão) | URL |
 |-----|-------|----------------|-----|
 | **site** (Next.js — vitrine pública) | **3000** | host | http://localhost:3000 |
-| **api** (NestJS) | **3001** | container | http://localhost:3001/api/v1 |
+| **api** (NestJS) | **3001** | host | http://localhost:3001/api/v1 |
 | **admin** (Next.js — painel) | **3002** | host | http://localhost:3002 |
 
-**Fluxo padrão (API no container, paridade com prod):** `pnpm docker:up` (postgres + redis + API) → `pnpm dev:web` (sobe **só** admin + site no host; em prod eles vão para a Vercel, não containerizam). Os frontends apontam para a API em `:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`); CORS da API libera `:3002` (admin) e `:3000` (site). O serviço `api` lê o `.env` da raiz.
+**Fluxo único: tudo no host.** `pnpm infra:up` sobe só Postgres + Redis em container; `pnpm dev` roda os 3 apps no host (hot-reload nativo, debugger direto). Os frontends apontam para a API em `:3001` (`NEXT_PUBLIC_API_URL` / `API_URL`); CORS da API libera `:3002` (admin) e `:3000` (site). O `apps/api/Dockerfile` existe **só para produção** (ADR-019).
 
 **Alternativa (tudo no host):** `pnpm infra:up` (só postgres + redis) → `pnpm dev` (os 3 apps no host). ⚠️ Não misture: `docker:up` + `dev` brigam pela 3001 (API no container e no host).

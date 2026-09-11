@@ -1,11 +1,14 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# docker-compose.yml — Ambiente de DESENVOLVIMENTO
-# Uso: docker-compose up -d
+# docker-compose.yml — INFRAESTRUTURA de desenvolvimento (Postgres + Redis).
+#
+# As três aplicações rodam no HOST (`pnpm dev`), não em container: hot-reload
+# nativo, debug direto no editor e um só lugar onde as portas moram.
+# Em produção nada disto é usado — ver docs/12-deploy-runbook.md.
+#
+# Uso: pnpm infra:up   (equivale a `docker compose up -d`)
 # ─────────────────────────────────────────────────────────────────────────────
-version: '3.9'
 
 services:
-  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: imobimaster_postgres
@@ -24,7 +27,8 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # ─── Redis (rate limiting, sessões futuras) ──────────────────────────────
+  # Rate limiting distribuído (opcional em dev — sem REDIS_URL o throttler
+  # usa memória local; em produção com múltiplas instâncias é obrigatório).
   redis:
     image: redis:7-alpine
     container_name: imobimaster_redis
@@ -37,34 +41,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
-
-  # ─── API (NestJS com hot-reload) ─────────────────────────────────────────
-  api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    container_name: imobimaster_api
-    env_file:
-      - .env
-    environment:
-      NODE_ENV: development
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/imobimaster
-      REDIS_URL: redis://redis:6379
-      PORT: 3001
-    ports:
-      - '3001:3001'
-    volumes:
-      # Volume mount para hot-reload do código-fonte
-      - .:/app
-      # Manter node_modules do container (evita conflito com host)
-      - /app/node_modules
-      - /app/apps/api/node_modules
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     restart: unless-stopped
 
 volumes:

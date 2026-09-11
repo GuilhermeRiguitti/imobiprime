@@ -22,7 +22,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 ## Stack (resumo)
 
 - **Monorepo:** pnpm + Turborepo
-- **API:** NestJS + Prisma + PostgreSQL (Neon/Supabase), hospedada em Railway/Render
+- **API:** NestJS + Prisma + PostgreSQL (**Supabase**), hospedada no **Railway** (imagem Docker)
 - **Site público:** Next.js (App Router) — Vercel
 - **Admin:** Next.js (App Router) — Vercel
 - **Pagamentos:** Stripe (Pricing Table + Checkout + Webhooks)
