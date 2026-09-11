@@ -21,7 +21,9 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
   ) as [keyof SocialLinks, string][];
 
   return (
-    <footer className="mt-20 bg-footer text-on-footer">
+    // A borda garante a separação mesmo quando a cor do footer colapsa na do
+    // fundo — acontece no tema escuro, quando os dois escurecem para o mesmo tom.
+    <footer className="mt-20 border-t border-footer-line bg-footer text-on-footer">
       <Container>
         <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">

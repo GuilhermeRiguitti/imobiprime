@@ -202,3 +202,39 @@ export function darkenPreservingHue(
     }),
   );
 }
+
+/**
+ * Ajusta `color` até ele ter contraste suficiente sobre `background`,
+ * preservando o matiz.
+ *
+ * Existe porque uma cor de MARCA é escolhida para ser fundo (com texto legível
+ * por cima), e usá-la como TEXTO sobre uma superfície é outro problema: um azul
+ * #1d4ed8 tem 8,6:1 sobre branco e apenas 2,1:1 sobre um card escuro. Sem este
+ * ajuste, o preço do imóvel some no tema escuro.
+ *
+ * Caminha a luminosidade HSL na direção que aumenta o contraste, em passos
+ * pequenos, e devolve o primeiro valor que passa — ou o extremo, se nem preto
+ * nem branco resolverem.
+ */
+export function ensureContrast(
+  color: string | null | undefined,
+  background: string,
+  minRatio = 4.5,
+): string {
+  const fg = parseHex(color);
+  const bg = parseHex(background);
+  if (!fg || !bg) return readableOn(background);
+  if (contrastRatio(fg, bg) >= minRatio) return toHex(fg);
+
+  const hsl = rgbToHsl(fg);
+  // Fundo escuro pede cor mais clara; fundo claro pede mais escura.
+  const dir = luminance(bg) < 0.5 ? 1 : -1;
+
+  for (let step = 1; step <= 20; step++) {
+    const l = Math.min(1, Math.max(0, hsl.l + dir * step * 0.05));
+    const candidate = hslToRgb({ h: hsl.h, s: hsl.s, l });
+    if (contrastRatio(candidate, bg) >= minRatio) return toHex(candidate);
+    if (l === 0 || l === 1) break;
+  }
+  return readableOn(background);
+}

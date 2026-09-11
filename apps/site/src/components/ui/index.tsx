@@ -112,12 +112,16 @@ export function Badge({
   tone = 'accent',
 }: {
   children: ReactNode;
-  tone?: 'accent' | 'neutral' | 'brand';
+  tone?: 'accent' | 'neutral' | 'brand' | 'overlay';
 }) {
   const tones = {
     accent: 'bg-brand-accent text-on-accent',
     brand: 'bg-brand text-on-brand',
     neutral: 'bg-surface-muted text-fg-muted',
+    // Sobre foto: vidro escuro com texto claro. Aqui a cor é fixa de propósito,
+    // pela mesma razão do scrim do hero — o fundo é uma imagem arbitrária, não
+    // uma superfície do tema, então derivar do branding não ajudaria.
+    overlay: 'bg-black/65 text-white backdrop-blur-sm',
   } as const;
   return (
     <span

@@ -91,7 +91,7 @@ export function SiteHeader({ site }: { site: SiteConfig }) {
                   href={`https://wa.me/${whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block border-t border-line px-4 py-2.5 text-sm font-semibold text-brand hover:bg-surface-muted"
+                  className="block border-t border-line px-4 py-2.5 text-sm font-semibold text-brand-ink hover:bg-surface-muted"
                 >
                   Falar no WhatsApp
                 </a>

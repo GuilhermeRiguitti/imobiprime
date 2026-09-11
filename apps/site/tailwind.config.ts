@@ -27,6 +27,9 @@ export default {
         focus: 'var(--c-focus-ring)',
         brand: {
           DEFAULT: 'var(--brand-primary)',
+          // Para TEXTO sobre superfície — a cor de marca ajustada por contraste.
+          ink: 'var(--c-brand-on-surface)',
+          'accent-ink': 'var(--c-accent-on-surface)',
           secondary: 'var(--brand-secondary)',
           accent: 'var(--brand-accent)',
           button: 'var(--brand-button)',

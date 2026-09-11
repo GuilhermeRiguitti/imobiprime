@@ -42,12 +42,12 @@ export function PropertyCard({
         )}
         <div className="absolute left-3 top-3 flex gap-2">
           <Badge>{PURPOSE_LABEL[property.purpose] ?? property.purpose}</Badge>
-          {TYPE_LABEL[property.type] && <Badge tone="neutral">{TYPE_LABEL[property.type]}</Badge>}
+          {TYPE_LABEL[property.type] && <Badge tone="overlay">{TYPE_LABEL[property.type]}</Badge>}
         </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="font-heading text-lg font-bold leading-tight text-brand">
+        <p className="font-heading text-lg font-bold leading-tight text-brand-ink">
           {formatPrice(property.price, property.purpose)}
         </p>
         <h3 className="line-clamp-2 font-medium leading-snug">{property.title}</h3>

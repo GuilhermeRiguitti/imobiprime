@@ -6,7 +6,7 @@ import { getSiteHost } from '@/lib/host';
 import { formatPrice } from '@/lib/branding';
 import { formatLocation, PURPOSE_LABEL, TYPE_LABEL } from '@/lib/property';
 import { LeadForm } from '@/components/lead-form';
-import { Badge, ButtonLink, Container } from '@/components/ui';
+import { Badge, Container } from '@/components/ui';
 import { getTemplate } from '@/templates/registry';
 import type { Property } from '@/lib/types';
 
@@ -114,7 +114,7 @@ export default async function PropertyPage({ params }: { params: { id: string } 
 
             <h1 className="mt-3 font-heading text-title font-bold">{property.title}</h1>
             {location && <p className="mt-1 text-fg-muted">{location}</p>}
-            <p className="mt-4 font-heading text-title font-bold text-brand">
+            <p className="mt-4 font-heading text-title font-bold text-brand-ink">
               {formatPrice(property.price, property.purpose)}
             </p>
 
@@ -142,9 +142,17 @@ export default async function PropertyPage({ params }: { params: { id: string } 
 
         <aside className="h-fit space-y-4 rounded-brand border border-line bg-surface p-6 shadow-card lg:sticky lg:top-24">
           {whatsappHref && (
-            <ButtonLink href={whatsappHref} external className="w-full bg-[#25D366] text-[#0b2e19]">
+            // Âncora própria, e não o <ButtonLink>: a cor é de marca de terceiro,
+            // e passá-la por className perderia para o variante — no Tailwind
+            // quem vence é a ordem no CSS gerado, não a ordem no atributo.
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center rounded-brand bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-[#0b2e19] shadow-panel transition hover:opacity-90"
+            >
               Chamar no WhatsApp
-            </ButtonLink>
+            </a>
           )}
           <LeadForm tenantId={tenant.id} propertyId={property.id} title="Tenho interesse" />
         </aside>

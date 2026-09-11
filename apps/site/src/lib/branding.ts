@@ -1,6 +1,7 @@
 import type { Branding } from './types';
 import {
   alpha,
+  ensureContrast,
   contrastRatio,
   darkenPreservingHue,
   isDark,
@@ -110,6 +111,9 @@ export interface ThemeTokens {
   onPrimary: string;
   onAccent: string;
   onButton: string;
+  /** A cor de marca ajustada para uso como TEXTO sobre `surface`. */
+  brandOnSurface: string;
+  accentOnSurface: string;
 
   /** Superfícies e texto — derivados, sempre com contraste. */
   bg: string;
@@ -169,6 +173,8 @@ export function buildTokens(b: Branding | null, mode: ThemeMode): ThemeTokens {
     secondary,
     accent,
     button,
+    brandOnSurface: ensureContrast(primary, surface),
+    accentOnSurface: ensureContrast(accent, surface),
     onPrimary: readableOn(primary),
     onAccent: readableOn(accent),
     onButton: preferIfReadable(b?.buttonTextColor, button),
@@ -213,6 +219,8 @@ function declarations(t: ThemeTokens): string {
     '--brand-accent': t.accent,
     '--brand-button': t.button,
     '--c-on-primary': t.onPrimary,
+    '--c-brand-on-surface': t.brandOnSurface,
+    '--c-accent-on-surface': t.accentOnSurface,
     '--c-on-accent': t.onAccent,
     '--c-on-button': t.onButton,
 
