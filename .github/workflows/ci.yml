@@ -68,11 +68,13 @@ jobs:
       - name: Migrations
         run: pnpm --filter @imobimaster/api exec prisma migrate deploy
 
+      # Reporter github-actions: cada teste que falha vira anotação no PR,
+      # sem precisar abrir o log inteiro do job.
       - name: Testes unitários (API)
-        run: pnpm --filter @imobimaster/api test
+        run: pnpm --filter @imobimaster/api test --reporters=default --reporters=github-actions
 
       - name: Testes e2e (isolamento multi-tenant)
-        run: pnpm --filter @imobimaster/api test:e2e
+        run: pnpm --filter @imobimaster/api test:e2e --reporters=default --reporters=github-actions
 
       - name: Build (api + admin + site)
         run: pnpm build
