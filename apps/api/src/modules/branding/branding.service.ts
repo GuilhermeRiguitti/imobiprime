@@ -4,6 +4,7 @@ import { StorageService } from '../storage/storage.service';
 import { RevalidateService } from '../revalidate/revalidate.service';
 import type { CreateUploadUrlInput, UpdateBrandingInput } from '../../contracts';
 import { Prisma } from '@prisma/client';
+import { toJson } from '../../common/json';
 
 @Injectable()
 export class BrandingService {
@@ -32,9 +33,9 @@ export class BrandingService {
     const { banners, socialLinks, ...rest } = dto;
     const data: Prisma.BrandingUncheckedUpdateInput = {
       ...rest,
-      ...(banners !== undefined ? { banners: banners as Prisma.InputJsonValue } : {}),
+      ...(banners !== undefined ? { banners: toJson(banners) } : {}),
       ...(socialLinks !== undefined
-        ? { socialLinks: socialLinks as Prisma.InputJsonValue }
+        ? { socialLinks: toJson(socialLinks) }
         : {}),
     };
 

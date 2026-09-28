@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UpdateTenantInput } from '../../contracts';
+import { toJson } from '../../common/json';
 
 @Injectable()
 export class TenantsService {
@@ -32,7 +33,7 @@ export class TenantsService {
         tenantId,
         actorId,
         action: 'tenant.updated',
-        metadata: dto,
+        metadata: toJson(dto),
       },
     });
 
