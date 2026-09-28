@@ -32,6 +32,9 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
+      # ADR-018: o schema declara directUrl; o Prisma CLI exige a env mesmo
+      # quando as duas URLs apontam para o mesmo banco (sem pooler no CI).
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
       SESSION_SECRET: ci-only-session-secret-with-32-chars!!
 
     steps:
