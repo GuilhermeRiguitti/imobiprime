@@ -11,6 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite(getSiteHost());
   if (!site) return { title: 'Imobiliária' };
   return {
+    // Base das URLs absolutas (canonical, og:url, imagens relativas). Sempre o
+    // host canônico — nunca o da requisição — senão cada hostname do tenant
+    // declararia a si mesmo como canônico (doc 06 §6).
+    metadataBase: new URL(`https://${site.tenant.canonicalHost}`),
     title: { default: site.tenant.name, template: `%s · ${site.tenant.name}` },
     description: `Imóveis para compra e locação — ${site.tenant.name}`,
     icons: site.branding?.faviconUrl ? { icon: site.branding.faviconUrl } : undefined,

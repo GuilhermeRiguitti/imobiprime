@@ -21,6 +21,10 @@ export function buildMetadata(
   const ogImage = seo?.ogImage ?? defaults.ogImage ?? site?.branding?.ogImageUrl ?? null;
 
   return {
+    // Relativo: o layout define metadataBase = host canônico do tenant, então
+    // todo hostname (subdomínio, domínios secundários) aponta para o mesmo lugar.
+    // Filtros e paginação de /imoveis canonizam para a listagem base de propósito.
+    alternates: { canonical: path },
     ...(title ? { title } : {}),
     ...(description ? { description } : {}),
     ...(seo?.robots ? { robots: seo.robots } : {}),

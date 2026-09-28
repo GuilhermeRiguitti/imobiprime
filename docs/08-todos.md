@@ -88,7 +88,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🔴 Wildcard DNS p/ subdomínios.
 - [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
 - [x] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — `CloudflareService` env-gated (`CLOUDFLARE_API_TOKEN`/`ZONE_ID`): add registra o custom hostname, verify consulta status real (ACTIVE com SSL emitido), remove deleta; sem envs = modo mock (2026-07-09). ⬜ validar com zona real.
-- [ ] 🟡 Canonical/primary + redirects.
+- [x] 🟡 Canonical/primary + redirects. — `tenant.canonicalHost` nas respostas públicas + `GET /public/canonical-host`; `PATCH /domains/:id/primary` (só ACTIVE) + botão "Tornar principal" no admin; site com `metadataBase`/`rel=canonical`, sitemap/robots/JSON-LD no host canônico e 301 no `middleware.ts` (fail-open, só GET/HEAD). Subdomínio da plataforma protegido (não removível; hostnames sob `PLATFORM_DOMAIN` recusados no cadastro). [ADR-023](02-architecture.md) (2026-09-27).
 
 ## Épico I — LGPD & Compliance
 

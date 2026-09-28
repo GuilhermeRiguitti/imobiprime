@@ -258,6 +258,8 @@ export interface Domain {
   isPrimary: boolean;
   status: DomainStatus;
   createdAt: string;
+  /** Subdomínio da plataforma: gerenciado por ela, não pode ser removido. */
+  isPlatform: boolean;
 }
 
 // ── Billing ───────────────────────────────────────────────────────────────────

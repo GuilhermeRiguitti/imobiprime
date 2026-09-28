@@ -17,9 +17,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import {
-  AddDomainInput,
-} from '../../contracts';
+import { AddDomainInput } from '../../contracts';
 
 @ApiTags('Domains')
 @ApiCookieAuth()
@@ -50,6 +48,18 @@ export class DomainsController {
   @ApiOperation({ summary: 'Iniciar verificação de DNS do domínio' })
   async verify(@Param('id') id: string, @TenantCtx() ctx: TenantContext) {
     return this.domainsService.verify(ctx.tenantId, id);
+  }
+
+  @Patch(':id/primary')
+  @ApiOperation({
+    summary: 'Tornar o domínio principal (canonical + redirect 301 dos demais hostnames)',
+  })
+  async setPrimary(
+    @Param('id') id: string,
+    @TenantCtx() ctx: TenantContext,
+    @CurrentUser() user: CurrentUserPayload,
+  ) {
+    return this.domainsService.setPrimary(ctx.tenantId, id, user.userId);
   }
 
   @Delete(':id')

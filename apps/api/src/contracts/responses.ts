@@ -32,6 +32,19 @@ export class TenantPublicResponse {
   @ApiProperty() id!: string;
   @ApiProperty() slug!: string;
   @ApiProperty() name!: string;
+
+  @ApiProperty({
+    description:
+      'Hostname canônico do site (doc 06 §6): o domínio principal se estiver ACTIVE, ' +
+      'senão o subdomínio da plataforma. Base de rel=canonical, sitemap e redirect 301.',
+    example: 'centralimoveis.com.br',
+  })
+  canonicalHost!: string;
+}
+
+/** `GET /public/canonical-host` — consulta leve usada pelo middleware do site. */
+export class PublicCanonicalHostResponse {
+  @ApiProperty({ example: 'centralimoveis.com.br' }) canonicalHost!: string;
 }
 
 export class BrandingResponse {
