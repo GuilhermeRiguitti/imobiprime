@@ -13,7 +13,8 @@ import { EmailService } from '../email/email.service';
 @Injectable()
 export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
-  private readonly stripe: Stripe;
+  // null sem STRIPE_SECRET_KEY (ADR-017) — ver BillingService.
+  private readonly stripe: Stripe | null;
   private readonly webhookSecret: string;
   private readonly onboardingBaseUrl: string;
 
@@ -22,21 +23,29 @@ export class WebhooksService {
     private readonly email: EmailService,
     private readonly config: ConfigService,
   ) {
-    this.stripe = new Stripe(config.get<string>('stripe.secretKey', ''), {
-      apiVersion: '2025-02-24.acacia',
-    });
+    const secretKey = config.get<string>('stripe.secretKey', '');
+    this.stripe = secretKey ? new Stripe(secretKey, { apiVersion: '2025-02-24.acacia' }) : null;
     this.webhookSecret = config.get<string>('stripe.webhookSecret', '');
     this.onboardingBaseUrl = config.get<string>('app.onboardingUrl', 'http://localhost:3002/onboarding');
+  }
+
+  /** handleStripeWebhook já barra a falta de chave antes de processar o evento. */
+  private requireStripe(): Stripe {
+    if (!this.stripe) throw new InternalServerErrorException('STRIPE_SECRET_KEY não configurado');
+    return this.stripe;
   }
 
   async handleStripeWebhook(rawBody: Buffer, signature: string): Promise<void> {
     if (!this.webhookSecret) {
       throw new InternalServerErrorException('STRIPE_WEBHOOK_SECRET não configurado');
     }
+    if (!this.stripe) {
+      throw new InternalServerErrorException('STRIPE_SECRET_KEY não configurado');
+    }
 
     let event: Stripe.Event;
     try {
-      event = this.stripe.webhooks.constructEvent(rawBody, signature, this.webhookSecret);
+      event = this.requireStripe().webhooks.constructEvent(rawBody, signature, this.webhookSecret);
     } catch (err) {
       this.logger.warn(`Assinatura inválida do webhook Stripe: ${(err as Error).message}`);
       throw new BadRequestException('Assinatura do webhook inválida');
@@ -127,7 +136,7 @@ export class WebhooksService {
     }
 
     // Buscar dados da subscription para obter o priceId
-    const stripeSubscription = await this.stripe.subscriptions.retrieve(subscriptionId);
+    const stripeSubscription = await this.requireStripe().subscriptions.retrieve(subscriptionId);
     const priceId = stripeSubscription.items.data[0]?.price.id ?? '';
     const period = this.subscriptionPeriod(stripeSubscription);
 
