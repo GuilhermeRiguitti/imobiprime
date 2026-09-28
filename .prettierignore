@@ -1,0 +1,3 @@
+# Gerado por openapi-typescript (pnpm generate:api). O CI compara byte a byte
+# com a saída crua do gerador; formatar aqui quebra o check de drift.
+apps/site/src/lib/api-schema.ts
