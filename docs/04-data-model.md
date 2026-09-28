@@ -1,13 +1,14 @@
 # 04 — Modelo de Dados
 
 ## 1. Entidades principais
+
 - **Tenant** — a imobiliária. Raiz do isolamento.
 - **User** — pessoa (global; um e-mail pode estar em vários tenants).
 - **Membership** — vínculo User↔Tenant **com role** (RBAC).
 - **Subscription** — assinatura Stripe ligada ao Tenant (1:1).
 - **OnboardingToken** — token de uso único para ativar o tenant após o checkout.
 - **Domain** — hostnames do tenant (subdomínio + domínio próprio).
-- **Branding** — config visual do tenant.
+- **Branding** — config visual do tenant (paleta, tipografia, imagens e o `template` da vitrine).
 - **Property** — imóvel (pertence ao Tenant).
 - **PropertyMedia** — imagens/mídia do imóvel.
 - **Listing** — anúncio (pertence ao User/corretor, referencia um Property).
@@ -18,6 +19,7 @@
 - **WebhookEvent** — idempotência de eventos Stripe.
 
 ## 2. Diagrama de relações (texto)
+
 ```
 Tenant 1───* Membership *───1 User
 Tenant 1───1 Subscription
@@ -32,6 +34,7 @@ Tenant 1───* AuditLog
 ```
 
 ## 3. Esquema Prisma de referência (esboço — não é final)
+
 > Apenas estrutura para guiar; ajustar índices, enums e campos no desenvolvimento.
 
 ```prisma
@@ -111,6 +114,7 @@ model Branding {
   id              String  @id @default(cuid())
   tenantId        String  @unique
   themeMode       String  @default("light")   // light|dark|auto
+  template        String  @default("classic") // layout da vitrine (registry no apps/site)
   // cores (hex)
   primaryColor    String  @default("#2563eb")
   secondaryColor  String  @default("#1e293b")
@@ -247,6 +251,7 @@ model WebhookEvent {
 ```
 
 ## 4. Notas
+
 - **Soft delete + retenção:** considerar `deletedAt` em Lead/User para atender LGPD sem perder integridade.
 - **Índices por `tenantId`** em todas as tabelas multi-tenant.
 - **RLS (fase 2):** mover isolamento para o Postgres via Row-Level Security.

@@ -116,6 +116,7 @@ Use depois do prompt-mestre, um por vez:
 ---
 
 ## C. O que mudou em relação ao seu prompt original
+
 1. Removida a ambiguidade da linguagem da API → **NestJS** definido.
 2. **Token de onboarding** seguro substitui o `subscription_id` na URL.
 3. **Provisionamento só via webhook** (explicitado) + idempotência.

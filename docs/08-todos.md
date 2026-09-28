@@ -5,6 +5,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 > **Status atualizado 2026-06-24.** Backend (`apps/api`) com o grosso do MVP implementado; pendências concentradas em **frontends** (`admin`/`site`), **migração Prisma**, integrações externas (upload R2, Cloudflare) e **testes/CI**. Itens parciais marcam `[~]` com nota.
 
 ## Épico A — Fundação / DevEx
+
 - [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
 - [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — `apps/api` + `apps/admin` (login/onboarding/picker/dashboard, shadcn) criados; `apps/site` pendente.
 - [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
@@ -15,6 +16,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🟢 Healthcheck e logging estruturado (pino). — health com ping no DB; `nestjs-pino` (JSON em prod, pretty em dev, request id, cookies redigidos) — 2026-07-09.
 
 ## Épico B — Auth, Tenancy & RBAC
+
 - [x] 🔴 Modelos User/Membership/Tenant no Prisma.
 - [x] 🔴 Cadastro/login + hash **argon2id**. — **Nota:** auth por **sessão em cookie (iron-session)**, não JWT (mudança vs. plano). Guard global secure-by-default + `@Public()`.
 - [x] 🔴 Guard de tenant (injeta tenantId; recusa query sem escopo).
@@ -25,6 +27,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🟢 Recuperação de senha. — `POST /auth/forgot-password` (resposta neutra, anti-enumeration) + `POST /auth/reset-password` via `ActionToken` de 1h (2026-07-08).
 
 ## Épico C — Imóveis, Anúncios & Mídia
+
 - [x] 🔴 CRUD Property + validação Zod.
 - [x] 🔴 Gestão de imóveis no admin (CRUD + filtros + paginação). — `/dashboard/properties` (lista/novo/editar/remover, filtros tipo/finalidade/status/cidade), 2026-06-27. ⬜ upload de mídia pendente (falta R2/Supabase).
 - [x] 🔴 Upload de imagens (R2) + PropertyMedia + ordenação. — `StorageService` (S3-compatível, presigned URL) com fallback mock automático sem credenciais; endpoints `/properties/:id/media` (upload-url, registrar, reordenar, remover) + galeria no admin (capa/reordenar/remover) + seed de placeholder, 2026-06-27. ⬜ validar com bucket R2 real + CORS.
@@ -34,15 +37,18 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Importação em massa (CSV) — pós-MVP.
 
 ## Épico D — Site público
+
 > `apps/site` iniciado (2026-06-25). Endpoints públicos: `GET /api/v1/public/site`, `/public/properties`, `/public/properties/:id` (resolvem tenant por hostname/slug). `tenants/public-config` continua disponível.
+
 - [x] 🔴 Resolução de tenant por hostname. — `getSiteHost()` (Host header; dev via `SITE_DEV_TENANT`). [~] cache/edge ainda não.
-- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08).
-- [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — aplicado no `<body>` a partir do Branding.
+- [x] 🔴 Vitrine, listagem e página de detalhe. — home (hero+grid) + **`/imoveis` com filtros/busca/paginação** (form GET, SSR) + `/imoveis/[id]` (2026-07-08). **Redesenhada em 2026-09-10:** busca no hero (abas de finalidade em CSS puro), cards com hierarquia de preço, painel de filtros com chips do que está aplicado, galeria em mosaico, grid de características e footer em colunas.
+- [x] 🔴 Branding via CSS variables (cores, radius, fonte, logo, banners). — **reescrito como camada de tokens derivados (2026-09-10, [ADR-020](02-architecture.md)):** `lib/color.ts` + `lib/branding.ts` calculam contraste WCAG para cada par fundo/texto e expõem os tokens ao Tailwind; os 73 hardcodes de cor da vitrine foram eliminados.
 - [x] 🟡 Revalidação ISR ao salvar branding/imóvel. — fetches públicos com `revalidate: 60` + webhook `POST /api/revalidate` (secret) disparado pela API (`RevalidateService`) em branding/imóvel/mídia/marketing (2026-07-08).
 - [x] 🟡 Página 404/indisponível para hostname desconhecido/suspenso. — fallback "site indisponível" no layout + `not-found`/`error`/`loading` dedicados.
 - [x] 🟢 Compartilhamento social (OG) por imóvel. — `generateMetadata` por imóvel (title/description/OG da capa) + **JSON-LD RealEstateListing** (2026-07-08).
 
 ## Épico E — Billing (Stripe)
+
 - [x] 🔴 Modelos Subscription, OnboardingToken, WebhookEvent.
 - [x] 🔴 Endpoint webhook com raw body + verificação de assinatura.
 - [x] 🔴 Idempotência por event.id (`WebhookEvent`).
@@ -55,12 +61,17 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Pricing Table embutida na landing. — depende da landing.
 
 ## Épico F — Branding
+
 - [x] 🔴 Modelo Branding + endpoints. — **schema expandido (2026-06-25):** tema (light/dark/auto), paleta completa (primary/secondary/accent/background/text/button/header/footer), tipografia (corpo + títulos via Google Fonts), `radius` (none→full), `headerStyle`, logos (claro/escuro), favicon, ogImage, banners e `socialLinks`. Sem CSS/script cru (anti-XSS).
 - [x] 🔴 Tela de personalização no admin (cores, radius, fonte, logo, banners). — **`/dashboard/branding`** (2026-06-26): tema/forma, paleta completa, tipografia, logos/favicon/OG, banners (`useFieldArray`) e redes sociais. RHF + yup; save gated por `branding.edit` (UX) — API é o gate real (ADMIN/MARKETING).
 - [x] 🟡 Preview ao vivo no admin. — `BrandingPreview` espelha a vitrine (header/hero/card/footer) a partir de `form.watch()`.
-- [ ] 🟢 Temas pré-prontos (presets).
+- [x] 🟡 `themeMode` (light/dark/auto) aplicado no site. — modelado e editável desde sempre, mas **ignorado pela vitrine até 2026-09-10**; agora `auto` emite bloco `prefers-color-scheme` e os neutros escurecem preservando matiz. `logoDarkUrl` e `headerStyle: minimal` também estavam modelados e sem efeito — corrigidos no mesmo passo.
+- [x] 🟡 Arquitetura de templates da vitrine (2026-09-10, [ADR-021](02-architecture.md)). — `src/templates/<nome>/` + `registry.ts`, campo `Branding.template` (migration `20260910000000_branding_template`), `TemplateSchema` no contrato e seletor no admin. Adicionar um template é criar a pasta e registrá-la.
+- [ ] 🟢 Temas pré-prontos (presets). — a camada de tokens do ADR-020 é a base natural: um preset é só um conjunto de valores de `Branding`.
+- [ ] 🟡 Segundo template da vitrine. — a costura já existe (ADR-021); falta desenhar o layout alternativo.
 
 ## Épico G — Marketing, SEO & Leads
+
 - [x] 🔴 MarketingConfig + PageSeo (CRUD no admin). — modelos + endpoints na API ✅; UI em `/dashboard/marketing` (tracking + SEO por página) ✅ 2026-07-08.
 - [x] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — home/listagem/imóvel com `buildMetadata` + override por `PageSeo` do tenant (2026-07-08).
 - [x] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — `ConsentManager` no site: banner LGPD + tags só após aceite, GTM-first; `customHead` só com consentimento total (2026-07-08).
@@ -73,12 +84,14 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Webhook de saída de leads (integração externa).
 
 ## Épico H — Domínios
+
 - [ ] 🔴 Wildcard DNS p/ subdomínios.
 - [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
 - [x] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — `CloudflareService` env-gated (`CLOUDFLARE_API_TOKEN`/`ZONE_ID`): add registra o custom hostname, verify consulta status real (ACTIVE com SSL emitido), remove deleta; sem envs = modo mock (2026-07-09). ⬜ validar com zona real.
 - [ ] 🟡 Canonical/primary + redirects.
 
 ## Épico I — LGPD & Compliance
+
 - [x] 🔴 Banner de consentimento de cookies (categorias). — `ConsentManager` no site (necessários/analytics/marketing; persistido em localStorage) — 2026-07-08.
 - [x] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead + banner no site.
 - [~] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador). — **rascunhos não-jurídicos** em [`docs/legal/`](legal/) (2026-07-09); falta revisão de advogado(a) + publicação nos sites.
@@ -88,13 +101,17 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [ ] 🟢 Nomear encarregado (DPO) + canal de contato.
 
 ## Épico J — Segurança & Operação
+
 - [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler (com storage **Redis** via `REDIS_URL` p/ multi-instância; fallback in-memory) + Helmet + CORS por `CORS_ORIGINS`.
 - [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env`, com validação Zod fail-fast no boot (`env.validation.ts`).
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
 - [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.
 - [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
+- [x] 🟡 Contratos em `class-validator` + tipos do site gerados do OpenAPI (2026-09-10, [ADR-022](02-architecture.md)). — o Swagger publicava 49 rotas com **zero** schemas (Zod some na metadata de runtime); agora são 42 schemas, com DTOs de resposta que antes não existiam em contrato nenhum. `pnpm generate:api` gera `apps/site/src/lib/api-schema.ts`; `pnpm generate:api:check` roda no CI e falha se o arquivo commitado divergir. 28 casos de regressão em `contracts.spec.ts` fixam as regras traduzidas.
+- [x] 🔴 Sanitização do branding que vira CSS (2026-09-10). — `fontFamily`/`headingFontFamily` eram `z.string()` livre no contrato e passaram a ter allowlist (`FontFamily`); o site revalida ao montar os tokens (ADR-020). Sem isso, um ADMIN do tenant conseguiria injetar CSS arbitrário na própria vitrine ao fechar a declaração.
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 
 ## Épico K — Super-admin (você)
+
 - [x] 🟡 Painel de tenants, assinaturas e métricas (MRR, churn). — `User.isPlatformAdmin` + `PlatformAdminGuard` + `GET /platform/tenants|metrics` (MRR estimado via `monthlyAmount` do `PLAN_LIMITS`); UI em `/platform` no admin (2026-07-08). Churn detalhado fica p/ evolução.
 - [ ] 🟢 Impersonação para suporte (com auditoria).

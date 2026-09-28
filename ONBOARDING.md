@@ -17,16 +17,13 @@ Todos os endpoints são públicos (`@Public()`) e ficam sob `/api/v1`. Código: 
 Isso apaga todos os dados e reaplica as migrations (⚠️ destrói o que estiver no banco local):
 
 ```bash
-# API no container (fluxo docker:up):
-docker exec -it imobimaster_api pnpm --filter @imobimaster/api db:reset
-
-# — ou, com a API no host (fluxo infra:up + dev):
 pnpm --filter @imobimaster/api db:reset
 ```
 
 > `db:reset` = `prisma migrate reset`. Ele também roda o **seed** ao final (cria o tenant `demo`). Para testar o onboarding com o banco **totalmente limpo**, use `--skip-seed`:
+>
 > ```bash
-> docker exec -it imobimaster_api pnpm --filter @imobimaster/api exec prisma migrate reset --force --skip-seed
+> pnpm --filter @imobimaster/api exec prisma migrate reset --force --skip-seed
 > ```
 
 Confira que subiu limpo:
@@ -38,11 +35,9 @@ docker exec -i imobimaster_postgres psql -U postgres -d imobimaster -c 'SELECT c
 ## 2. Subir o ambiente
 
 ```bash
-pnpm docker:up     # postgres + redis + API na :3001
-pnpm dev:web       # admin (3002) + site (3000)
+pnpm infra:up      # Postgres + Redis em container
+pnpm dev           # api (3001) + admin (3002) + site (3000) no host
 ```
-
-(ou o fluxo alternativo `pnpm infra:up` + `pnpm dev` — ver [README.md](README.md).)
 
 ## 3. Rodar o fluxo
 
@@ -57,6 +52,7 @@ curl -s -X POST http://localhost:3001/api/v1/onboarding/dev/mock-checkout \
 ```
 
 Resposta:
+
 ```json
 {
   "tenantId": "clx...",
@@ -95,7 +91,7 @@ Regras dos campos (Zod — [`contracts/index.ts`](apps/api/src/contracts/index.t
 | `token` | obrigatório, uso único, expira em 72h |
 | `name` | nome do usuário, obrigatório |
 | `password` | mínimo 8 caracteres (hash argon2id) |
-| `slug` | 3–63 chars, só `[a-z0-9-]`, sem hífen no início/fim, **único** |
+| `slug` | 3–63 chars, só `[a-z0-9-]`, sem hífen no início/fim, **único** e fora da lista de **reservados** (`app`, `admin`, `www`, `api`, `ssl`, `mail`, `ftp`, `staging`, `dev`) |
 | `tenantName` | nome da imobiliária, obrigatório |
 | `primaryColor` | opcional, `#RRGGBB` |
 
@@ -106,6 +102,7 @@ curl -s http://localhost:3001/api/v1/auth/me -b cookies.txt
 ```
 
 Ou logar de novo do zero:
+
 ```bash
 curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' -c cookies.txt \
@@ -129,7 +126,7 @@ Ao concluir, dentro de uma transação ([`onboarding.service.ts`](apps/api/src/m
 - **Domain** → subdomínio `{slug}.{PLATFORM_DOMAIN}` como primário/ativo.
 - **OnboardingToken** → marcado como usado (`usedAt`).
 - **AuditLog** → `tenant.onboarding_completed`.
-- Envia o **e-mail de boas-vindas** (Resend) — precisa de `RESEND_API_KEY` válida; sem ela o envio falha, mas o onboarding em si conclui.
+- Envia o **e-mail de boas-vindas** (Resend) — sem `RESEND_API_KEY`, o `EmailService` opera em **modo mock** (o e-mail é apenas logado no console da API); o onboarding conclui normalmente.
 
 ## Verificar no banco
 
@@ -146,9 +143,10 @@ SQL
 
 ## Erros comuns
 
-| Erro | Causa |
-|------|-------|
-| `Token inválido` / `Token já utilizado` / `Token expirado` | Token errado, reutilizado ou passou de 72h — gere outro no passo 3.1. |
-| `Slug já utilizado. Escolha outro.` | O `slug` já existe (ex.: `demo` do seed). Use outro. |
-| `Este e-mail já possui uma conta ativa` | O e-mail já tem `passwordHash`. Use outro e-mail ou resete o banco. |
-| `Endpoint indisponível em produção` | `mock-checkout` só funciona fora de `NODE_ENV=production`. |
+| Erro                                                       | Causa                                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Token inválido` / `Token já utilizado` / `Token expirado` | Token errado, reutilizado ou passou de 72h — gere outro no passo 3.1.             |
+| `Slug já utilizado. Escolha outro.`                        | O `slug` já existe (ex.: `demo` do seed). Use outro.                              |
+| `Este slug é reservado pela plataforma`                    | O slug colide com hosts da plataforma (`app`, `admin`, `www`, `api`…). Use outro. |
+| `Este e-mail já possui uma conta ativa`                    | O e-mail já tem `passwordHash`. Use outro e-mail ou resete o banco.               |
+| `Endpoint indisponível em produção`                        | `mock-checkout` só funciona fora de `NODE_ENV=production`.                        |

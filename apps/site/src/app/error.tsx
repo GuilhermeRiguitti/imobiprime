@@ -1,19 +1,17 @@
 'use client';
 
+import { Button, Container } from '@/components/ui';
+
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-24 text-center">
-      <h1 className="text-xl font-semibold">Algo deu errado</h1>
-      <p className="mt-1 text-sm text-black/50">
+    <Container className="flex flex-col items-center py-24 text-center">
+      <h1 className="font-heading text-title font-bold">Algo deu errado</h1>
+      <p className="mt-2 max-w-md text-fg-muted">
         Não conseguimos carregar esta página. Tente novamente em instantes.
       </p>
-      <button
-        type="button"
-        onClick={() => reset()}
-        className="mt-6 rounded-[var(--brand-radius)] bg-[var(--brand-button)] px-4 py-2 text-sm font-semibold text-[var(--brand-button-text)] hover:opacity-90"
-      >
+      <Button type="button" onClick={() => reset()} className="mt-7">
         Tentar novamente
-      </button>
-    </div>
+      </Button>
+    </Container>
   );
 }

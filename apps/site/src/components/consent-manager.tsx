@@ -96,10 +96,10 @@ export function ConsentManager({ marketing }: { marketing: MarketingPublic | nul
         <div
           role="dialog"
           aria-label="Consentimento de cookies"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-black/10 bg-white p-4 shadow-lg"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface p-4 shadow-lg"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-black/70">
+            <p className="text-sm text-fg-muted">
               Usamos cookies para análise de audiência e marketing. Nada é ativado sem a sua
               permissão (LGPD).
             </p>
@@ -109,7 +109,7 @@ export function ConsentManager({ marketing }: { marketing: MarketingPublic | nul
                 onClick={() =>
                   save({ analytics: false, marketing: false, ts: new Date().toISOString() })
                 }
-                className="rounded-[var(--brand-radius)] border border-black/15 px-4 py-2 text-sm font-medium text-black/70 hover:bg-black/5"
+                className="rounded-brand border border-line px-4 py-2 text-sm font-medium text-fg-muted hover:bg-surface-muted"
               >
                 Somente necessários
               </button>
@@ -118,7 +118,7 @@ export function ConsentManager({ marketing }: { marketing: MarketingPublic | nul
                 onClick={() =>
                   save({ analytics: true, marketing: true, ts: new Date().toISOString() })
                 }
-                className="rounded-[var(--brand-radius)] bg-[var(--brand-button)] px-4 py-2 text-sm font-semibold text-[var(--brand-button-text)] hover:opacity-90"
+                className="rounded-brand bg-brand-button px-4 py-2 text-sm font-semibold text-on-button hover:opacity-90"
               >
                 Aceitar todos
               </button>

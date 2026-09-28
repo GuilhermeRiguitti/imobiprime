@@ -7,7 +7,7 @@ SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de le
 ## Stack
 
 - **Monorepo:** pnpm + Turborepo (Node ≥ 20, pnpm ≥ 9)
-- **API:** NestJS 10 + Prisma 5 + PostgreSQL — auth por sessão em cookie (iron-session) + argon2id, validação com Zod
+- **API:** NestJS 10 + Prisma 5 + PostgreSQL — auth por sessão em cookie (iron-session) + argon2id, validação com class-validator
 - **Frontends:** Next.js (App Router) — `admin` (painel) e `site` (vitrine pública)
 - **Serviços:** Stripe (pagamentos) · Resend (email) · Cloudflare R2 (storage de mídia)
 
@@ -24,77 +24,68 @@ packages/   (reservado — futuramente packages/sdk, packages/ui)
 ## Pré-requisitos
 
 - **Node** ≥ 20 e **pnpm** ≥ 9 (`corepack enable` para usar a versão fixada no `packageManager`)
-- **Docker** + Docker Compose (para Postgres/Redis e, opcionalmente, a API)
+- **Docker** + Docker Compose (só para Postgres e Redis locais)
 
 ## Setup inicial
 
 ```bash
-cp .env.example .env    # preencher DATABASE_URL, SESSION_SECRET (≥32 chars), STRIPE_*, RESEND_*, etc.
+cp .env.example .env             # raiz: config da API
+cp apps/api/.env.example apps/api/.env    # o Prisma CLI lê deste arquivo
 pnpm install
-pnpm --filter @imobimaster/api db:generate
-pnpm --filter @imobimaster/api db:migrate   # cria/aplica migrations no Postgres
+pnpm infra:up                    # Postgres + Redis em container
+pnpm --filter @imobimaster/api db:migrate   # aplica as migrations
+pnpm --filter @imobimaster/api db:seed      # opcional: tenant demo
 ```
 
-> A primeira migração precisa ser gerada com `db:migrate` antes que `migrate:deploy` (prod) tenha o que aplicar.
+Preencha ao menos `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET` (≥32 chars — `openssl rand -base64 32`). Stripe, Resend, R2 e Cloudflare podem ficar vazios: cada integração cai em **modo mock** sem credenciais.
 
-## Como rodar (dois fluxos)
+## Como rodar
 
-A API pode rodar **no container** (paridade com produção) ou **no host**. Escolha um fluxo — **não misture os dois**, pois ambos ocupam a porta 3001.
-
-### Fluxo A — API no container (recomendado)
-
-Docker sobe `postgres + redis + api`; os frontends rodam no host.
+**As três aplicações rodam no host**; o Docker cuida apenas de Postgres e Redis. Um comando sobe tudo:
 
 ```bash
-pnpm docker:up     # postgres + redis + API (hot-reload) na :3001
-pnpm dev:web       # sobe SÓ os frontends: admin (3002) + site (3000)
+pnpm infra:up      # Postgres + Redis (uma vez; fica de pé entre sessões)
+pnpm dev           # api (3001) + admin (3002) + site (3000) em watch
 ```
 
-### Fluxo B — tudo no host
+Se quiser subir só uma parte: `pnpm dev:api` ou `pnpm dev:web` (admin + site).
 
-Docker sobe só a infraestrutura; os 3 apps rodam no host.
-
-```bash
-pnpm infra:up      # SÓ postgres + redis
-pnpm dev           # sobe os 3 apps (api + admin + site) em watch
-```
-
-> ⚠️ `pnpm docker:up` (API no container) + `pnpm dev` (API no host) brigam pela 3001. Use `dev:web` com o container **ou** `dev` com `infra:up`.
+> **Por que no host?** Hot-reload nativo, debugger do editor conectando direto no processo e um só lugar onde as portas moram. A imagem Docker da API (`apps/api/Dockerfile`) existe para **produção** — é ela que o Railway/Render constrói.
 
 ## Portas
 
-| App | Porta | URL |
-|-----|-------|-----|
-| `apps/site` (vitrine pública) | **3000** | http://localhost:3000 |
-| `apps/api` (NestJS) | **3001** | http://localhost:3001/api/v1 · Swagger em `/api/docs` |
-| `apps/admin` (painel) | **3002** | http://localhost:3002 |
+| App                           | Porta    | URL                                                                         |
+| ----------------------------- | -------- | --------------------------------------------------------------------------- |
+| `apps/site` (vitrine pública) | **3000** | http://localhost:3000                                                       |
+| `apps/api` (NestJS)           | **3001** | http://localhost:3001/api/v1 · Swagger em `/docs` · OpenAPI em `/docs-yaml` |
+| `apps/admin` (painel)         | **3002** | http://localhost:3002                                                       |
 
 ## Scripts principais (da raiz)
 
 O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes do workspace que a possuem.
 
-| Script | O que faz |
-|--------|-----------|
-| `pnpm dev` | Sobe **todos** os apps em watch (api + admin + site) |
-| `pnpm dev:web` | Sobe só os frontends (admin + site) — use com `docker:up` |
-| `pnpm build` | Build de todos os apps |
-| `pnpm lint` | Typecheck (`tsc --noEmit`) em todos |
-| `pnpm test` / `pnpm test:e2e` | Testes (jest) |
-| `pnpm format` | Prettier |
-| `pnpm db:generate` | `prisma generate` |
-| `pnpm db:migrate` | `prisma migrate dev` (cria/aplica migrations em dev) |
-| `pnpm db:migrate:deploy` | `prisma migrate deploy` (prod) |
-| `pnpm db:seed` | Popula o banco |
-| `pnpm db:studio` | Abre o Prisma Studio |
+| Script                          | O que faz                                                                |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`                      | Sobe **todos** os apps em watch (api + admin + site)                     |
+| `pnpm dev:api` / `pnpm dev:web` | Sobe só a API / só os frontends                                          |
+| `pnpm build`                    | Build de todos os apps                                                   |
+| `pnpm lint`                     | Typecheck (`tsc --noEmit`) em todos                                      |
+| `pnpm test` / `pnpm test:e2e`   | Testes (jest)                                                            |
+| `pnpm format`                   | Prettier                                                                 |
+| `pnpm generate:api`             | Gera os tipos do site a partir do OpenAPI da API (precisa da API no ar)  |
+| `pnpm generate:api:check`       | Falha se os tipos gerados estiverem desatualizados (roda no CI, offline) |
+| `pnpm db:generate`              | `prisma generate`                                                        |
+| `pnpm db:migrate`               | `prisma migrate dev` (cria/aplica migrations em dev)                     |
+| `pnpm db:migrate:deploy`        | `prisma migrate deploy` (prod)                                           |
+| `pnpm db:seed`                  | Popula o banco                                                           |
+| `pnpm db:studio`                | Abre o Prisma Studio                                                     |
 
-### Docker
+### Infraestrutura local (Docker)
 
-| Script | O que faz |
-|--------|-----------|
-| `pnpm infra:up` / `infra:down` | Sobe/derruba **só** postgres + redis |
-| `pnpm docker:up` / `docker:down` | Sobe/derruba postgres + redis + **API** |
-| `pnpm docker:logs` | Logs dos containers |
-| `pnpm docker:prod` / `docker:prod:down` | Ambiente de produção (`docker-compose.prod.yml`) |
+| Script                         | O que faz                     |
+| ------------------------------ | ----------------------------- |
+| `pnpm infra:up` / `infra:down` | Sobe/derruba Postgres + Redis |
+| `pnpm infra:logs`              | Logs dos containers           |
 
 ### Scripts escopados na API
 
@@ -108,17 +99,25 @@ pnpm --filter @imobimaster/api db:reset     # prisma migrate reset
 
 ## Serviços de infraestrutura
 
-| Serviço | Uso | Obrigatório em dev? |
-|---------|-----|---------------------|
-| **PostgreSQL** | Banco principal (Prisma) | **Sim** |
-| **Redis** | Provisionado para rate limiting / sessões **futuras** — hoje **não é usado pelo código** (throttler é in-memory, sessão é cookie iron-session) | Não |
-| **Stripe** | Pagamentos e provisionamento de tenant via webhook | Só para fluxos de billing |
-| **Resend** | Envio de email | Só para fluxos de email |
-| **Cloudflare R2** | Storage de mídia — sem credenciais, roda em **modo MOCK** (URLs de placeholder, sem upload real) | Não |
+Todas as integrações externas são **env-gated**: sem credenciais elas caem num modo mock que mantém o fluxo funcionando (ADR-017).
+
+| Serviço                 | Uso                                       | Sem credencial…                                                  |
+| ----------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| **PostgreSQL**          | Banco principal (Prisma)                  | **obrigatório**                                                  |
+| **Redis**               | Rate limiting distribuído (`REDIS_URL`)   | throttler usa memória local — ok em instância única              |
+| **Stripe**              | Assinaturas + provisionamento via webhook | use `POST /onboarding/dev/mock-checkout` para testar sem gateway |
+| **Resend**              | E-mails transacionais                     | e-mails são apenas logados no console                            |
+| **Cloudflare R2**       | Upload de mídia                           | URLs de placeholder (picsum), sem upload real                    |
+| **Cloudflare for SaaS** | Domínios próprios dos clientes            | cadastro funciona; verificação fica em `VERIFYING`               |
+| **Sentry**              | Report de erros 5xx                       | desativado                                                       |
 
 ## Variáveis de ambiente
 
-Todas documentadas em [`.env.example`](.env.example). Mínimo para subir a API localmente: `DATABASE_URL` e `SESSION_SECRET` (≥ 32 caracteres — gere com `openssl rand -base64 32`). Stripe, Resend e R2 podem ficar em branco/mock enquanto você não usa esses fluxos.
+Todas documentadas em [`.env.example`](.env.example). Mínimo local: `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET`. Em produção o boot **falha de propósito** se `DATABASE_URL` ou `SESSION_SECRET` faltarem ([`env.validation.ts`](apps/api/src/config/env.validation.ts)).
+
+## Produção
+
+API em container (Railway/Render), frontends na Vercel, Postgres no Supabase. O passo a passo completo — incluindo as duas URLs do Supabase e a ativação de cada integração — está em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Documentação
 

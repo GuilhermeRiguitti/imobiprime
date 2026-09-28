@@ -75,6 +75,7 @@ export interface BrandingSocialLinks {
 /** Resposta de GET /branding (tenant ativo da sessão). */
 export interface Branding {
   themeMode: ThemeMode;
+  template: string;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
@@ -319,6 +320,7 @@ export interface PlatformMetrics {
 /** Payload de PATCH /branding — todos os campos opcionais (parcial). */
 export type UpdateBrandingInput = Partial<{
   themeMode: ThemeMode;
+  template: string;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;

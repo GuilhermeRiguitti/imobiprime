@@ -10,8 +10,9 @@ import {
 import { ApiTags, ApiOperation, ApiCookieAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { UpdateUserInputSchema, type UpdateUserInput } from '../../contracts';
+import {
+  UpdateUserInput,
+} from '../../contracts';
 
 @ApiTags('Users')
 @ApiCookieAuth()
@@ -29,7 +30,7 @@ export class UsersController {
   @ApiOperation({ summary: 'Atualizar perfil' })
   async updateMe(
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(UpdateUserInputSchema)) dto: UpdateUserInput,
+    @Body() dto: UpdateUserInput,
   ) {
     return this.usersService.updateMe(user.userId, dto);
   }

@@ -14,24 +14,16 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { SessionService } from '../../common/session/session.service';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser, CurrentUserPayload } from '../../common/decorators/current-user.decorator';
 import {
-  LoginInputSchema,
-  RegisterInputSchema,
-  ChangePasswordInputSchema,
-  SelectTenantInputSchema,
-  AcceptInviteInputSchema,
-  ForgotPasswordInputSchema,
-  ResetPasswordInputSchema,
-  type LoginInput,
-  type RegisterInput,
-  type ChangePasswordInput,
-  type SelectTenantInput,
-  type AcceptInviteInput,
-  type ForgotPasswordInput,
-  type ResetPasswordInput,
+  LoginInput,
+  RegisterInput,
+  ChangePasswordInput,
+  SelectTenantInput,
+  AcceptInviteInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
 } from '../../contracts';
 
 @ApiTags('Auth')
@@ -47,7 +39,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Criar conta e abrir sessão' })
   @Throttle({ short: { ttl: 60_000, limit: 5 } })
   async register(
-    @Body(new ZodValidationPipe(RegisterInputSchema)) dto: RegisterInput,
+    @Body() dto: RegisterInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -64,7 +56,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { ttl: 60_000, limit: 5 } })
   async login(
-    @Body(new ZodValidationPipe(LoginInputSchema)) dto: LoginInput,
+    @Body() dto: LoginInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -98,7 +90,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { ttl: 60_000, limit: 5 } })
   async acceptInvite(
-    @Body(new ZodValidationPipe(AcceptInviteInputSchema)) dto: AcceptInviteInput,
+    @Body() dto: AcceptInviteInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -115,7 +107,7 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle({ short: { ttl: 60_000, limit: 3 }, long: { ttl: 3_600_000, limit: 10 } })
   async forgotPassword(
-    @Body(new ZodValidationPipe(ForgotPasswordInputSchema)) dto: ForgotPasswordInput,
+    @Body() dto: ForgotPasswordInput,
   ) {
     await this.authService.forgotPassword(dto.email);
   }
@@ -126,7 +118,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { ttl: 60_000, limit: 5 } })
   async resetPassword(
-    @Body(new ZodValidationPipe(ResetPasswordInputSchema)) dto: ResetPasswordInput,
+    @Body() dto: ResetPasswordInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -159,7 +151,7 @@ export class AuthController {
   @ApiCookieAuth()
   async selectTenant(
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(SelectTenantInputSchema)) dto: SelectTenantInput,
+    @Body() dto: SelectTenantInput,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -176,7 +168,7 @@ export class AuthController {
   @ApiCookieAuth()
   async changePassword(
     @CurrentUser() user: CurrentUserPayload,
-    @Body(new ZodValidationPipe(ChangePasswordInputSchema)) dto: ChangePasswordInput,
+    @Body() dto: ChangePasswordInput,
   ) {
     await this.authService.changePassword(user.userId, dto);
   }

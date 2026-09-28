@@ -3,10 +3,9 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getSite } from '@/lib/api';
 import { getSiteHost } from '@/lib/host';
-import { brandingToCssVars, googleFontsHref } from '@/lib/branding';
-import { SiteHeader } from '@/components/site-header';
-import { SiteFooter } from '@/components/site-footer';
+import { themeCss, googleFontsHref } from '@/lib/branding';
 import { ConsentManager } from '@/components/consent-manager';
+import { getTemplate } from '@/templates/registry';
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite(getSiteHost());
@@ -25,26 +24,43 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const host = getSiteHost();
   const site = await getSite(host);
-  const cssVars = brandingToCssVars(site?.branding ?? null);
-  const fontsHref = googleFontsHref(site?.branding ?? null);
+  const branding = site?.branding ?? null;
+
+  // Tokens do tenant. O conteúdo é montado só com valores sanitizados em
+  // src/lib/branding.ts (cores validadas como hex, fontes por allowlist).
+  const css = themeCss(branding);
+  const fontsHref = googleFontsHref(branding);
+  const { Header, Footer } = getTemplate(branding?.template);
+  const mode = (branding?.themeMode ?? 'light').toLowerCase();
+  const colorScheme = mode === 'dark' ? 'dark' : mode === 'auto' ? 'light dark' : 'light';
 
   return (
-    <html lang="pt-BR">
-      <body style={cssVars}>
-        {/* Fonte do tenant (Google Fonts dinâmico). */}
+    <html lang="pt-BR" style={{ colorScheme }}>
+      <body>
+        {/* Precisa vir antes do conteúdo para que as variáveis já estejam
+            definidas na primeira pintura. */}
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={fontsHref} />
 
         {site ? (
           <>
-            <SiteHeader site={site} />
-            <main>{children}</main>
-            <SiteFooter site={site} />
+            <a
+              href="#conteudo"
+              className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-brand focus:bg-brand focus:px-4 focus:py-2 focus:text-on-brand"
+            >
+              Pular para o conteúdo
+            </a>
+            <Header site={site} />
+            <main id="conteudo">{children}</main>
+            <Footer site={site} />
             <ConsentManager marketing={site.marketing} />
           </>
         ) : (
-          <div className="flex min-h-screen items-center justify-center p-6 text-center text-black/50">
+          <div className="flex min-h-screen items-center justify-center p-6 text-center text-fg-muted">
             <div>
-              <p className="text-lg font-semibold text-black/70">Site indisponível</p>
+              <p className="text-lg font-semibold text-fg">Site indisponível</p>
               <p className="mt-1 text-sm">
                 Nenhuma imobiliária encontrada para <code>{host || '(host vazio)'}</code>.
                 <br />

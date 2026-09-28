@@ -1,6 +1,19 @@
 'use server';
 
+import type { components } from '@/lib/api-schema';
+
 const API_URL = process.env.API_URL ?? 'http://localhost:3001/api/v1';
+
+/**
+ * Payload de captação, tipado pelo contrato que a API publica (ADR-022).
+ *
+ * O site não carrega biblioteca de validação: a validação real é da API
+ * (`class-validator`), e aqui bastam as três checagens de UX abaixo — exigir um
+ * schema completo no cliente duplicaria a regra e criaria mais uma cópia para
+ * envelhecer. O que este tipo garante é o FORMATO: se a API mudar o contrato do
+ * lead, o typecheck do site quebra em vez de o erro aparecer em produção.
+ */
+type CreateLeadBody = components['schemas']['CreateLeadInput'];
 
 export type LeadState = { ok: boolean; message: string };
 
@@ -36,7 +49,7 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
     /* utm malformada — ignora */
   }
 
-  const body = {
+  const body: CreateLeadBody = {
     name,
     email: email || undefined,
     phone: String(formData.get('phone') ?? '').trim() || undefined,

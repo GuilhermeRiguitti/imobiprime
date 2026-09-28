@@ -1,78 +1,150 @@
 # 12 — Deploy & Runbook de Produção
 
-Guia passo-a-passo para colocar o ImobiMaster em produção e plugar as integrações reais (o código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por env).
+Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por variável de ambiente (ADR-017). Você pode subir primeiro e plugar Stripe/R2/Cloudflare depois.
 
-## 1. Topologia
+## 1. Arquitetura de produção
 
-| Peça | Onde | Observações |
-|---|---|---|
-| `apps/api` (NestJS) | Railway / Render | processo Node dedicado (ADR-001); porta via `PORT` |
-| Postgres | Neon / Supabase | usar pooler (PgBouncer) na `DATABASE_URL` |
-| Redis | Upstash / Railway | rate limiting distribuído (`REDIS_URL`) |
-| `apps/admin` (Next.js) | Vercel | host único `admin.<dominio>` (ADR-009) |
-| `apps/site` (Next.js) | Vercel | wildcard `*.<dominio>` + domínios custom |
-| Assets | Cloudflare R2 | presigned upload direto do browser |
-| Domínios custom | Cloudflare for SaaS | custom hostnames + SSL automático |
-| E-mail | Resend | transacional (onboarding, convites, leads) |
+| Peça                  | Onde                           | Por quê                                                                                                                     |
+| --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api` (NestJS)   | **Railway** (ou Render)        | processo Node long-running; serverless degrada NestJS (ADR-001). Build pelo [`apps/api/Dockerfile`](../apps/api/Dockerfile) |
+| Postgres              | **Supabase**                   | banco gerenciado + backups automáticos; pooler (Supavisor) incluso                                                          |
+| Redis                 | Upstash (ou plugin do Railway) | rate limiting distribuído — só necessário com 2+ instâncias da API                                                          |
+| `apps/admin`          | **Vercel**                     | host único `admin.<dominio>` (ADR-009)                                                                                      |
+| `apps/site`           | **Vercel**                     | wildcard `*.<dominio>` + domínios custom; ISR e `next/image` nativos                                                        |
+| Mídia                 | Cloudflare R2                  | upload presigned direto do browser                                                                                          |
+| Domínios dos clientes | Cloudflare for SaaS            | custom hostnames + SSL automático                                                                                           |
+| E-mail                | Resend                         | transacional                                                                                                                |
 
-## 2. Ordem de deploy
+Nada roda em Docker Compose em produção — o compose do repositório é **só infraestrutura local de dev**.
 
-1. **Postgres**: criar o banco; guardar `DATABASE_URL` (com pooler para a API).
-2. **API** (Railway/Render):
-   - Build: `pnpm install && pnpm --filter @imobimaster/api build`
-   - Pré-start (release): `pnpm --filter @imobimaster/api exec prisma migrate deploy`
-   - Start: `node apps/api/dist/main`
-   - Envs mínimas de prod (o boot **falha** sem elas — `env.validation.ts`): `NODE_ENV=production`, `DATABASE_URL`, `SESSION_SECRET` (≥32 chars — `openssl rand -base64 32`).
-   - Demais: `PLATFORM_DOMAIN`, `CORS_ORIGINS` (host do admin), `SESSION_COOKIE_DOMAIN=.<dominio>`, `APP_URL`/`APP_ONBOARDING_URL` (host do admin), `SITE_URL` + `REVALIDATE_SECRET`, `REDIS_URL`, `PLAN_LIMITS`.
-3. **Admin** (Vercel): projeto apontando para `apps/admin`; env `NEXT_PUBLIC_API_URL=https://api.<dominio>/api/v1`; domínio `admin.<dominio>`.
-4. **Site** (Vercel): projeto apontando para `apps/site`; envs `API_URL`, `REVALIDATE_SECRET` (igual ao da API), `IMAGE_REMOTE_HOSTS` (host público do R2); domínios: `*.<dominio>` (wildcard) — depois os custom hostnames chegam via Cloudflare.
-5. **DNS**: `api.` → Railway/Render · `admin.` → Vercel · `*.<dominio>` → Vercel (site) · `ssl.<dominio>` → fallback origin do Cloudflare for SaaS.
-6. **Smoke test**: `GET https://api.<dominio>/health` deve responder `{"status":"ok","db":"up"}`.
+## 2. Supabase (banco) — faça isto primeiro
 
-## 3. Plugando as integrações reais (mock → prod)
+1. Criar projeto no Supabase, anotar a senha do banco.
+2. Em **Project Settings → Database → Connection string**, copiar **duas** URLs:
+
+| Variável       | Porta                         | Uso                                                              |
+| -------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL` | **6543** (pooler / Supavisor) | runtime da API — acrescente `?pgbouncer=true&connection_limit=1` |
+| `DIRECT_URL`   | **5432** (conexão direta)     | `prisma migrate deploy`                                          |
+
+```bash
+DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+DIRECT_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:5432/postgres"
+```
+
+> **Por que duas.** O pooler em modo _transaction_ não suporta advisory locks nem DDL longo — migrations falham através dele. O schema declara `directUrl` justamente para o Prisma usar a conexão direta só nas migrations ([`schema.prisma`](../apps/api/prisma/schema.prisma)). Sem `DIRECT_URL` definida, o Prisma CLI recusa a rodar.
+>
+> **`connection_limit=1`** evita estourar o limite de conexões do plano quando a plataforma escala réplicas.
+
+## 3. API no Railway
+
+1. Novo projeto → **Deploy from GitHub repo** → selecionar este repositório.
+2. O [`railway.json`](../railway.json) já define: build por Dockerfile, `preDeployCommand` com `prisma migrate deploy` e healthcheck em `/health`. Não precisa configurar build manualmente.
+3. Variáveis de ambiente (Settings → Variables):
+
+```bash
+NODE_ENV=production
+DATABASE_URL=...        # pooler :6543 (passo 2)
+DIRECT_URL=...          # direta :5432 (passo 2)
+SESSION_SECRET=...      # openssl rand -base64 48
+SESSION_COOKIE_DOMAIN=.<dominio>
+PLATFORM_DOMAIN=<dominio>
+CORS_ORIGINS=https://admin.<dominio>
+APP_URL=https://admin.<dominio>
+APP_ONBOARDING_URL=https://admin.<dominio>/onboarding
+SITE_URL=https://<dominio>
+REVALIDATE_SECRET=...   # mesmo valor no projeto do site na Vercel
+```
+
+4. Gerar o domínio público (Settings → Networking) e apontar `api.<dominio>` para ele.
+5. `PORT` é injetada pela plataforma — não defina.
+6. Smoke test: `curl https://api.<dominio>/health` → `{"status":"ok","db":"up"}`.
+
+> **Render como alternativa:** New → Web Service → Docker, `Dockerfile Path = apps/api/Dockerfile`, Health Check Path `/health`, e o mesmo comando de migração em **Pre-Deploy Command**. As variáveis são idênticas.
+
+## 4. Frontends na Vercel
+
+Dois projetos separados, ambos apontando para o mesmo repositório:
+
+| Projeto             | Root Directory | Domínio                              |
+| ------------------- | -------------- | ------------------------------------ |
+| `imobimaster-admin` | `apps/admin`   | `admin.<dominio>`                    |
+| `imobimaster-site`  | `apps/site`    | `<dominio>` + wildcard `*.<dominio>` |
+
+A Vercel detecta Next.js e o workspace pnpm automaticamente. Cada app tem um `vercel.json` com headers de segurança e `turbo-ignore` (não rebuilda quando o commit não tocou naquele app).
+
+**Variáveis do admin:**
+
+```bash
+NEXT_PUBLIC_API_URL=https://api.<dominio>/api/v1
+```
+
+**Variáveis do site:**
+
+```bash
+API_URL=https://api.<dominio>/api/v1
+REVALIDATE_SECRET=...        # igual ao da API
+IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
+```
+
+**Wildcard:** no projeto do site, adicionar o domínio `*.<dominio>` (a Vercel pede um registro `CNAME` na zona). É isso que faz `imobiliaria-x.<dominio>` resolver para a vitrine do tenant.
+
+## 5. DNS (resumo)
+
+| Registro                    | Aponta para                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `api.<dominio>`             | domínio do serviço no Railway                           |
+| `admin.<dominio>`           | Vercel (projeto admin)                                  |
+| `<dominio>` e `*.<dominio>` | Vercel (projeto site)                                   |
+| `ssl.<dominio>`             | fallback origin do Cloudflare for SaaS → Vercel do site |
+
+## 6. Ativando as integrações (mock → real)
 
 ### Stripe
-1. Criar produtos/preços; anotar cada `priceId` e preencher `PLAN_LIMITS` (quotas + `monthlyAmount` p/ MRR do `/platform`).
-2. Criar a Pricing Table; `STRIPE_PRICING_TABLE_ID` + `STRIPE_PUBLISHABLE_KEY`.
-3. Webhook: endpoint `https://api.<dominio>/webhooks/stripe`, eventos `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → copiar `STRIPE_WEBHOOK_SECRET`; setar `STRIPE_SECRET_KEY`.
-4. **Importante:** `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` devem ser definidos juntos (o boot valida o par).
-5. Teste local sem conta: `POST /api/v1/onboarding/dev/mock-checkout` (dev-only). Com conta: `stripe listen --forward-to localhost:3001/webhooks/stripe`.
 
-### Cloudflare R2 (mídia)
-1. Criar bucket + token S3 (Access Key/Secret) → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` (domínio público do bucket).
-2. **CORS do bucket**: permitir `PUT` a partir de `https://admin.<dominio>` (upload presigned é direto do browser).
-3. Adicionar o host público em `IMAGE_REMOTE_HOSTS` do site (next/image).
-4. Sem as 5 envs → modo mock (placeholders picsum).
+1. Criar produtos/preços; anotar cada `priceId` e preencher `PLAN_LIMITS` (quotas + `monthlyAmount`, que alimenta o MRR do `/platform`).
+2. Pricing Table → `STRIPE_PRICING_TABLE_ID` + `STRIPE_PUBLISHABLE_KEY`.
+3. Webhook para `https://api.<dominio>/webhooks/stripe`, eventos: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → copiar `STRIPE_WEBHOOK_SECRET`; setar `STRIPE_SECRET_KEY`.
+4. As duas chaves são validadas **em par** no boot: definir só uma derruba a API de propósito.
+5. Teste local: `stripe listen --forward-to localhost:3001/webhooks/stripe`. Sem conta: `POST /api/v1/onboarding/dev/mock-checkout`.
 
-### Resend (e-mail)
-1. Verificar o domínio de envio; `RESEND_API_KEY` + `EMAIL_FROM=noreply@<dominio>`.
-2. Sem a key → e-mails são apenas logados (mock).
+### Cloudflare R2
 
-### Cloudflare for SaaS (domínios custom)
-1. Zona do domínio na Cloudflare; ativar Cloudflare for SaaS e configurar o **fallback origin** (`ssl.<dominio>` → Vercel do site).
-2. Token de API com `SSL and Certificates: Edit` → `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`.
-3. Fluxo: admin cadastra o domínio → API registra o custom hostname → cliente cria o CNAME → botão "Verificar" consulta o status (ACTIVE quando o SSL é emitido).
-4. Sem as envs → modo mock (cadastro/instruções funcionam; verificação fica em VERIFYING).
+1. Bucket + token S3 → `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`.
+2. **CORS do bucket:** liberar `PUT` a partir de `https://admin.<dominio>` — o upload é presigned, direto do browser.
+3. Adicionar o host público em `IMAGE_REMOTE_HOSTS` (Vercel, projeto site).
+
+### Resend
+
+Verificar o domínio de envio → `RESEND_API_KEY` + `EMAIL_FROM=noreply@<dominio>`.
+
+### Cloudflare for SaaS
+
+1. Ativar na zona e configurar o **fallback origin** (`ssl.<dominio>` → Vercel do site).
+2. Token com `SSL and Certificates: Edit` → `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`.
+3. Fluxo: cliente cadastra o domínio no painel → API registra o custom hostname → cliente cria o CNAME → "Verificar" consulta o status (ACTIVE quando o SSL é emitido).
 
 ### Sentry (opcional)
-`SENTRY_DSN` na API ativa o report de erros 500+. Frontends: instalar `@sentry/nextjs` nos projetos Vercel quando desejar (não incluído por padrão).
 
-## 4. Operação
+`SENTRY_DSN` na API liga o report de erros 5xx.
 
-- **Logs**: pino em JSON (prod) com request id; cookies redigidos. Railway/Render coletam stdout.
-- **Health**: `GET /health` verifica o banco — usar como healthcheck da plataforma e em monitor de uptime (UptimeRobot/BetterStack).
-- **Backups**: Neon/Supabase têm PITR/backup automático — **habilitar e testar restore** em staging ao menos 1x (anotar RTO/RPO praticados).
-- **Rate limiting**: multi-instância exige `REDIS_URL` (sem isso o contador é por instância).
-- **Rotação de segredos**: `SESSION_SECRET` invalida todas as sessões ao trocar (combinar janela); chaves Stripe/R2/Resend rotacionáveis sem downtime (trocar env + redeploy).
+## 7. Operação
 
-## 5. Checklist go-live
+- **Logs:** pino em JSON com request id; cookies e `authorization` redigidos. Railway/Vercel coletam stdout.
+- **Health:** `GET /health` valida o banco — use no monitor de uptime (UptimeRobot/BetterStack).
+- **Backups:** o Supabase faz backup diário automático (PITR nos planos pagos). **Teste a restauração ao menos uma vez** num projeto de staging e anote o RTO/RPO reais.
+- **Escala:** ao subir para 2+ instâncias da API, `REDIS_URL` deixa de ser opcional — sem ele o rate limit passa a contar por instância.
+- **Rotação de segredos:** trocar `SESSION_SECRET` desloga todo mundo (planeje a janela). Chaves de Stripe/R2/Resend giram sem downtime: troque a env e redeploy.
+- **Migrations:** rodam no `preDeployCommand`; se uma falhar, o deploy aborta e a versão anterior continua servindo.
 
-- [ ] `migrate deploy` rodou e `GET /health` = `db: up`
-- [ ] Checkout Stripe de teste ponta-a-ponta (webhook → e-mail → onboarding → login)
-- [ ] Upload de imagem real no R2 + imagem renderizando no site
-- [ ] Lead do site chega no `/dashboard/leads` + e-mail de notificação
-- [ ] Domínio custom de teste ACTIVE com SSL
-- [ ] Banner de consentimento aparece e tags só disparam após aceite
-- [ ] `sitemap.xml`/`robots.txt` respondendo por tenant
-- [ ] Backup restaurado com sucesso em ambiente de teste
-- [ ] Política de Privacidade/Termos publicados (pendência jurídica — doc 09)
+## 8. Checklist de go-live
+
+- [ ] `GET /health` responde `db: up` em produção
+- [ ] Checkout Stripe de ponta a ponta (webhook → e-mail → onboarding → login)
+- [ ] Upload de imagem real no R2 aparecendo no site
+- [ ] Lead enviado no site chega em `/dashboard/leads` + e-mail de notificação
+- [ ] Domínio custom de teste com status ACTIVE e SSL válido
+- [ ] Banner de consentimento aparece e nenhuma tag dispara antes do aceite
+- [ ] `sitemap.xml` e `robots.txt` respondendo por tenant
+- [ ] Restauração de backup testada em staging
+- [ ] Política de Privacidade e Termos publicados (pendência jurídica — [09](09-compliance-lgpd.md) e [`legal/`](legal/))

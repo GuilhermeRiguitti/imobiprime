@@ -4,6 +4,7 @@ import request from 'supertest';
 import * as argon2 from 'argon2';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { buildValidationPipe } from '../src/common/validation';
 
 /**
  * E2E de ISOLAMENTO ENTRE TENANTS (DoD da Fase 1 do roadmap):
@@ -40,6 +41,9 @@ describe('Isolamento entre tenants (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication({ rawBody: true });
     app.setGlobalPrefix('api/v1', { exclude: ['health', 'webhooks/stripe'] });
+    // Mesmo pipe do bootstrap real: sem ele os DTOs de query não são
+    // transformados, os defaults de paginação somem e o service faz skip: NaN.
+    app.useGlobalPipes(buildValidationPipe());
     await app.init();
 
     prisma = app.get(PrismaService);

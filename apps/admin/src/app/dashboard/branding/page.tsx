@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { brandingApi, uploadBrandingImage } from '@/lib/api/branding';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/api/media';
 import { brandingSchema, type BrandingFormValues } from '@/lib/yup-schemas';
+import { SITE_TEMPLATES, DEFAULT_SITE_TEMPLATE } from '@/lib/site-templates';
 import { usePermissions } from '@/hooks/use-permissions';
 import { ApiError } from '@/lib/api-client';
 import type { Branding, BrandingSocialLinks, ThemeMode, Radius, HeaderStyle, UpdateBrandingInput } from '@/types';
@@ -25,6 +26,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const DEFAULTS: BrandingFormValues = {
   themeMode: 'light',
+  template: DEFAULT_SITE_TEMPLATE,
   primaryColor: '#2563eb',
   secondaryColor: '#1e293b',
   accentColor: '#0ea5e9',
@@ -57,6 +59,7 @@ const DEFAULTS: BrandingFormValues = {
 function toForm(b: Branding): BrandingFormValues {
   return {
     themeMode: b.themeMode ?? 'light',
+    template: b.template ?? DEFAULT_SITE_TEMPLATE,
     primaryColor: b.primaryColor,
     secondaryColor: b.secondaryColor,
     accentColor: b.accentColor,
@@ -109,6 +112,7 @@ function toPayload(v: BrandingFormValues): UpdateBrandingInput {
 
   return {
     themeMode: v.themeMode as ThemeMode,
+    template: v.template,
     primaryColor: v.primaryColor,
     secondaryColor: v.secondaryColor,
     accentColor: v.accentColor,
@@ -221,6 +225,29 @@ export default function BrandingPage() {
 
           <fieldset disabled={!canEdit} className="space-y-6">
             {/* Tema */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Template do site</CardTitle>
+                <CardDescription>
+                  Define o layout da vitrine pública. As cores e fontes abaixo continuam valendo
+                  em qualquer template.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <SelectField name="template" label="Layout">
+                  {SITE_TEMPLATES.map((t) => (
+                    <option key={t.name} value={t.name}>
+                      {t.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {SITE_TEMPLATES.find((t) => t.name === (values.template ?? DEFAULT_SITE_TEMPLATE))
+                    ?.description}
+                </p>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Tema & forma</CardTitle>
