@@ -69,12 +69,13 @@ jobs:
         run: pnpm --filter @imobimaster/api exec prisma migrate deploy
 
       # Reporter github-actions: cada teste que falha vira anotação no PR,
-      # sem precisar abrir o log inteiro do job.
+      # sem precisar abrir o log inteiro do job. `exec jest` (e não `test`)
+      # porque o pnpm trata `--reporters` como opção dele e aborta.
       - name: Testes unitários (API)
-        run: pnpm --filter @imobimaster/api test --reporters=default --reporters=github-actions
+        run: pnpm --filter @imobimaster/api exec jest --reporters=default --reporters=github-actions
 
       - name: Testes e2e (isolamento multi-tenant)
-        run: pnpm --filter @imobimaster/api test:e2e --reporters=default --reporters=github-actions
+        run: pnpm --filter @imobimaster/api exec jest --config ./test/jest-e2e.json --reporters=default --reporters=github-actions
 
       - name: Build (api + admin + site)
         run: pnpm build
