@@ -44,6 +44,9 @@ model Tenant {
   slug      String       @unique
   name      String
   status    TenantStatus @default(PENDING)
+  // Início da inadimplência atual (entrada em PAST_DUE); null fora dela.
+  // Base da carência de billing (BILLING_GRACE_DAYS, ADR-024).
+  pastDueSince DateTime?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 

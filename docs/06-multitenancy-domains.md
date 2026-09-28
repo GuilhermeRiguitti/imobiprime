@@ -74,4 +74,4 @@ Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a sua 
 
 - Hostname removido/expirado → site cai em modo "indisponível" + alerta no admin.
 - Slug trocado → manter redirect do antigo por um período.
-- Tenant suspenso (billing) → site responde 402/modo expirado conforme política.
+- Tenant inadimplente (billing) → site segue no ar durante a carência e sai do ar ("site indisponível") quando ela vence ou o tenant é cancelado/suspenso — política no doc 05 §8 / [ADR-024](02-architecture.md).

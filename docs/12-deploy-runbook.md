@@ -107,6 +107,7 @@ IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 3. Webhook para `https://api.<dominio>/webhooks/stripe`, eventos: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → copiar `STRIPE_WEBHOOK_SECRET`; setar `STRIPE_SECRET_KEY`.
 4. As duas chaves são validadas **em par** no boot: definir só uma derruba a API de propósito.
 5. Teste local: `stripe listen --forward-to localhost:3001/webhooks/stripe`. Sem conta: `POST /api/v1/onboarding/dev/mock-checkout`.
+6. Carência de inadimplência: `BILLING_GRACE_DAYS` (padrão 7) — dias em PAST_DUE com site no ar antes de tirá-lo do ar e restringir o admin à assinatura (doc 05 §8). Alinhe com as retentativas configuradas no Smart Retries da Stripe.
 
 ### Cloudflare R2
 

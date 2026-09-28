@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { billingApi } from '@/lib/api/billing';
 import { ApiError } from '@/lib/api-client';
 import { useSession } from '@/hooks/use-session';
+import { usePermissions } from '@/hooks/use-permissions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -23,11 +24,21 @@ function formatDate(iso: string | null): string {
 
 export default function BillingPage() {
   const { data: session } = useSession();
+  const { can } = usePermissions();
+  // Só ADMIN vê/gerencia a assinatura (a API responde 403 aos demais). Com a
+  // carência vencida o layout manda todo mundo para cá (ADR-024), então quem
+  // não é ADMIN precisa de uma explicação, não de um erro.
+  const canManage = can('billing.manage');
 
-  const { data: subscription, isLoading, error } = useQuery({
+  const {
+    data: subscription,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['subscription'],
     queryFn: () => billingApi.getSubscription(),
     retry: false,
+    enabled: canManage,
   });
 
   const portal = useMutation({
@@ -49,6 +60,15 @@ export default function BillingPage() {
           Stripe.
         </p>
       </div>
+
+      {!canManage && (
+        <Alert>
+          <AlertTitle>Assinatura gerenciada pelo administrador</AlertTitle>
+          <AlertDescription>
+            Só o administrador da imobiliária pode ver e regularizar a assinatura.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {error instanceof ApiError && !noSubscription && (
         <Alert variant="destructive">

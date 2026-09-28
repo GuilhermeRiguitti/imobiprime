@@ -10,12 +10,26 @@ export interface SessionUser {
   isPlatformAdmin?: boolean;
 }
 
+/**
+ * Estado de acesso por billing (API: common/billing-access.ts, ADR-024).
+ * grace = pagamento falhou, ainda na carência; locked = carência vencida,
+ * só a assinatura responde (o resto dá 402 BILLING_LOCKED).
+ */
+export type BillingAccessLevel = 'full' | 'grace' | 'locked' | 'blocked' | 'pending';
+
+export interface TenantBilling {
+  access: BillingAccessLevel;
+  /** ISO — fim da carência, só em grace/locked. */
+  graceEndsAt: string | null;
+}
+
 export interface Membership {
   tenantId: string;
   slug: string;
   name: string;
   status: TenantStatus;
   role: Role;
+  billing: TenantBilling;
 }
 
 export interface ActiveTenant {
@@ -23,6 +37,7 @@ export interface ActiveTenant {
   slug: string;
   name: string;
   role: Role;
+  billing: TenantBilling;
 }
 
 /** Resposta de GET /auth/me — bootstrap da sessão. */

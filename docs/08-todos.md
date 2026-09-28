@@ -57,7 +57,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Fluxo de onboarding (validar token, criar ADMIN, definir slug/branding) + endpoint dev `mock-checkout` (sem Stripe).
 - [x] 🟡 Stripe Customer Portal (gestão da assinatura). — `POST /api/v1/billing/portal`.
 - [x] 🟡 Mapeamento priceId → limites do plano. — `PlanLimitsService` (env `PLAN_LIMITS` JSON + defaults) com enforcement na criação de imóvel e convite de membro (403); quotas expostas em `GET /billing/subscription` e exibidas em `/dashboard/billing` (2026-07-08).
-- [~] 🟡 Estados de acesso por status (grace period). — status do tenant sincronizado (ACTIVE/PAST_DUE/CANCELED) via webhooks; **falta** aplicar bloqueio/grace period nas rotas.
+- [x] 🟡 Estados de acesso por status (grace period). — `Tenant.pastDueSince` + `BILLING_GRACE_DAYS` (padrão 7); regra única em `common/billing-access.ts`: na carência site no ar e admin com aviso; vencida → site fora e admin só na assinatura (402 `BILLING_LOCKED` fora de rotas `@BillingExempt`); CANCELED/SUSPENDED seguem 403. [ADR-024](02-architecture.md) (2026-09-27).
 - [ ] 🟢 Pricing Table embutida na landing. — depende da landing.
 
 ## Épico F — Branding

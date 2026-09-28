@@ -18,6 +18,7 @@ import type {
   AcceptInviteInput,
   ResetPasswordInput,
 } from '../../contracts';
+import { billingAccess } from '../../common/billing-access';
 
 export interface AuthenticatedUser {
   id: string;
@@ -196,17 +197,23 @@ export class AuthService {
       where: { userId },
       select: {
         role: true,
-        tenant: { select: { id: true, slug: true, name: true, status: true } },
+        tenant: {
+          select: { id: true, slug: true, name: true, status: true, pastDueSince: true },
+        },
       },
       orderBy: { createdAt: 'asc' },
     });
 
+    const graceDays = this.config.get<number>('billing.graceDays', 7);
     return memberships.map((m) => ({
       tenantId: m.tenant.id,
       slug: m.tenant.slug,
       name: m.tenant.name,
       status: m.tenant.status,
       role: m.role,
+      // Admin usa para o aviso de pagamento pendente e para mandar direto à
+      // assinatura quando `locked` (ADR-024).
+      billing: billingAccess(m.tenant, graceDays),
     }));
   }
 
@@ -218,7 +225,12 @@ export class AuthService {
     });
 
     if (!membership) throw new ForbiddenException('Você não é membro desta imobiliária');
-    if (['CANCELED', 'SUSPENDED'].includes(membership.tenant.status)) {
+    // `locked` (carência vencida) pode selecionar: é assim que chega à
+    // assinatura para pagar. Só `blocked` (cancelado/suspenso) é barrado.
+    const graceDays = this.config.get<number>('billing.graceDays', 7);
+    if (
+      billingAccess({ ...membership.tenant, pastDueSince: null }, graceDays).access === 'blocked'
+    ) {
       throw new ForbiddenException('Imobiliária inativa ou suspensa');
     }
 

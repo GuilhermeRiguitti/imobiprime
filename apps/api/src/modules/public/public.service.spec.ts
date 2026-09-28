@@ -2,7 +2,15 @@ import { NotFoundException } from '@nestjs/common';
 import { PublicService } from './public.service';
 
 function makeTenant(over: Partial<Record<string, unknown>> = {}) {
-  return { id: 't1', slug: 'demo', name: 'Demo', status: 'ACTIVE', domains: [], ...over };
+  return {
+    id: 't1',
+    slug: 'demo',
+    name: 'Demo',
+    status: 'ACTIVE',
+    pastDueSince: null,
+    domains: [],
+    ...over,
+  };
 }
 
 function makePrisma() {
@@ -13,8 +21,11 @@ function makePrisma() {
 }
 
 const config = {
-  get: (key: string, def?: unknown) => (key === 'platformDomain' ? 'imobimaster.com.br' : def),
+  get: (key: string, def?: unknown) =>
+    ({ platformDomain: 'imobimaster.com.br', 'billing.graceDays': 7 })[key] ?? def,
 };
+
+const DAY = 24 * 60 * 60 * 1000;
 
 describe('PublicService — host canônico', () => {
   let prisma: ReturnType<typeof makePrisma>;
@@ -64,5 +75,25 @@ describe('PublicService — host canônico', () => {
     });
     prisma.tenant.findUnique.mockResolvedValue(null);
     await expect(service.getCanonicalHost('x.com')).rejects.toBeInstanceOf(NotFoundException);
+  });
+  it('PAST_DUE dentro da carência mantém o site no ar', async () => {
+    prisma.domain.findUnique.mockResolvedValue({
+      status: 'ACTIVE',
+      tenant: makeTenant({ status: 'PAST_DUE', pastDueSince: new Date(Date.now() - 2 * DAY) }),
+    });
+    await expect(service.getCanonicalHost('demo.imobimaster.com.br')).resolves.toEqual({
+      canonicalHost: 'demo.imobimaster.com.br',
+    });
+  });
+
+  it('PAST_DUE com carência vencida tira o site do ar (404)', async () => {
+    prisma.domain.findUnique.mockResolvedValue({
+      status: 'ACTIVE',
+      tenant: makeTenant({ status: 'PAST_DUE', pastDueSince: new Date(Date.now() - 30 * DAY) }),
+    });
+    prisma.tenant.findUnique.mockResolvedValue(null);
+    await expect(service.getCanonicalHost('demo.imobimaster.com.br')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
