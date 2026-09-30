@@ -3,15 +3,22 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { Role } from '../../contracts';
 import { PrismaService } from '../../prisma/prisma.service';
+import { billingAccess, type BillingAccess } from '../billing-access';
+import { BILLING_EXEMPT_KEY } from '../decorators/billing-exempt.decorator';
 
 type AuthedRequest = Request & {
   user?: { userId: string; email: string };
   activeTenantId?: string;
   membership?: { tenantId: string; role: Role };
+  billing?: BillingAccess;
 };
 
 /**
@@ -28,7 +35,15 @@ type AuthedRequest = Request & {
  */
 @Injectable()
 export class TenantGuard implements CanActivate {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly graceDays: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflector: Reflector,
+    config: ConfigService,
+  ) {
+    this.graceDays = config.get<number>('billing.graceDays', 7);
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthedRequest>();
@@ -42,17 +57,38 @@ export class TenantGuard implements CanActivate {
 
     const membership = await this.prisma.membership.findUnique({
       where: { userId_tenantId: { userId: user.userId, tenantId } },
-      include: { tenant: { select: { status: true } } },
+      include: { tenant: { select: { status: true, pastDueSince: true } } },
     });
 
     if (!membership) {
       throw new ForbiddenException('Você não é membro deste tenant');
     }
-    if (['CANCELED', 'SUSPENDED'].includes(membership.tenant.status)) {
+
+    // Estado de billing (ADR-024): mesma função usada pela API pública e pelo /auth/me.
+    const billing = billingAccess(membership.tenant, this.graceDays);
+    if (billing.access === 'blocked') {
       throw new ForbiddenException('Tenant inativo ou suspenso');
+    }
+    if (billing.access === 'locked') {
+      const exempt = this.reflector.getAllAndOverride<boolean>(BILLING_EXEMPT_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!exempt) {
+        // 402 + code: o admin reconhece e leva o usuário para a assinatura.
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.PAYMENT_REQUIRED,
+            code: 'BILLING_LOCKED',
+            message: 'Pagamento pendente. Regularize a assinatura para voltar a usar o painel.',
+          },
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
     }
 
     request.membership = { tenantId, role: membership.role as Role };
+    request.billing = billing;
     return true;
   }
 

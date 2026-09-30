@@ -17,6 +17,15 @@ export class ApiError extends Error {
   get isForbidden() {
     return this.status === 403;
   }
+  /** Carência de billing vencida: só a tela de assinatura funciona (ADR-024). */
+  get isBillingLocked() {
+    return (
+      this.status === 402 &&
+      typeof this.body === 'object' &&
+      this.body !== null &&
+      (this.body as { code?: unknown }).code === 'BILLING_LOCKED'
+    );
+  }
 }
 
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: unknown };

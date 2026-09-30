@@ -19,18 +19,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const exceptionResponse =
-      exception instanceof HttpException ? exception.getResponse() : null;
+    const exceptionResponse = exception instanceof HttpException ? exception.getResponse() : null;
 
     // Erro não-HTTP (bug, falha de infra): mensagem genérica no body — a
     // mensagem real pode conter detalhes internos (SQL, paths) e vai só pro log.
     const message =
       typeof exceptionResponse === 'object' && exceptionResponse !== null
-        ? (exceptionResponse as Record<string, unknown>)['message'] ?? 'Internal server error'
+        ? ((exceptionResponse as Record<string, unknown>)['message'] ?? 'Internal server error')
         : 'Internal server error';
 
     if (status >= 500) {
@@ -47,6 +44,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       path: request.url,
       message,
+      // Código de máquina para o front reagir sem depender do texto
+      // (ex.: BILLING_LOCKED → leva à tela de assinatura).
+      ...(typeof exceptionResponse === 'object' &&
+        exceptionResponse !== null &&
+        typeof (exceptionResponse as Record<string, unknown>)['code'] === 'string' && {
+          code: (exceptionResponse as Record<string, unknown>)['code'],
+        }),
       ...(typeof exceptionResponse === 'object' &&
         exceptionResponse !== null &&
         'errors' in (exceptionResponse as object) && {

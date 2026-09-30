@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { billingAccess, isSiteOnline } from '../../common/billing-access';
 
 type ResolvedTenant = { id: string; slug: string; name: string; canonicalHost: string };
 
@@ -20,17 +21,25 @@ export interface PublicPropertyFilters {
 /**
  * Camada pública (consumida pelo apps/site). Resolve o tenant por hostname
  * (subdomínio ou domínio custom, via tabela Domain ACTIVE) com fallback por slug
- * (útil em dev). SÓ expõe dados públicos de tenants ACTIVE.
+ * (útil em dev). SÓ expõe dados públicos de tenants com o site no ar: ACTIVE,
+ * ou PAST_DUE dentro da carência de billing (ADR-024).
  */
 @Injectable()
 export class PublicService {
   private readonly platformDomain: string;
+  private readonly graceDays: number;
 
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
     this.platformDomain = config.get<string>('platformDomain', 'imobimaster.com.br');
+    this.graceDays = config.get<number>('billing.graceDays', 7);
+  }
+
+  /** Site no ar: ACTIVE ou PAST_DUE dentro da carência (ADR-024). */
+  private isOnline(tenant: { status: string; pastDueSince: Date | null }): boolean {
+    return isSiteOnline(billingAccess(tenant, this.graceDays).access);
   }
 
   private async resolveTenant(host: string): Promise<ResolvedTenant> {
@@ -43,6 +52,7 @@ export class PublicService {
       slug: true,
       name: true,
       status: true,
+      pastDueSince: true,
       domains: {
         where: { isPrimary: true, status: 'ACTIVE' as const },
         select: { hostname: true },
@@ -56,16 +66,14 @@ export class PublicService {
     });
 
     let tenant =
-      domain && domain.status === 'ACTIVE' && domain.tenant.status === 'ACTIVE'
-        ? domain.tenant
-        : null;
+      domain && domain.status === 'ACTIVE' && this.isOnline(domain.tenant) ? domain.tenant : null;
 
     if (!tenant) {
       const bySlug = await this.prisma.tenant.findUnique({
         where: { slug: host },
         select: tenantSelect,
       });
-      if (bySlug && bySlug.status === 'ACTIVE') tenant = bySlug;
+      if (bySlug && this.isOnline(bySlug)) tenant = bySlug;
     }
 
     if (!tenant) {

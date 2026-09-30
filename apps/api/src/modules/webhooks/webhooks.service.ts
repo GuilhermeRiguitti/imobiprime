@@ -26,7 +26,10 @@ export class WebhooksService {
     const secretKey = config.get<string>('stripe.secretKey', '');
     this.stripe = secretKey ? new Stripe(secretKey, { apiVersion: '2025-02-24.acacia' }) : null;
     this.webhookSecret = config.get<string>('stripe.webhookSecret', '');
-    this.onboardingBaseUrl = config.get<string>('app.onboardingUrl', 'http://localhost:3002/onboarding');
+    this.onboardingBaseUrl = config.get<string>(
+      'app.onboardingUrl',
+      'http://localhost:3002/onboarding',
+    );
   }
 
   /** handleStripeWebhook já barra a falta de chave antes de processar o evento. */
@@ -71,27 +74,19 @@ export class WebhooksService {
     try {
       switch (event.type) {
         case 'checkout.session.completed':
-          await this.handleCheckoutSessionCompleted(
-            event.data.object as Stripe.Checkout.Session,
-          );
+          await this.handleCheckoutSessionCompleted(event.data.object as Stripe.Checkout.Session);
           break;
 
         case 'customer.subscription.created':
-          await this.handleSubscriptionCreated(
-            event.data.object as Stripe.Subscription,
-          );
+          await this.handleSubscriptionCreated(event.data.object as Stripe.Subscription);
           break;
 
         case 'customer.subscription.updated':
-          await this.handleSubscriptionUpdated(
-            event.data.object as Stripe.Subscription,
-          );
+          await this.handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
           break;
 
         case 'customer.subscription.deleted':
-          await this.handleSubscriptionDeleted(
-            event.data.object as Stripe.Subscription,
-          );
+          await this.handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
           break;
 
         case 'invoice.paid':
@@ -107,9 +102,7 @@ export class WebhooksService {
       }
     } catch (err) {
       // Libera o claim para o retry do Stripe reprocessar o evento.
-      await this.prisma.webhookEvent
-        .delete({ where: { id: event.id } })
-        .catch(() => undefined);
+      await this.prisma.webhookEvent.delete({ where: { id: event.id } }).catch(() => undefined);
       this.logger.error(
         `Erro ao processar evento ${event.type} (${event.id})`,
         (err as Error).stack,
@@ -262,10 +255,7 @@ export class WebhooksService {
     // Sincronizar status do tenant
     const tenantStatus = this.mapStripeStatusToTenantStatus(subscription.status);
     if (tenantStatus) {
-      await this.prisma.tenant.update({
-        where: { id: existing.tenantId },
-        data: { status: tenantStatus },
-      });
+      await this.setTenantBillingStatus(existing.tenantId, tenantStatus);
     }
 
     this.logger.log(`Subscription atualizada: ${subscription.id} → ${subscription.status}`);
@@ -282,12 +272,11 @@ export class WebhooksService {
       data: { status: 'canceled' },
     });
 
-    await this.prisma.tenant.update({
-      where: { id: existing.tenantId },
-      data: { status: 'CANCELED' },
-    });
+    await this.setTenantBillingStatus(existing.tenantId, 'CANCELED');
 
-    this.logger.log(`Subscription cancelada: ${subscription.id} → tenant ${existing.tenantId} CANCELED`);
+    this.logger.log(
+      `Subscription cancelada: ${subscription.id} → tenant ${existing.tenantId} CANCELED`,
+    );
   }
 
   private async handleInvoicePaid(invoice: Stripe.Invoice) {
@@ -297,9 +286,7 @@ export class WebhooksService {
       where: { stripeSubscriptionId: invoice.subscription as string },
       data: {
         status: 'active',
-        currentPeriodEnd: invoice.period_end
-          ? new Date(invoice.period_end * 1000)
-          : undefined,
+        currentPeriodEnd: invoice.period_end ? new Date(invoice.period_end * 1000) : undefined,
       },
     });
 
@@ -307,10 +294,7 @@ export class WebhooksService {
       where: { stripeSubscriptionId: invoice.subscription as string },
     });
     if (sub) {
-      await this.prisma.tenant.update({
-        where: { id: sub.tenantId },
-        data: { status: 'ACTIVE' },
-      });
+      await this.setTenantBillingStatus(sub.tenantId, 'ACTIVE');
     }
   }
 
@@ -327,15 +311,42 @@ export class WebhooksService {
       data: { status: 'past_due' },
     });
 
-    await this.prisma.tenant.update({
-      where: { id: sub.tenantId },
-      data: { status: 'PAST_DUE' },
-    });
+    await this.setTenantBillingStatus(sub.tenantId, 'PAST_DUE');
 
-    this.logger.warn(`Pagamento falhou para subscription ${invoice.subscription} — tenant ${sub.tenantId} PAST_DUE`);
+    this.logger.warn(
+      `Pagamento falhou para subscription ${invoice.subscription} — tenant ${sub.tenantId} PAST_DUE`,
+    );
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
+
+  /**
+   * Muda o status de billing do tenant mantendo `pastDueSince` coerente
+   * (base da carência — ADR-024).
+   *
+   * O início só é gravado na ENTRADA em PAST_DUE: a Stripe reenvia
+   * `invoice.payment_failed` a cada retentativa de cobrança, e cada reenvio
+   * não pode reiniciar a carência. Qualquer outro status encerra a
+   * inadimplência e limpa a data. A data é gravada antes do status para que
+   * nenhum leitor veja PAST_DUE sem início.
+   */
+  private async setTenantBillingStatus(
+    tenantId: string,
+    status: 'ACTIVE' | 'PAST_DUE' | 'CANCELED',
+  ) {
+    if (status === 'PAST_DUE') {
+      await this.prisma.tenant.updateMany({
+        where: { id: tenantId, pastDueSince: null },
+        data: { pastDueSince: new Date() },
+      });
+      await this.prisma.tenant.update({ where: { id: tenantId }, data: { status } });
+      return;
+    }
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: { status, pastDueSince: null },
+    });
+  }
 
   /**
    * Lê current_period_start/end de forma defensiva: em versões novas da API da

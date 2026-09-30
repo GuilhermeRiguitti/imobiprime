@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 
 type NavItem = { href: string; label: string; permission?: Permission };
 
+const BILLING_PATH = '/dashboard/billing';
+
 const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Visão geral' },
   { href: '/dashboard/properties', label: 'Imóveis', permission: 'property.view' },
@@ -42,6 +44,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (data && !data.activeTenant) router.replace('/');
   }, [isLoading, error, data, router]);
 
+  // Carência vencida: só a assinatura responde na API (o resto é 402), então
+  // qualquer outra tela quebraria. Leva direto para onde dá para pagar.
+  const locked = data?.activeTenant?.billing.access === 'locked';
+  useEffect(() => {
+    if (locked && pathname !== BILLING_PATH) router.replace(BILLING_PATH);
+  }, [locked, pathname, router]);
+
   const logout = useMutation({
     mutationFn: () => authApi.logout(),
     onSuccess: async () => {
@@ -58,7 +67,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const items = NAV.filter((item) => !item.permission || can(item.permission));
+  const items = NAV.filter(
+    (item) => (!item.permission || can(item.permission)) && (!locked || item.href === BILLING_PATH),
+  );
+  const billing = data.activeTenant.billing;
+  const canPay = can('billing.manage');
+  const graceEnd = billing.graceEndsAt
+    ? new Date(billing.graceEndsAt).toLocaleDateString('pt-BR')
+    : null;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -92,6 +108,33 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      {billing.access === 'grace' && (
+        <div role="status" className="border-b border-amber-300 bg-amber-50 text-amber-900">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-2 text-sm">
+            <p>
+              <strong>Pagamento pendente.</strong> O site e o painel seguem funcionando
+              {graceEnd ? ` até ${graceEnd}` : ''}; depois disso o site sai do ar.
+              {!canPay && ' Avise o administrador da conta.'}
+            </p>
+            {canPay && pathname !== BILLING_PATH && (
+              <Link href={BILLING_PATH} className="font-medium underline underline-offset-2">
+                Regularizar assinatura
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+      {locked && (
+        <div role="alert" className="border-b border-red-300 bg-red-50 text-red-900">
+          <div className="mx-auto max-w-6xl px-6 py-2 text-sm">
+            <strong>Site fora do ar por pagamento pendente.</strong>{' '}
+            {canPay
+              ? 'Atualize a forma de pagamento na assinatura para liberar o site e o painel.'
+              : 'Só o administrador da conta pode regularizar a assinatura — avise-o para liberar o painel.'}
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto flex max-w-6xl gap-6 px-6 py-6">
         <aside className="w-48 shrink-0">
