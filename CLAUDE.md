@@ -14,7 +14,7 @@ Este projeto nasceu da documentação em [`docs/`](docs/). Sempre que você **im
 
 Trate a doc desatualizada como um bug. Se você fizer algo documentado e **não** atualizar a doc, a tarefa não está pronta. Se houver divergência entre doc e código, **explicite-a** (não a deixe silenciosa) e proponha alinhar.
 
-> **Divergência residual:** docs alinhados ao código em 2026-07-09 (`README`, `02`, `07`, `08`, `12`). O [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (tem banner explicando as divergências: JWT, split de packages, 5 roles). Ao tocar em áreas documentadas, continue alinhando a doc ao código.
+> **Divergência residual:** docs alinhados ao código em 2026-09-29 (`README`, `02`, `04`–`08`, `10`, `12`). O [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (tem banner explicando as divergências: JWT, split de packages, 5 roles). Ao tocar em áreas documentadas, continue alinhando a doc ao código.
 
 ## O que é o projeto
 
@@ -30,7 +30,7 @@ Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 - **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado; até lá, os tipos dos frontends espelham `apps/api/src/contracts`).
 - **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
-> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — alinhados ao código em 2026-07-09. Mantenha-os atualizados conforme for fechando itens.
+> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — alinhados ao código em 2026-09-29. Mantenha-os atualizados conforme for fechando itens.
 
 ## Arquitetura importante
 
@@ -81,11 +81,13 @@ apps/api/
 
 - `GET /health` — sem prefixo.
 - `POST /webhooks/stripe` — sem prefixo, raw body, verificação de assinatura.
-- `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug).
+- `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug). Todas devolvem `tenant.canonicalHost` (ADR-023).
+- `GET /api/v1/public/canonical-host?host=` — consulta leve do `middleware.ts` do site para o redirect 301.
+- `PATCH /api/v1/domains/:id/primary` — troca o domínio canônico (ADMIN, só ACTIVE).
 - `GET /api/v1/tenants/public-config?hostname=` — config pública por hostname.
 - `GET /api/v1/auth/me` · `/auth/memberships` · `POST /auth/select-tenant` — bootstrap + picker de tenant do admin.
 - `POST /api/v1/onboarding/complete` — fluxo pós-checkout. `POST /api/v1/onboarding/dev/mock-checkout` — dev (sem Stripe).
-- `POST /api/v1/billing/portal` — Stripe Customer Portal.
+- `POST /api/v1/billing/portal` — Stripe Customer Portal. O controller de billing é `@BillingExempt()`: é a única área que responde a tenant com carência vencida (ADR-024).
 
 ## Comandos e como rodar
 
@@ -112,6 +114,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - Contratos/DTOs em [`apps/api/src/contracts/`](apps/api/src/contracts/) — reutilize-os, não duplique. Mudou um formato de RESPOSTA? Atualize o DTO em `contracts/responses.ts` e rode `pnpm generate:api`, senão o CI acusa drift.
 - Enums de domínio são tupla `as const` + union (`ROLES`/`Role`), **não** `enum` do TS: os services passam literais direto ao Prisma.
 - Toda query com dado de tenant **deve** ser escopada por `tenantId`.
+- Acesso por billing se decide **só** em `common/billing-access.ts` (`billingAccess()`) — não compare `tenant.status` à mão em guard, serviço público ou front (ADR-024).
 - Testes: `*.spec.ts` ao lado do código em `src/`; e2e em `apps/api/test/`.
 - Idioma: docs e comunicação em **português**; código/identificadores em inglês.
 
@@ -121,7 +124,8 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname). _Completo (2026-07-08): vitrine + `/imoveis` com filtros + detalhe com SEO/OG/JSON-LD, sitemap/robots dinâmicos, ISR (60s + webhook `/api/revalidate`), banner de consentimento + GA4/GTM/Pixel condicionais, captação de lead com UTM + honeypot._
 3. `packages/sdk` (e `packages/ui`).
 4. ~~Upload de mídia (Cloudflare R2).~~ ✅ implementado (presigned + fallback mock); falta validar com bucket real.
-5. Integração Cloudflare for SaaS (custom hostnames).
+5. ~~Integração Cloudflare for SaaS (custom hostnames).~~ ✅ implementada + domínio principal/canonical/301 (ADR-023); falta validar com zona real.
+6. Pendências do backlog: wildcard DNS, segundo template da vitrine, direitos do titular (LGPD) — ver `08-todos`.
 
 ## Índice da documentação
 

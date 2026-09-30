@@ -14,6 +14,8 @@
 - Toda rota autenticada resolve a identidade da **sessão** (`userId`); o **tenant** vem do subdomínio (header `Origin` → tabela `Domain`) ou do `activeTenantId` da sessão / header `x-tenant-id`; a **role** vem sempre do `Membership(userId, tenantId)` resolvido por request (nunca confiar em role vinda do cookie).
 - **Guard de tenant**: nenhuma query sem `tenantId` no escopo. Repositório base que injeta o filtro.
 - **Guard de role/permissão** por rota (`@Roles(ADMIN)` etc.).
+- **Estado de billing no guard de tenant** ([ADR-024](02-architecture.md)): CANCELED/SUSPENDED → 403; PAST_DUE com carência vencida → **402** `code: BILLING_LOCKED` em toda rota de tenant, exceto as marcadas com `@BillingExempt()` (só billing — o inadimplente precisa conseguir pagar). Rota nova de tenant herda o bloqueio por padrão; **não** use `@BillingExempt()` para destravar feature.
+- **Hostnames da plataforma são reservados** ([ADR-023](02-architecture.md)): `POST /domains` recusa qualquer host sob `PLATFORM_DOMAIN` e o subdomínio do tenant não pode ser removido. Sem isso, um tenant cadastrava `{slug-alheio}.imobimaster.com.br` antes do dono do slug fazer onboarding e sequestrava o site dele (o `upsert` do onboarding mantinha a linha existente).
 - **Cargos (RBAC) — 4 papéis:** 3 hierárquicos + 1 especialista lateral.
 
 | Recurso / Ação                              | ADMIN | MODERADOR | EDITOR | MARKETING |
