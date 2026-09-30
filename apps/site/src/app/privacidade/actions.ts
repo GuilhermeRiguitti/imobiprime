@@ -2,6 +2,7 @@
 
 import type { components } from '@/lib/api-schema';
 import { getSiteHost } from '@/lib/host';
+import { visitorHeaders } from '@/lib/visitor';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001/api/v1';
 
@@ -45,7 +46,7 @@ export async function submitPrivacyRequest(
   try {
     const res = await fetch(`${API_URL}/public/privacy-requests`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...visitorHeaders() },
       body: JSON.stringify(body),
       cache: 'no-store',
     });
@@ -81,7 +82,7 @@ export async function confirmPrivacyRequest(
   try {
     const res = await fetch(`${API_URL}/public/privacy-requests/verify`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...visitorHeaders() },
       body: JSON.stringify({ token }),
       cache: 'no-store',
     });

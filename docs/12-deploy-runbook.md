@@ -54,6 +54,8 @@ APP_URL=https://admin.<dominio>
 APP_ONBOARDING_URL=https://admin.<dominio>/onboarding
 SITE_URL=https://<dominio>
 REVALIDATE_SECRET=...   # mesmo valor no projeto do site na Vercel
+SITE_API_SECRET=...     # mesmo valor no site; sem ele o rate limit público conta o servidor do site (ADR-027)
+TRUST_PROXY_HOPS=1      # 2 se o api.<dominio> estiver proxied (nuvem laranja) na Cloudflare
 ```
 
 4. Gerar o domínio público (Settings → Networking) e apontar `api.<dominio>` para ele.
@@ -84,6 +86,7 @@ NEXT_PUBLIC_API_URL=https://api.<dominio>/api/v1
 ```bash
 API_URL=https://api.<dominio>/api/v1
 REVALIDATE_SECRET=...        # igual ao da API
+SITE_API_SECRET=...          # igual ao da API
 IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 ```
 

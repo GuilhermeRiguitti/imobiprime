@@ -41,6 +41,7 @@
 
 - `helmet`, CORS allowlist (apenas domínios do admin/site), body size limits.
 - **Rate limiting** (por IP e por usuário) — login, webhook, formulários de lead.
+  - O IP é o do **visitante**, não do proxy nem do servidor do site ([ADR-027](02-architecture.md)): `trust proxy` pelos saltos da hospedagem (`TRUST_PROXY_HOPS`) e, nas rotas chamadas por server action, `x-client-ip` aceito **só** com `x-site-secret` = `SITE_API_SECRET` (comparação em tempo constante). Sem o segredo o header é ignorado — ninguém escolhe o próprio IP para driblar o limite.
 - Validação estrita de input (Zod) em todas as bordas; rejeitar payload desconhecido.
 - Webhook Stripe com verificação de assinatura + raw body (ver [05](05-stripe-billing.md)).
 - Proteção contra: SQLi (Prisma parametrizado), XSS (sanitizar HTML de branding/scripts custom!), CSRF (cookies SameSite + tokens).

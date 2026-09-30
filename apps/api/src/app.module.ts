@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { ClientIpThrottlerGuard } from './common/guards/client-ip-throttler.guard';
+import { ClientIpMiddleware } from './common/client-ip.middleware';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_GUARD } from '@nestjs/core';
@@ -106,10 +109,14 @@ import { PlatformModule } from './modules/platform/platform.module';
   providers: [
     // Rate limiting global por IP (docs 10.3 / OWASP A07).
     // Roda ANTES da autenticação para proteger login/webhook contra brute force.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
     // Autenticação global secure-by-default (sessão iron-session).
     // TODA rota exige sessão, exceto as marcadas com @Public(). (OWASP A01)
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(ClientIpMiddleware).forRoutes('*');
+  }
+}

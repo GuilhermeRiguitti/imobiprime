@@ -1,6 +1,7 @@
 'use server';
 
 import type { components } from '@/lib/api-schema';
+import { visitorHeaders } from '@/lib/visitor';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001/api/v1';
 
@@ -65,7 +66,7 @@ export async function submitLead(_prev: LeadState, formData: FormData): Promise<
   try {
     const res = await fetch(`${API_URL}/leads`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-tenant-id': tenantId },
+      headers: { 'Content-Type': 'application/json', 'x-tenant-id': tenantId, ...visitorHeaders() },
       body: JSON.stringify(body),
     });
     if (!res.ok) {
