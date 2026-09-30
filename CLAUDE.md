@@ -4,17 +4,21 @@ Guia para o Claude Code (e qualquer agente) trabalhar neste repositório. Leia a
 
 ## ⚠️ Regra nº 1 — Documentação é fonte de verdade e DEVE ser mantida
 
-Este projeto nasceu da documentação em [`docs/`](docs/). Sempre que você **implementar, alterar ou concluir** algo que esteja documentado, **atualize a doc no mesmo passo da mudança de código**:
+Cada informação mora em **um único lugar**. Quando uma mesma coisa está escrita em vários arquivos, algum deles fica para trás — foi exatamente isso que aconteceu nos PRs #3 e #4. Por isso: **atualize só o dono da informação, e nunca copie status para outro arquivo.**
 
-- **Concluiu um item de [`docs/08-todos.md`](docs/08-todos.md)?** Marque `[x]`.
-- **Avançou/completou uma fase de [`docs/07-roadmap.md`](docs/07-roadmap.md)?** Atualize o status/DoD.
-- **Mudou modelo de dados, rota, fluxo de billing, multi-tenancy, segurança ou marketing?** Atualize a doc correspondente (`04`, `05`, `06`, `10`, `11`, etc.).
-- **Tomou uma decisão de arquitetura nova ou divergiu de uma decisão antiga?** Registre em [`docs/02-architecture.md`](docs/02-architecture.md) (seção ADRs) — incluindo o motivo.
-- **Mudou o `Status` geral do projeto?** Atualize [`docs/README.md`](docs/README.md).
+| Você mudou…                                      | Atualize (e só isso)                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Concluiu/avançou um item de trabalho             | [`docs/08-todos.md`](docs/08-todos.md) — `[x]`/`[~]` + 1 linha do que foi feito |
+| Fechou uma **fase** inteira (DoD)                | cabeçalho da fase em [`docs/07-roadmap.md`](docs/07-roadmap.md)                 |
+| Decisão de arquitetura (nova ou revertida)       | ADR em [`docs/02-architecture.md`](docs/02-architecture.md), com motivo         |
+| Schema / migration                               | só `apps/api/prisma/` (o doc 04 não copia campos)                               |
+| Regra de billing, domínios, segurança, SEO       | o doc do tema: `05`, `06`, `10`, `11`                                           |
+| Env nova                                         | `.env.example` + seção de integração no `12`                                    |
+| Rota ou convenção que um agente precisa conhecer | este `CLAUDE.md`                                                                |
 
-Trate a doc desatualizada como um bug. Se você fizer algo documentado e **não** atualizar a doc, a tarefa não está pronta. Se houver divergência entre doc e código, **explicite-a** (não a deixe silenciosa) e proponha alinhar.
-
-> **Divergência residual:** docs alinhados ao código em 2026-09-29 (`README`, `02`, `04`–`08`, `10`, `12`). O [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (tem banner explicando as divergências: JWT, split de packages, 5 roles). Ao tocar em áreas documentadas, continue alinhando a doc ao código.
+- **Onde NÃO escrever status:** neste arquivo, no `docs/README.md` e no `README.md` da raiz. Eles apontam para o roadmap/todos, não repetem.
+- Trate a doc desatualizada como um bug: sem a doc do dono atualizada, a tarefa não está pronta. Achou divergência doc ↔ código? Explicite e alinhe.
+- [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (banner explica as divergências) — não atualize.
 
 ## O que é o projeto
 
@@ -22,15 +26,15 @@ Trate a doc desatualizada como um bug. Se você fizer algo documentado e **não*
 
 Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
-## Estado atual (verifique antes de assumir)
+## Onde está o projeto
 
-- **`apps/api` (NestJS + Prisma):** completa para o MVP — todos os módulos (auth, users, tenants, memberships, billing + limites de plano, webhooks, onboarding, email, tokens, properties, media, leads, branding, domains + Cloudflare, marketing, public, metrics, platform, revalidate). Testes unitários + e2e de isolamento; CI no GitHub Actions.
-- **`apps/admin` (Next.js):** completo para o MVP — login/convite/reset, picker, dashboard com métricas, imóveis + mídia, leads, equipe, marketing/SEO, domínios, assinatura, configurações, branding com upload, painel `/platform` (super-admin).
-- **`apps/site` (Next.js, multi-tenant por hostname):** completo para o MVP — vitrine + busca com filtros + detalhe com SEO/JSON-LD, sitemap/robots dinâmicos, ISR + webhook de revalidação, banner de consentimento + tracking condicional, lead form com UTM/honeypot. **Branding por tokens derivados com contraste calculado (ADR-020)** — não use cor literal do Tailwind na vitrine. **Aparência vive em `src/templates/<nome>/` (ADR-021)**, resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
-- **`packages/`:** vazio (futuramente `packages/sdk` — client HTTP tipado; até lá, os tipos dos frontends espelham `apps/api/src/contracts`).
-- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
+Status por fase em [`docs/07-roadmap.md`](docs/07-roadmap.md); itens abertos e fechados em [`docs/08-todos.md`](docs/08-todos.md). **Consulte lá antes de assumir que algo existe ou falta** — este arquivo não guarda status.
 
-> Estado fino (o que está feito por épico/fase) vive em [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md) — alinhados ao código em 2026-09-29. Mantenha-os atualizados conforme for fechando itens.
+Pontos do código que costumam pegar quem chega:
+
+- **`apps/site`:** branding por **tokens derivados com contraste calculado** (ADR-020) — não use cor literal do Tailwind na vitrine. A aparência vive em `src/templates/<nome>/` (ADR-021), resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
+- **`packages/`:** vazio (futuro `packages/sdk`); até lá os tipos do site são **gerados** do OpenAPI (ADR-022).
+- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env e viram mock/no-op sem credencial (ADR-017) — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Arquitetura importante
 
@@ -114,18 +118,9 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - Contratos/DTOs em [`apps/api/src/contracts/`](apps/api/src/contracts/) — reutilize-os, não duplique. Mudou um formato de RESPOSTA? Atualize o DTO em `contracts/responses.ts` e rode `pnpm generate:api`, senão o CI acusa drift.
 - Enums de domínio são tupla `as const` + union (`ROLES`/`Role`), **não** `enum` do TS: os services passam literais direto ao Prisma.
 - Toda query com dado de tenant **deve** ser escopada por `tenantId`.
-- Acesso por billing se decide **só** em `common/billing-access.ts` (`billingAccess()`) — não compare `tenant.status` à mão em guard, serviço público ou front (ADR-024).
+- Acesso por billing se decide **só** em `common/billing-access.ts` (`billingAccess()`) — não compare `tenant.status` à mão em guard, serviço público ou front (ADR-024). Rota nova de tenant herda o 402 da carência vencida; `@BillingExempt()` é só para billing.
 - Testes: `*.spec.ts` ao lado do código em `src/`; e2e em `apps/api/test/`.
 - Idioma: docs e comunicação em **português**; código/identificadores em inglês.
-
-## Próximos passos (ver [`docs/07-roadmap.md`](docs/07-roadmap.md) e [`docs/08-todos.md`](docs/08-todos.md))
-
-1. `apps/admin` (Next.js — painel do tenant). _Completo (2026-07-08): login/onboarding/picker, imóveis + mídia, **leads**, **equipe (convites)**, **marketing/SEO**, **domínios**, **assinatura (portal Stripe)**, **configurações**, branding com upload; fluxos accept-invite/forgot/reset._
-2. `apps/site` (Next.js — vitrine pública, multi-tenant por hostname). _Completo (2026-07-08): vitrine + `/imoveis` com filtros + detalhe com SEO/OG/JSON-LD, sitemap/robots dinâmicos, ISR (60s + webhook `/api/revalidate`), banner de consentimento + GA4/GTM/Pixel condicionais, captação de lead com UTM + honeypot._
-3. `packages/sdk` (e `packages/ui`).
-4. ~~Upload de mídia (Cloudflare R2).~~ ✅ implementado (presigned + fallback mock); falta validar com bucket real.
-5. ~~Integração Cloudflare for SaaS (custom hostnames).~~ ✅ implementada + domínio principal/canonical/301 (ADR-023); falta validar com zona real.
-6. Pendências do backlog: wildcard DNS, segundo template da vitrine, direitos do titular (LGPD) — ver `08-todos`.
 
 ## Índice da documentação
 
@@ -133,12 +128,12 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 | -------------------------------------------------------------------- | --------------------------------------------------- |
 | [`docs/01-prd.md`](docs/01-prd.md)                                   | PRD / visão de produto, personas, escopo MVP        |
 | [`docs/02-architecture.md`](docs/02-architecture.md)                 | Arquitetura, monorepo, stack, ADRs                  |
-| [`docs/03-master-prompt.md`](docs/03-master-prompt.md)               | Prompt-mestre reutilizável                          |
-| [`docs/04-data-model.md`](docs/04-data-model.md)                     | Modelo de dados / schema Prisma de referência       |
+| [`docs/03-master-prompt.md`](docs/03-master-prompt.md)               | Prompt-mestre original (histórico, não atualizar)   |
+| [`docs/04-data-model.md`](docs/04-data-model.md)                     | Entidades, relações e regras do modelo de dados     |
 | [`docs/05-stripe-billing.md`](docs/05-stripe-billing.md)             | Billing, webhooks, provisionamento, idempotência    |
 | [`docs/06-multitenancy-domains.md`](docs/06-multitenancy-domains.md) | Resolução de tenant, domínios, isolamento           |
-| [`docs/07-roadmap.md`](docs/07-roadmap.md)                           | Fases e critérios de "pronto" (DoD)                 |
-| [`docs/08-todos.md`](docs/08-todos.md)                               | Backlog acionável por épico                         |
+| [`docs/07-roadmap.md`](docs/07-roadmap.md)                           | **Status por fase** e critérios de "pronto" (DoD)   |
+| [`docs/08-todos.md`](docs/08-todos.md)                               | **Status por item** — backlog acionável por épico   |
 | [`docs/09-compliance-lgpd.md`](docs/09-compliance-lgpd.md)           | LGPD: papéis, bases legais, DPA, direitos, retenção |
 | [`docs/10-security.md`](docs/10-security.md)                         | AuthN/Z, RBAC, segredos, hardening, OWASP           |
 | [`docs/11-marketing-seo-module.md`](docs/11-marketing-seo-module.md) | SEO dinâmico, tracking, consentimento, leads        |
