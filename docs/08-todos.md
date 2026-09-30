@@ -96,7 +96,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead + banner no site.
 - [~] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador). — **rascunhos não-jurídicos** em [`docs/legal/`](legal/) (2026-07-09); falta revisão de advogado(a) + publicação nos sites.
 - [x] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação). — página `/privacidade` no site (link no rodapé) + confirmação por e-mail; painel `/dashboard/privacy` (ADMIN) com exportação JSON, correção de lead, anonimização e recusa motivada; prazo de 15 dias. [ADR-025](02-architecture.md) (2026-09-29).
-- [~] 🟡 Retenção/expurgo configurável + soft delete. — soft delete (`deletedAt`) em User/Property/Lead; retenção/expurgo configurável pendente.
+- [x] 🟡 Retenção/expurgo configurável + soft delete. — rotina diária (03h, `@nestjs/schedule`): anonimiza lead sem interação há `leadRetentionMonths` (por tenant, 6–120; padrão `LEAD_RETENTION_MONTHS`=24), pseudonimiza consentimentos órfãos, expurga lead removido há 30 dias e pedido LGPD não confirmado há 7. Configurável em Configurações. [ADR-026](02-architecture.md) (2026-09-29).
 - [ ] 🟡 Processo de notificação de incidente (prazo ANPD).
 - [ ] 🟢 Nomear encarregado (DPO) + canal de contato.
 

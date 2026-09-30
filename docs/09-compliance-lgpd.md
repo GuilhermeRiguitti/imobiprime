@@ -65,9 +65,19 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 ## 6. Minimização, retenção e expurgo
 
 - Coletar só o necessário (nome, contato, mensagem, imóvel de interesse).
-- **Retenção configurável** por tenant (ex.: leads inativos expurgados após X meses).
-- **Soft delete** + rotina de expurgo definitivo.
-- Documentar prazos de retenção por tipo de dado.
+- **Retenção configurável** por tenant e **expurgo** automático — rotina diária às 03h ([ADR-026](02-architecture.md)).
+- **Anonimização** segue a mesma regra do pedido do titular (`apps/api/src/modules/privacy/anonymize.ts`).
+
+**Prazos por tipo de dado:**
+
+| Dado                                         | Prazo                                                            | O que acontece                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Lead (nome, e-mail, telefone, mensagem, UTM) | sem interação por `leadRetentionMonths` (padrão 24, faixa 6–120) | anonimizado; o lead segue nas métricas como "Titular anonimizado"    |
+| Lead removido no painel (soft delete)        | 30 dias após a remoção (`PURGE_DELETED_AFTER_DAYS`)              | apagado definitivamente                                              |
+| `ConsentRecord` de titular sem lead ativo    | junto com a anonimização do último lead dele                     | e-mail vira `anon:<sha256>`; IP e user-agent apagados; prova mantida |
+| Pedido LGPD não confirmado                   | 7 dias                                                           | apagado (só guardava o e-mail de quem não confirmou)                 |
+| Pedido LGPD atendido/recusado                | mantido (prova de atendimento)                                   | e-mail pseudonimizado quando o titular é anonimizado                 |
+| Dados de assinante, billing, `AuditLog`      | não automatizado                                                 | obrigação fiscal/contratual; definir com o jurídico antes do go-live |
 
 ## 7. Segurança e incidentes (Art. 46–48)
 
@@ -106,7 +116,7 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 - [ ] ConsentRecord gravando todas as escolhas.
 - [ ] Política, Termos, DPA e Política de Cookies publicados e versionados.
 - [x] Canal e processo para direitos do titular (leads — ADR-025; assinantes: manual via encarregado).
-- [ ] Retenção/expurgo definidos e implementados.
+- [x] Retenção/expurgo definidos e implementados para leads (ADR-026); assinantes/billing/audit a definir com o jurídico.
 - [ ] Lista de sub-operadores e transferências internacionais documentada.
 - [ ] Encarregado nomeado e contato publicado.
 - [ ] Criptografia em trânsito e repouso confirmada.

@@ -1045,6 +1045,7 @@ export interface components {
         };
         UpdateTenantInput: {
             name?: string;
+            leadRetentionMonths?: number | null;
         };
         InviteMemberInput: {
             /** Format: email */

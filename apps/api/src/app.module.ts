@@ -29,6 +29,8 @@ import { DomainsModule } from './modules/domains/domains.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
 import { PublicModule } from './modules/public/public.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
+import { RetentionModule } from './modules/retention/retention.module';
+import { ScheduleModule } from '@nestjs/schedule';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { PlatformModule } from './modules/platform/platform.module';
 
@@ -94,6 +96,9 @@ import { PlatformModule } from './modules/platform/platform.module';
     MarketingModule,
     PublicModule,
     PrivacyModule,
+    // Rotinas agendadas em processo (retenção LGPD, ADR-026).
+    ScheduleModule.forRoot(),
+    RetentionModule,
     MetricsModule,
     PlatformModule,
   ],

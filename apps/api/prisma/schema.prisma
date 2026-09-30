@@ -47,6 +47,9 @@ model Tenant {
   // Início da inadimplência atual (entrada em PAST_DUE); null fora dela.
   // Base da carência de billing (BILLING_GRACE_DAYS, ADR-024).
   pastDueSince DateTime?
+  // Meses sem interação até o lead ser anonimizado (LGPD, ADR-026).
+  // null = padrão da plataforma (LEAD_RETENTION_MONTHS).
+  leadRetentionMonths Int?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 

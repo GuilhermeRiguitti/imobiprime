@@ -119,6 +119,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - Contratos/DTOs em [`apps/api/src/contracts/`](apps/api/src/contracts/) — reutilize-os, não duplique. Mudou um formato de RESPOSTA? Atualize o DTO em `contracts/responses.ts` e rode `pnpm generate:api`, senão o CI acusa drift.
 - Enums de domínio são tupla `as const` + union (`ROLES`/`Role`), **não** `enum` do TS: os services passam literais direto ao Prisma.
 - Toda query com dado de tenant **deve** ser escopada por `tenantId`.
+- Anonimização de lead tem regra **única** em `modules/privacy/anonymize.ts` (pedido do titular e retenção usam a mesma) — ADR-025/026.
 - Acesso por billing se decide **só** em `common/billing-access.ts` (`billingAccess()`) — não compare `tenant.status` à mão em guard, serviço público ou front (ADR-024). Rota nova de tenant herda o 402 da carência vencida; `@BillingExempt()` é só para billing.
 - Testes: `*.spec.ts` ao lado do código em `src/`; e2e em `apps/api/test/`.
 - Idioma: docs e comunicação em **português**; código/identificadores em inglês.

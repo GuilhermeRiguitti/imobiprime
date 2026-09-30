@@ -74,6 +74,16 @@ export default () => ({
     graceDays: parseInt(process.env.BILLING_GRACE_DAYS ?? '7', 10),
   },
 
+  retention: {
+    // Meses sem interação (updatedAt) até um lead ser anonimizado — padrão da
+    // plataforma; cada tenant pode definir o seu (6–120). ADR-026.
+    leadMonths: parseInt(process.env.LEAD_RETENTION_MONTHS ?? '24', 10),
+    // Dias entre a remoção de um lead no painel (soft delete) e o expurgo definitivo.
+    purgeDeletedAfterDays: parseInt(process.env.PURGE_DELETED_AFTER_DAYS ?? '30', 10),
+    // Liga/desliga a rotina diária (ex.: desligar em réplicas extras).
+    enabled: (process.env.RETENTION_JOB_ENABLED ?? 'true') !== 'false',
+  },
+
   plans: {
     limits: process.env.PLAN_LIMITS ?? '',
     defaultMaxProperties: parseInt(process.env.PLAN_DEFAULT_MAX_PROPERTIES ?? '100', 10),

@@ -14,18 +14,31 @@ export default function SettingsPage() {
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [saved, setSaved] = useState(false);
+  // '' = padrão da plataforma (envia null).
+  const [retention, setRetention] = useState('');
 
-  const { data: tenant, isLoading, error } = useQuery({
+  const {
+    data: tenant,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['tenant'],
     queryFn: () => tenantApi.getCurrent(),
   });
 
   useEffect(() => {
-    if (tenant) setName(tenant.name);
+    if (tenant) {
+      setName(tenant.name);
+      setRetention(tenant.leadRetentionMonths ? String(tenant.leadRetentionMonths) : '');
+    }
   }, [tenant]);
 
   const save = useMutation({
-    mutationFn: () => tenantApi.update({ name: name.trim() }),
+    mutationFn: () =>
+      tenantApi.update({
+        name: name.trim(),
+        leadRetentionMonths: retention ? Number(retention) : null,
+      }),
     onSuccess: async () => {
       setSaved(true);
       await qc.invalidateQueries({ queryKey: ['tenant'] });
@@ -82,6 +95,26 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground">
                 O slug define o endereço {tenant?.slug}.imobimaster.com.br e não pode ser alterado
                 pelo painel — fale com o suporte se precisar migrar.
+              </p>
+            </div>
+            <div className="max-w-md space-y-1.5">
+              <Label htmlFor="tenant-retention">Retenção de leads (LGPD)</Label>
+              <select
+                id="tenant-retention"
+                value={retention}
+                onChange={(e) => setRetention(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Padrão da plataforma</option>
+                {[6, 12, 18, 24, 36, 60].map((m) => (
+                  <option key={m} value={m}>
+                    {m} meses
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Leads sem nenhuma interação por esse período têm nome, e-mail, telefone e mensagem
+                anonimizados automaticamente. Eles continuam nas métricas, sem identificar a pessoa.
               </p>
             </div>
             <div className="flex items-center gap-3">

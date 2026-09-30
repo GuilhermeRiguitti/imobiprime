@@ -11,6 +11,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { PublicService } from '../public/public.service';
+import { ANONYMIZED_LEAD_DATA, pseudonymize } from './anonymize';
 import type {
   CorrectLeadInput,
   CreatePrivacyRequestInput,
@@ -26,8 +27,6 @@ const VERIFY_TTL_MS = 3 * DAY_MS;
 const RESPONSE_SLA_DAYS = 15;
 /** Teto de pedidos abertos por e-mail+tenant: evita spam de e-mail de confirmação. */
 const MAX_PENDING_PER_EMAIL = 3;
-/** Nome que substitui o do titular na anonimização (Lead.name é obrigatório). */
-export const ANONYMIZED_NAME = 'Titular anonimizado';
 
 export const PRIVACY_TYPE_LABELS: Record<PrivacyRequestType, string> = {
   ACCESS: 'acesso aos dados',
@@ -38,9 +37,6 @@ export const PRIVACY_TYPE_LABELS: Record<PrivacyRequestType, string> = {
 };
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
-/** Pseudônimo estável do e-mail: mantém a prova de consentimento ligável sem guardar o e-mail. */
-const pseudonymize = (email: string) =>
-  `anon:${createHash('sha256').update(email.trim().toLowerCase()).digest('hex')}`;
 
 /**
  * Direitos do titular (LGPD Art. 18) sobre dados de LEAD — ADR-025.
@@ -192,14 +188,7 @@ export class PrivacyService {
     const [leads, consents] = await this.prisma.$transaction([
       this.prisma.lead.updateMany({
         where: { tenantId, email: { equals: email, mode: 'insensitive' } },
-        data: {
-          name: ANONYMIZED_NAME,
-          email: null,
-          phone: null,
-          message: null,
-          utm: Prisma.DbNull,
-          consent: false,
-        },
+        data: ANONYMIZED_LEAD_DATA,
       }),
       this.prisma.consentRecord.updateMany({
         where: { tenantId, subject: { equals: email, mode: 'insensitive' } },
