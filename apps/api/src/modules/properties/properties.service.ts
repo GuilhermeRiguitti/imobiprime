@@ -10,6 +10,7 @@ import type {
   PaginatedResponse,
 } from '../../contracts';
 import { Prisma } from '@prisma/client';
+import { toJson } from '../../common/json';
 
 type PropertyWithMedia = Prisma.PropertyGetPayload<{ include: { media: true } }>;
 
@@ -89,7 +90,7 @@ export class PropertiesService {
         bedrooms: dto.bedrooms,
         bathrooms: dto.bathrooms,
         areaM2: dto.areaM2,
-        address: dto.address as Prisma.InputJsonValue,
+        address: toJson(dto.address),
       },
       include: { media: true },
     });
@@ -110,7 +111,7 @@ export class PropertiesService {
       where: { id },
       data: {
         ...dto,
-        address: dto.address as Prisma.InputJsonValue | undefined,
+        address: dto.address === undefined ? undefined : toJson(dto.address),
       },
       include: { media: { orderBy: { position: 'asc' } } },
     });

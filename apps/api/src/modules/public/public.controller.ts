@@ -4,6 +4,7 @@ import { PublicService } from './public.service';
 import { Public } from '../../common/decorators/public.decorator';
 import {
   HostQuery,
+  PublicCanonicalHostResponse,
   PublicPropertyFiltersQuery,
   PublicPropertyListResponse,
   PublicPropertyResponse,
@@ -31,6 +32,16 @@ export class PublicController {
   @ApiNotFoundResponse({ description: 'Imobiliária não encontrada ou indisponível' })
   getSite(@Query() query: HostQuery) {
     return this.publicService.getSite(query.host);
+  }
+
+  @Get('canonical-host')
+  @ApiOperation({
+    summary: 'Hostname canônico do tenant (base do redirect 301 no middleware do site)',
+  })
+  @ApiOkResponse({ type: PublicCanonicalHostResponse })
+  @ApiNotFoundResponse({ description: 'Imobiliária não encontrada ou indisponível' })
+  getCanonicalHost(@Query() query: HostQuery) {
+    return this.publicService.getCanonicalHost(query.host);
   }
 
   @Get('properties')

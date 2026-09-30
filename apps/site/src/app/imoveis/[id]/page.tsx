@@ -23,6 +23,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   return {
     title: property.title,
     description,
+    // Relativo: resolve contra o metadataBase do layout (host canônico).
+    alternates: { canonical: `/imoveis/${property.id}` },
     openGraph: {
       title: property.title,
       description,
@@ -33,12 +35,12 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 }
 
 /** JSON-LD RealEstateListing para rich results (doc 11 §1). */
-function jsonLd(property: Property, host: string) {
+function jsonLd(property: Property, canonicalHost: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',
     name: property.title,
-    url: `https://${host}/imoveis/${property.id}`,
+    url: `https://${canonicalHost}/imoveis/${property.id}`,
     ...(property.description ? { description: property.description } : {}),
     ...(property.media[0] ? { image: property.media.map((m) => m.url) } : {}),
     ...(property.price
@@ -79,7 +81,7 @@ export default async function PropertyPage({ params }: { params: { id: string } 
   const location = formatLocation(property.address);
   const whatsapp = site?.branding?.socialLinks?.whatsapp?.replace(/\D/g, '');
   const whatsappHref = whatsapp
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Tenho interesse no imóvel "${property.title}" (https://${host}/imoveis/${property.id})`)}`
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Tenho interesse no imóvel "${property.title}" (https://${tenant.canonicalHost}/imoveis/${property.id})`)}`
     : null;
 
   const specs = [
@@ -93,7 +95,7 @@ export default async function PropertyPage({ params }: { params: { id: string } 
     <Container className="py-8 sm:py-10">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(property, host)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(property, tenant.canonicalHost)) }}
       />
 
       <Link href="/imoveis" className="text-sm text-fg-muted transition hover:text-fg">

@@ -1,10 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UpdateTenantInput } from '../../contracts';
+import { toJson } from '../../common/json';
+import { ConfigService } from '@nestjs/config';
+import { billingAccess, isSiteOnline } from '../../common/billing-access';
 
 @Injectable()
 export class TenantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly graceDays: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    this.graceDays = config.get<number>('billing.graceDays', 7);
+  }
 
   async findOne(tenantId: string) {
     const tenant = await this.prisma.tenant.findUnique({
@@ -32,7 +42,7 @@ export class TenantsService {
         tenantId,
         actorId,
         action: 'tenant.updated',
-        metadata: dto,
+        metadata: toJson(dto),
       },
     });
 
@@ -55,7 +65,8 @@ export class TenantsService {
     if (!domain) return null;
 
     const { tenant } = domain;
-    if (tenant.status !== 'ACTIVE') return null;
+    // Mesma regra do site (ADR-024): no ar em ACTIVE ou dentro da carência.
+    if (!isSiteOnline(billingAccess(tenant, this.graceDays).access)) return null;
 
     return {
       tenantId: tenant.id,

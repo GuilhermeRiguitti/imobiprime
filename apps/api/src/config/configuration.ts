@@ -68,6 +68,12 @@ export default () => ({
   //  "price_pro":{"maxProperties":200,"maxUsers":10,"monthlyAmount":299}}
   // Tenants sem assinatura/priceId desconhecido caem nos defaults abaixo.
   // monthlyAmount (BRL) alimenta a estimativa de MRR do painel da plataforma.
+  billing: {
+    // Dias de carência após a falha de pagamento (PAST_DUE) antes de tirar o
+    // site do ar e restringir o admin à tela de assinatura (doc 05 §8).
+    graceDays: parseInt(process.env.BILLING_GRACE_DAYS ?? '7', 10),
+  },
+
   plans: {
     limits: process.env.PLAN_LIMITS ?? '',
     defaultMaxProperties: parseInt(process.env.PLAN_DEFAULT_MAX_PROPERTIES ?? '100', 10),

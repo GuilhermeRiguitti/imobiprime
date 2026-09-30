@@ -43,6 +43,7 @@ model Tenant {
   slug         String   @unique          // subdomínio
   name         String
   status       TenantStatus @default(PENDING)
+  pastDueSince DateTime?                 // início da inadimplência atual (base da carência, ADR-024)
   createdAt    DateTime @default(now())
   memberships  Membership[]
   subscription Subscription?

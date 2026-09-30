@@ -25,6 +25,7 @@ function makePrisma() {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     subscription: {
       findUnique: jest.fn(),
@@ -130,5 +131,41 @@ describe('WebhooksService', () => {
       'dona@imobiliaria.com',
       expect.stringContaining('tok-existente'),
     );
+  });
+  describe('carência de billing (pastDueSince)', () => {
+    const invoiceEvent = (id: string, type: string) =>
+      signedPayload({ id, type, data: { object: { id: 'in_1', subscription: 'sub_1' } } });
+
+    beforeEach(() => {
+      prisma.subscription.findUnique.mockResolvedValue({ id: 's1', tenantId: 'ten_1' });
+    });
+
+    it('payment_failed marca o início só se ainda não houver (retentativa não reinicia a carência)', async () => {
+      const { body, header } = invoiceEvent('evt_fail_1', 'invoice.payment_failed');
+      await service.handleStripeWebhook(body, header);
+
+      expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ten_1', pastDueSince: null },
+        data: { pastDueSince: expect.any(Date) },
+      });
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: 'ten_1' },
+        data: { status: 'PAST_DUE' },
+      });
+      // A data vem antes do status: ninguém lê PAST_DUE sem início.
+      expect(prisma.tenant.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.tenant.update.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('invoice.paid volta para ACTIVE e limpa o início da inadimplência', async () => {
+      const { body, header } = invoiceEvent('evt_paid_1', 'invoice.paid');
+      await service.handleStripeWebhook(body, header);
+
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: 'ten_1' },
+        data: { status: 'ACTIVE', pastDueSince: null },
+      });
+    });
   });
 });

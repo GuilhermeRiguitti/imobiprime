@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { getSite } from '@/lib/api';
 import { getSiteHost } from '@/lib/host';
 
-/** robots.txt dinâmico por tenant, apontando para o sitemap do hostname. */
-export default function robots(): MetadataRoute.Robots {
-  const host = getSiteHost();
+/** robots.txt dinâmico por tenant, apontando para o sitemap do host canônico. */
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const site = await getSite(getSiteHost());
   return {
     rules: { userAgent: '*', allow: '/' },
-    sitemap: host ? `https://${host}/sitemap.xml` : undefined,
+    sitemap: site ? `https://${site.tenant.canonicalHost}/sitemap.xml` : undefined,
   };
 }

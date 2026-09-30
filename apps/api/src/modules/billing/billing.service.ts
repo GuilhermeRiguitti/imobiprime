@@ -10,16 +10,17 @@ import { PlanLimitsService } from './plan-limits.service';
 
 @Injectable()
 export class BillingService {
-  private readonly stripe: Stripe;
+  // null sem STRIPE_SECRET_KEY (ADR-017): o SDK lança no construtor sem chave,
+  // e isso derrubava o boot da API inteira em dev/CI sem conta Stripe.
+  private readonly stripe: Stripe | null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly planLimits: PlanLimitsService,
   ) {
-    this.stripe = new Stripe(config.get<string>('stripe.secretKey', ''), {
-      apiVersion: '2025-02-24.acacia',
-    });
+    const secretKey = config.get<string>('stripe.secretKey', '');
+    this.stripe = secretKey ? new Stripe(secretKey, { apiVersion: '2025-02-24.acacia' }) : null;
   }
 
   async getSubscription(tenantId: string) {
@@ -42,8 +43,7 @@ export class BillingService {
     });
     if (!subscription) throw new NotFoundException('Assinatura não encontrada');
 
-    const secretKey = this.config.get<string>('stripe.secretKey', '');
-    if (!secretKey) throw new InternalServerErrorException('Stripe não configurado');
+    if (!this.stripe) throw new InternalServerErrorException('Stripe não configurado');
 
     const session = await this.stripe.billingPortal.sessions.create({
       customer: subscription.stripeCustomerId,

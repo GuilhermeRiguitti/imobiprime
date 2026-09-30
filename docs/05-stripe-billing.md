@@ -63,12 +63,18 @@
 
 ## 8. Estados de acesso por status
 
-| Subscription status      | Acesso                                                             |
-| ------------------------ | ------------------------------------------------------------------ |
-| ACTIVE                   | total                                                              |
-| PAST_DUE                 | acesso com aviso (grace period configurável)                       |
-| CANCELED / unpaid        | bloqueio do admin; site público pode ir offline ou modo "expirado" |
-| PENDING (pré-onboarding) | só fluxo de onboarding                                             |
+| Tenant status                 | Admin                                                                         | Site público |
+| ----------------------------- | ----------------------------------------------------------------------------- | ------------ |
+| ACTIVE                        | total                                                                         | no ar        |
+| PAST_DUE dentro da carência   | total, com faixa de aviso e data-limite                                       | **no ar**    |
+| PAST_DUE com carência vencida | só a assinatura (`@BillingExempt`); o resto responde **402** `BILLING_LOCKED` | fora do ar   |
+| CANCELED / SUSPENDED          | bloqueado (403)                                                               | fora do ar   |
+| PENDING (pré-onboarding)      | só fluxo de onboarding                                                        | fora do ar   |
+
+- **Carência:** `BILLING_GRACE_DAYS` (padrão 7) contados de `Tenant.pastDueSince`, gravado na **entrada** em PAST_DUE — retentativas de cobrança (`invoice.payment_failed` repetido) não reiniciam o prazo — e limpo quando o status sai de PAST_DUE.
+- **Fonte única da regra:** `apps/api/src/common/billing-access.ts` (`billingAccess()`), usada pelo `TenantGuard`, pela API pública do site e pelo `/auth/me` (campo `billing` em cada membership), então admin, site e picker nunca divergem.
+- Stripe `unpaid` segue mapeado para PAST_DUE; o fim natural da inadimplência é a Stripe cancelar a assinatura (`customer.subscription.deleted` → CANCELED) após as retentativas do Smart Retries.
+- Detalhes e motivo: [ADR-024](02-architecture.md).
 
 ## 9. Testes essenciais
 

@@ -32,8 +32,13 @@ export default function DomainsPage() {
   const { data: session } = useSession();
   const [hostname, setHostname] = useState('');
   const [toRemove, setToRemove] = useState<Domain | null>(null);
+  const [toPromote, setToPromote] = useState<Domain | null>(null);
 
-  const { data: domains, isLoading, error } = useQuery({
+  const {
+    data: domains,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['domains'],
     queryFn: () => domainsApi.list(),
   });
@@ -51,6 +56,14 @@ export default function DomainsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['domains'] }),
   });
 
+  const setPrimary = useMutation({
+    mutationFn: (id: string) => domainsApi.setPrimary(id),
+    onSuccess: async () => {
+      setToPromote(null);
+      await qc.invalidateQueries({ queryKey: ['domains'] });
+    },
+  });
+
   const remove = useMutation({
     mutationFn: (id: string) => domainsApi.remove(id),
     onSuccess: async () => {
@@ -64,7 +77,7 @@ export default function DomainsPage() {
     add.mutate();
   }
 
-  const mutationError = [add.error, verify.error, remove.error].find(
+  const mutationError = [add.error, verify.error, setPrimary.error, remove.error].find(
     (e) => e instanceof ApiError,
   ) as ApiError | undefined;
 
@@ -165,7 +178,17 @@ export default function DomainsPage() {
                       Verificar
                     </Button>
                   )}
-                  {!d.isPrimary && (
+                  {d.status === 'ACTIVE' && !d.isPrimary && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={setPrimary.isPending}
+                      onClick={() => setToPromote(d)}
+                    >
+                      Tornar principal
+                    </Button>
+                  )}
+                  {!d.isPrimary && !d.isPlatform && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -183,9 +206,27 @@ export default function DomainsPage() {
       </Card>
 
       <ConfirmDialog
+        open={!!toPromote}
+        title="Tornar este o endereço principal?"
+        description={
+          toPromote
+            ? toPromote.isPlatform
+              ? `${toPromote.hostname} volta a ser o endereço oficial do site. Os domínios próprios continuam funcionando, mas passam a redirecionar para ele.`
+              : `${toPromote.hostname} vira o endereço oficial do site: os outros endereços (inclusive o subdomínio) passam a redirecionar para ele, e o Google indexa só este. Pode levar até 1 minuto para refletir.`
+            : undefined
+        }
+        confirmLabel="Tornar principal"
+        pending={setPrimary.isPending}
+        onConfirm={() => toPromote && setPrimary.mutate(toPromote.id)}
+        onCancel={() => setToPromote(null)}
+      />
+
+      <ConfirmDialog
         open={!!toRemove}
         title="Remover domínio?"
-        description={toRemove ? `${toRemove.hostname} deixará de responder pelo seu site.` : undefined}
+        description={
+          toRemove ? `${toRemove.hostname} deixará de responder pelo seu site.` : undefined
+        }
         confirmLabel="Remover"
         destructive
         pending={remove.isPending}

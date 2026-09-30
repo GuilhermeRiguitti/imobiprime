@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { billingAccess, isSiteOnline } from '../../common/billing-access';
 
-type ResolvedTenant = { id: string; slug: string; name: string };
+type ResolvedTenant = { id: string; slug: string; name: string; canonicalHost: string };
 
 export interface PublicPropertyFilters {
   page?: number;
@@ -19,40 +21,76 @@ export interface PublicPropertyFilters {
 /**
  * Camada pública (consumida pelo apps/site). Resolve o tenant por hostname
  * (subdomínio ou domínio custom, via tabela Domain ACTIVE) com fallback por slug
- * (útil em dev). SÓ expõe dados públicos de tenants ACTIVE.
+ * (útil em dev). SÓ expõe dados públicos de tenants com o site no ar: ACTIVE,
+ * ou PAST_DUE dentro da carência de billing (ADR-024).
  */
 @Injectable()
 export class PublicService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly platformDomain: string;
+  private readonly graceDays: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    this.platformDomain = config.get<string>('platformDomain', 'imobimaster.com.br');
+    this.graceDays = config.get<number>('billing.graceDays', 7);
+  }
+
+  /** Site no ar: ACTIVE ou PAST_DUE dentro da carência (ADR-024). */
+  private isOnline(tenant: { status: string; pastDueSince: Date | null }): boolean {
+    return isSiteOnline(billingAccess(tenant, this.graceDays).access);
+  }
 
   private async resolveTenant(host: string): Promise<ResolvedTenant> {
     if (!host) throw new NotFoundException('Host não informado');
 
+    // Só o principal ACTIVE interessa para o canonical: um principal que caiu
+    // (DNS removido, SSL expirado) não pode virar destino de redirect.
+    const tenantSelect = {
+      id: true,
+      slug: true,
+      name: true,
+      status: true,
+      pastDueSince: true,
+      domains: {
+        where: { isPrimary: true, status: 'ACTIVE' as const },
+        select: { hostname: true },
+        take: 1,
+      },
+    };
+
     const domain = await this.prisma.domain.findUnique({
       where: { hostname: host },
-      select: {
-        status: true,
-        tenant: { select: { id: true, slug: true, name: true, status: true } },
-      },
+      select: { status: true, tenant: { select: tenantSelect } },
     });
 
     let tenant =
-      domain && domain.status === 'ACTIVE' && domain.tenant.status === 'ACTIVE'
-        ? domain.tenant
-        : null;
+      domain && domain.status === 'ACTIVE' && this.isOnline(domain.tenant) ? domain.tenant : null;
 
     if (!tenant) {
       const bySlug = await this.prisma.tenant.findUnique({
         where: { slug: host },
-        select: { id: true, slug: true, name: true, status: true },
+        select: tenantSelect,
       });
-      if (bySlug && bySlug.status === 'ACTIVE') tenant = bySlug;
+      if (bySlug && this.isOnline(bySlug)) tenant = bySlug;
     }
 
     if (!tenant) {
       throw new NotFoundException('Imobiliária não encontrada ou indisponível');
     }
-    return { id: tenant.id, slug: tenant.slug, name: tenant.name };
+    return {
+      id: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      canonicalHost: tenant.domains[0]?.hostname ?? `${tenant.slug}.${this.platformDomain}`,
+    };
+  }
+
+  /** Só o hostname canônico — o middleware do site consulta isto a cada request. */
+  async getCanonicalHost(host: string) {
+    const { canonicalHost } = await this.resolveTenant(host);
+    return { canonicalHost };
   }
 
   async getSite(host: string) {
@@ -109,9 +147,7 @@ export class PublicService {
           }
         : {}),
       // `address` é Json — filtra cidade pelo path do objeto.
-      ...(filters.city
-        ? { address: { path: ['city'], string_contains: filters.city } }
-        : {}),
+      ...(filters.city ? { address: { path: ['city'], string_contains: filters.city } } : {}),
       ...(filters.q
         ? {
             OR: [

@@ -32,14 +32,17 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
+      # ADR-018: o schema declara directUrl; o Prisma CLI exige a env mesmo
+      # quando as duas URLs apontam para o mesmo banco (sem pooler no CI).
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
       SESSION_SECRET: ci-only-session-secret-with-32-chars!!
 
     steps:
       - uses: actions/checkout@v4
 
+      # Sem `version`: a action lê o `packageManager` do package.json. Declarar
+      # nos dois lugares faz a action recusar ("Multiple versions of pnpm").
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -65,11 +68,14 @@ jobs:
       - name: Migrations
         run: pnpm --filter @imobimaster/api exec prisma migrate deploy
 
+      # Reporter github-actions: cada teste que falha vira anotação no PR,
+      # sem precisar abrir o log inteiro do job. `exec jest` (e não `test`)
+      # porque o pnpm trata `--reporters` como opção dele e aborta.
       - name: Testes unitários (API)
-        run: pnpm --filter @imobimaster/api test
+        run: pnpm --filter @imobimaster/api exec jest --reporters=default --reporters=github-actions
 
       - name: Testes e2e (isolamento multi-tenant)
-        run: pnpm --filter @imobimaster/api test:e2e
+        run: pnpm --filter @imobimaster/api exec jest --config ./test/jest-e2e.json --reporters=default --reporters=github-actions
 
       - name: Build (api + admin + site)
         run: pnpm build

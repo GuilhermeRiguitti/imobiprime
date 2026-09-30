@@ -59,18 +59,19 @@ Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a sua 
 
 ## 5. Tabela Domain
 
-- `hostname` único, `isPrimary`, `status` (PENDING/VERIFYING/ACTIVE/ERROR).
+- `hostname` único (gravado em minúsculas), `isPrimary`, `status` (PENDING/VERIFYING/ACTIVE/ERROR).
 - Um tenant pode ter: 1 subdomínio (sempre) + N domínios próprios.
-- O `isPrimary` define o canonical para SEO (evitar conteúdo duplicado).
+- O subdomínio `{slug}.{PLATFORM_DOMAIN}` é **gerenciado pela plataforma**: criado no onboarding, não pode ser removido nem vai para a Cloudflare for SaaS. Hostnames sob `PLATFORM_DOMAIN` são recusados em `POST /domains` (senão um tenant reservaria o subdomínio de um slug alheio). A API marca esses registros com `isPlatform: true`.
+- O `isPrimary` define o canonical para SEO (evitar conteúdo duplicado). Trocar: `PATCH /domains/:id/primary` (ADMIN; só domínio ACTIVE; troca atômica).
 
 ## 6. SEO e canonical com múltiplos domínios
 
-- Definir **um** hostname canônico por tenant (`isPrimary`).
-- `rel=canonical` sempre aponta para o primário.
-- Redirecionar subdomínio → domínio próprio quando este estiver ACTIVE (301), se o cliente quiser.
+- Definir **um** hostname canônico por tenant: o `isPrimary` **ACTIVE**; se o principal cair de ACTIVE, o canônico volta a ser o subdomínio. A API expõe como `tenant.canonicalHost` (e em `GET /public/canonical-host`).
+- `rel=canonical` sempre aponta para o canônico (`metadataBase` do layout do site); sitemap, robots e JSON-LD também.
+- Redirect **301** de qualquer outro hostname do tenant para o canônico, no `middleware.ts` do site (path e query preservados; só GET/HEAD; fail-open). "Se o cliente quiser" = escolher um domínio próprio como principal — não há flag separada ([ADR-023](02-architecture.md)).
 
 ## 7. Edge cases
 
 - Hostname removido/expirado → site cai em modo "indisponível" + alerta no admin.
 - Slug trocado → manter redirect do antigo por um período.
-- Tenant suspenso (billing) → site responde 402/modo expirado conforme política.
+- Tenant inadimplente (billing) → site segue no ar durante a carência e sai do ar ("site indisponível") quando ela vence ou o tenant é cancelado/suspenso — política no doc 05 §8 / [ADR-024](02-architecture.md).

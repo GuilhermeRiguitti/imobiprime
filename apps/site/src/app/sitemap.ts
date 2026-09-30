@@ -2,13 +2,16 @@ import type { MetadataRoute } from 'next';
 import { getSitemapData } from '@/lib/api';
 import { getSiteHost } from '@/lib/host';
 
-/** Sitemap dinâmico por tenant (resolvido pelo hostname da requisição). */
+/**
+ * Sitemap dinâmico por tenant (resolvido pelo hostname da requisição). As URLs
+ * saem sempre no host canônico: um sitemap listando o subdomínio enquanto o
+ * canonical aponta para o domínio próprio manda sinais contraditórios ao Google.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const host = getSiteHost();
-  const data = await getSitemapData(host);
+  const data = await getSitemapData(getSiteHost());
   if (!data) return [];
 
-  const base = `https://${host}`;
+  const base = `https://${data.tenant.canonicalHost}`;
   const now = new Date();
 
   return [
