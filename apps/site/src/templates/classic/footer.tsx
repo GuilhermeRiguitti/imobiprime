@@ -83,6 +83,11 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
 
         <div className="border-t border-footer-line py-6 text-sm text-on-footer-muted">
           © {new Date().getFullYear()} {tenant.name} — Todos os direitos reservados.
+          {' · '}
+          {/* Canal do titular (LGPD Art. 18): obrigatório em todo template. */}
+          <Link href="/privacidade" className="underline transition hover:text-on-footer">
+            Seus dados (LGPD)
+          </Link>
         </div>
       </Container>
     </footer>

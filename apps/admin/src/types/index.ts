@@ -358,3 +358,45 @@ export type UpdateBrandingInput = Partial<{
   banners: BrandingBanner[];
   socialLinks: BrandingSocialLinks;
 }>;
+
+// ── LGPD — pedidos de titular (API: modules/privacy, ADR-025) ────────────────
+
+export type PrivacyRequestType =
+  | 'ACCESS'
+  | 'CORRECTION'
+  | 'DELETION'
+  | 'PORTABILITY'
+  | 'CONSENT_REVOCATION';
+
+export type PrivacyRequestStatus = 'PENDING_VERIFICATION' | 'OPEN' | 'COMPLETED' | 'REJECTED';
+
+export interface PrivacyRequest {
+  id: string;
+  email: string;
+  name: string | null;
+  type: PrivacyRequestType;
+  details: string | null;
+  status: PrivacyRequestStatus;
+  verifiedAt: string | null;
+  dueAt: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+}
+
+export interface PrivacySubjectData {
+  leads: {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    message: string | null;
+    source: string | null;
+    status: string;
+    consent: boolean;
+    createdAt: string;
+    deletedAt: string | null;
+    property: { title: string } | null;
+  }[];
+  consents: { purpose: string; granted: boolean; createdAt: string }[];
+}

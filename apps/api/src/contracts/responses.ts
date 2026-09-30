@@ -227,3 +227,16 @@ export class PresignedUploadResponse {
   @ApiPropertyOptional({ description: 'true quando o R2 não está configurado' })
   mock?: boolean;
 }
+
+// ── LGPD — pedidos do titular ────────────────────────────────────────────────
+
+/** Resposta genérica: nunca revela se o e-mail tem dados no tenant. */
+export class PrivacyRequestAcceptedResponse {
+  @ApiProperty({ example: true }) ok!: boolean;
+}
+
+export class PrivacyRequestVerifiedResponse {
+  @ApiProperty({ example: true }) ok!: boolean;
+  @ApiProperty({ description: 'Imobiliária responsável (controladora) pelo pedido.' })
+  tenantName!: string;
+}

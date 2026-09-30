@@ -42,7 +42,11 @@ export class PublicService {
     return isSiteOnline(billingAccess(tenant, this.graceDays).access);
   }
 
-  private async resolveTenant(host: string): Promise<ResolvedTenant> {
+  /**
+   * Resolve o tenant de um host do site, só se o site estiver no ar. Público
+   * porque outros módulos que atendem o site (privacy) precisam da mesma regra.
+   */
+  async resolveTenant(host: string): Promise<ResolvedTenant> {
     if (!host) throw new NotFoundException('Host não informado');
 
     // Só o principal ACTIVE interessa para o canonical: um principal que caiu

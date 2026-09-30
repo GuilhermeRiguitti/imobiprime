@@ -76,6 +76,34 @@ export class EmailService {
     return this.send(to, subject, html);
   }
 
+  /**
+   * LGPD: confirmação do pedido do titular. Vai para o e-mail informado no
+   * pedido — é isso que prova que quem pediu é o dono do e-mail.
+   */
+  async sendPrivacyVerificationEmail(
+    to: string,
+    tenantName: string,
+    typeLabel: string,
+    confirmUrl: string,
+  ) {
+    const subject = `Confirme sua solicitação de dados — ${tenantName}`;
+    const html = this.privacyVerificationTemplate(tenantName, typeLabel, confirmUrl);
+    return this.send(to, subject, html);
+  }
+
+  /** LGPD: avisa o ADMIN do tenant (controlador) de um pedido confirmado. */
+  async sendPrivacyRequestNotice(
+    to: string,
+    tenantName: string,
+    typeLabel: string,
+    dueAt: Date,
+    adminUrl: string,
+  ) {
+    const subject = `Solicitação LGPD de titular — responder até ${dueAt.toLocaleDateString('pt-BR')}`;
+    const html = this.privacyNoticeTemplate(tenantName, typeLabel, dueAt, adminUrl);
+    return this.send(to, subject, html);
+  }
+
   private async send(to: string, subject: string, html: string) {
     if (!this.resend) {
       this.logger.log(`[EMAIL MOCK] Para: ${to} | Assunto: ${subject}`);
@@ -163,6 +191,41 @@ export class EmailService {
         <p>Entre com sua conta existente para acessar o painel.</p>
         <a href="${loginUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
           Acessar painel
+        </a>
+      </div>
+    `;
+  }
+
+  private privacyVerificationTemplate(tenantName: string, typeLabel: string, url: string): string {
+    return `
+      <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #2563eb;">Confirme sua solicitação</h2>
+        <p>Recebemos um pedido de <strong>${escapeHtml(typeLabel)}</strong> referente aos seus dados pessoais junto a <strong>${escapeHtml(tenantName)}</strong>.</p>
+        <p>Para protegermos seus dados, só damos andamento depois que você confirmar que este e-mail é seu. O link expira em <strong>72 horas</strong>.</p>
+        <a href="${url}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
+          Confirmar solicitação
+        </a>
+        <p style="color:#6b7280;font-size:12px;margin-top:24px;">
+          Se você não fez este pedido, ignore este e-mail — nada será feito com seus dados.
+          <br/>Link: ${url}
+        </p>
+      </div>
+    `;
+  }
+
+  private privacyNoticeTemplate(
+    tenantName: string,
+    typeLabel: string,
+    dueAt: Date,
+    adminUrl: string,
+  ): string {
+    return `
+      <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #2563eb;">Nova solicitação de titular (LGPD)</h2>
+        <p>Um titular confirmou um pedido de <strong>${escapeHtml(typeLabel)}</strong> para <strong>${escapeHtml(tenantName)}</strong>.</p>
+        <p>Como controladora dos dados, a imobiliária deve responder até <strong>${dueAt.toLocaleDateString('pt-BR')}</strong> (15 dias).</p>
+        <a href="${adminUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
+          Ver solicitação
         </a>
       </div>
     `;

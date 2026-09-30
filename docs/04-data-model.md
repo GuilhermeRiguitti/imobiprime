@@ -18,6 +18,7 @@
 - **AuditLog** — auditoria de ações sensíveis.
 - **WebhookEvent** — idempotência de eventos Stripe.
 - **ActionToken** — token de uso único para convite de equipe e reset de senha (ADR-014).
+- **PrivacyRequest** — pedido do titular de um lead (LGPD Art. 18); guarda só o hash do token de confirmação (ADR-025).
 
 ## 2. Diagrama de relações (texto)
 

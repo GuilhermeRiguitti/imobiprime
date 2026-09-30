@@ -28,6 +28,7 @@ import { BrandingModule } from './modules/branding/branding.module';
 import { DomainsModule } from './modules/domains/domains.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
 import { PublicModule } from './modules/public/public.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { PlatformModule } from './modules/platform/platform.module';
 
@@ -92,6 +93,7 @@ import { PlatformModule } from './modules/platform/platform.module';
     DomainsModule,
     MarketingModule,
     PublicModule,
+    PrivacyModule,
     MetricsModule,
     PlatformModule,
   ],

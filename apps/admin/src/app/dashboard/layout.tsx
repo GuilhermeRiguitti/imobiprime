@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Visão geral' },
   { href: '/dashboard/properties', label: 'Imóveis', permission: 'property.view' },
   { href: '/dashboard/leads', label: 'Leads', permission: 'lead.view' },
+  { href: '/dashboard/privacy', label: 'LGPD — titulares', permission: 'privacy.manage' },
   { href: '/dashboard/branding', label: 'Marca & Site', permission: 'branding.edit' },
   { href: '/dashboard/marketing', label: 'Marketing & SEO', permission: 'marketing.view' },
   { href: '/dashboard/team', label: 'Equipe', permission: 'team.manage' },

@@ -30,6 +30,7 @@
 | Leads — ver                                 |  ✅   |    ✅     |   ✅   |    ✅     |
 | Leads — gerenciar (status)                  |  ✅   |    ✅     |   —    |    ✅     |
 | Leads — remover (LGPD)                      |  ✅   |     —     |   —    |     —     |
+| Pedidos de titular LGPD (ver/atender)       |  ✅   |     —     |   —    |     —     |
 
 > Pelo menos **um ADMIN** sempre deve existir no tenant (guard impede remover/rebaixar o último). MARKETING é pensado p/ agência/funcionário de marketing: acesso a tudo administrável de marketing, **sem** nada sensível do tenant.
 

@@ -88,6 +88,7 @@ apps/api/
 - `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug). Todas devolvem `tenant.canonicalHost` (ADR-023).
 - `GET /api/v1/public/canonical-host?host=` — consulta leve do `middleware.ts` do site para o redirect 301.
 - `PATCH /api/v1/domains/:id/primary` — troca o domínio canônico (ADMIN, só ACTIVE).
+- `POST /api/v1/public/privacy-requests` · `/public/privacy-requests/verify` — titular pede e confirma por e-mail; `/privacy-requests/*` — atendimento pelo ADMIN (ADR-025). Todo template da vitrine precisa do link "Seus dados (LGPD)" para `/privacidade`.
 - `GET /api/v1/tenants/public-config?hostname=` — config pública por hostname.
 - `GET /api/v1/auth/me` · `/auth/memberships` · `POST /auth/select-tenant` — bootstrap + picker de tenant do admin.
 - `POST /api/v1/onboarding/complete` — fluxo pós-checkout. `POST /api/v1/onboarding/dev/mock-checkout` — dev (sem Stripe).

@@ -48,13 +48,19 @@ Mapear cada tratamento a uma base:
 
 Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 
-- [ ] **Confirmação e acesso** aos dados.
-- [ ] **Correção** de dados incompletos/incorretos.
-- [ ] **Anonimização/eliminação** (Art. 18, IV e VI).
-- [ ] **Portabilidade** (exportar dados — pode ser fase 2).
-- [ ] **Revogação de consentimento**.
-- Endpoint/processo: `POST /privacy/requests` → cria ticket → SLA de resposta (até 15 dias).
-- Como **operador**, encaminhar à imobiliária (controladora) os pedidos que cheguem a você.
+Implementado para os **dados de lead** (onde a imobiliária é controladora) — [ADR-025](02-architecture.md):
+
+- [x] **Confirmação e acesso** — exportação JSON dos leads e consentimentos do titular.
+- [x] **Correção** — edição de nome/e-mail/telefone dos leads do titular, dentro do pedido.
+- [x] **Anonimização/eliminação** (Art. 18, IV e VI) — anonimiza os leads (ficam nas métricas como "Titular anonimizado") e troca o e-mail dos `ConsentRecord` por um hash, preservando a prova de consentimento.
+- [x] **Portabilidade** — mesma exportação JSON.
+- [x] **Revogação de consentimento** — via anonimização, ou recusa motivada se houver outra base legal.
+
+**Fluxo:** o titular pede em `/privacidade` no site do tenant (link "Seus dados (LGPD)" no rodapé de todo template) → `POST /public/privacy-requests` grava o pedido e envia um link de confirmação ao e-mail informado → o titular confirma por **botão** (abrir o link não confirma: scanners de e-mail abrem URLs sozinhos) → o pedido vira `OPEN` com prazo de **15 dias** e os ADMINs do tenant são avisados → o ADMIN atende em `/dashboard/privacy` (tudo auditado no `AuditLog`, sem copiar o dado pessoal para o log).
+
+- A confirmação por e-mail é o que prova a identidade: sem ela, qualquer pessoa pediria a exclusão dos dados de outra só sabendo o e-mail. Pedidos não confirmados não aparecem no painel.
+- A resposta pública é sempre a mesma, exista ou não o e-mail na base.
+- **Fora do escopo ainda:** dados de **assinantes** (usuários do painel), onde a ImobiMaster é controladora — hoje atendidos manualmente pelo canal do encarregado (§9).
 
 ## 6. Minimização, retenção e expurgo
 
@@ -99,7 +105,7 @@ Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 - [ ] Banner de consentimento funcional e bloqueando scripts antes do aceite.
 - [ ] ConsentRecord gravando todas as escolhas.
 - [ ] Política, Termos, DPA e Política de Cookies publicados e versionados.
-- [ ] Canal e processo para direitos do titular.
+- [x] Canal e processo para direitos do titular (leads — ADR-025; assinantes: manual via encarregado).
 - [ ] Retenção/expurgo definidos e implementados.
 - [ ] Lista de sub-operadores e transferências internacionais documentada.
 - [ ] Encarregado nomeado e contato publicado.

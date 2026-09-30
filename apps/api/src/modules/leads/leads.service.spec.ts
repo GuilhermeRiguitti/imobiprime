@@ -26,14 +26,18 @@ describe('LeadsService.create (rota pública)', () => {
   beforeEach(() => {
     prisma = makePrisma();
     email = makeEmail();
-    service = new LeadsService(prisma as never, email as never);
+    service = new LeadsService(
+      prisma as never,
+      email as never,
+      {
+        get: (_k: string, def?: unknown) => def,
+      } as never,
+    );
   });
 
   it('rejeita tenant inexistente com 404 (não 500 de FK)', async () => {
     prisma.tenant.findUnique.mockResolvedValue(null);
-    await expect(service.create('nao-existe', baseDto)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.create('nao-existe', baseDto)).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.lead.create).not.toHaveBeenCalled();
   });
 
@@ -72,5 +76,16 @@ describe('LeadsService.create (rota pública)', () => {
     prisma.membership.findMany.mockRejectedValue(new Error('smtp down'));
 
     await expect(service.create('t1', baseDto)).resolves.toMatchObject({ id: 'l1' });
+  });
+
+  it('recusa lead de tenant com a carência de billing vencida (site fora do ar)', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({
+      id: 't1',
+      status: 'PAST_DUE',
+      pastDueSince: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+    });
+    await expect(service.create('t1', { name: 'X', consent: true })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
