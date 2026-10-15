@@ -45,5 +45,6 @@ A fonte única é [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.pr
 - **Índices por `tenantId`** em todas as tabelas multi-tenant.
 - **RLS (fase 2):** mover isolamento para o Postgres via Row-Level Security.
 - **Decimais de preço:** usar `Decimal`, nunca `Float`.
+- **`Tenant.leadRetentionMonths`:** retenção de leads do tenant (6–120 meses; `null` = padrão da plataforma) — ADR-026.
 - **`Tenant.pastDueSince`:** início da inadimplência atual, base da carência de billing — gravado só na entrada em PAST_DUE (ADR-024).
 - **`Domain.isPrimary`:** exatamente um por tenant; só domínio ACTIVE pode ser principal (ADR-023).

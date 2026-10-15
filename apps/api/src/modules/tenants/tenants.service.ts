@@ -34,7 +34,14 @@ export class TenantsService {
     const tenant = await this.prisma.tenant.update({
       where: { id: tenantId },
       data: dto,
-      select: { id: true, slug: true, name: true, status: true, updatedAt: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        status: true,
+        leadRetentionMonths: true,
+        updatedAt: true,
+      },
     });
 
     await this.prisma.auditLog.create({

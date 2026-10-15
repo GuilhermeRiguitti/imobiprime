@@ -65,17 +65,25 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 ## 6. Minimização, retenção e expurgo
 
 - Coletar só o necessário (nome, contato, mensagem, imóvel de interesse).
-- **Retenção configurável** por tenant (ex.: leads inativos expurgados após X meses).
-- **Soft delete** + rotina de expurgo definitivo.
-- Documentar prazos de retenção por tipo de dado.
+- **Retenção configurável** por tenant e **expurgo** automático — rotina diária às 03h ([ADR-026](02-architecture.md)).
+- **Anonimização** segue a mesma regra do pedido do titular (`apps/api/src/modules/privacy/anonymize.ts`).
+
+**Prazos por tipo de dado:**
+
+| Dado                                         | Prazo                                                            | O que acontece                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Lead (nome, e-mail, telefone, mensagem, UTM) | sem interação por `leadRetentionMonths` (padrão 24, faixa 6–120) | anonimizado; o lead segue nas métricas como "Titular anonimizado"    |
+| Lead removido no painel (soft delete)        | 30 dias após a remoção (`PURGE_DELETED_AFTER_DAYS`)              | apagado definitivamente                                              |
+| `ConsentRecord` de titular sem lead ativo    | junto com a anonimização do último lead dele                     | e-mail vira `anon:<sha256>`; IP e user-agent apagados; prova mantida |
+| Pedido LGPD não confirmado                   | 7 dias                                                           | apagado (só guardava o e-mail de quem não confirmou)                 |
+| Pedido LGPD atendido/recusado                | mantido (prova de atendimento)                                   | e-mail pseudonimizado quando o titular é anonimizado                 |
+| Dados de assinante, billing, `AuditLog`      | não automatizado                                                 | obrigação fiscal/contratual; definir com o jurídico antes do go-live |
 
 ## 7. Segurança e incidentes (Art. 46–48)
 
 - Criptografia em trânsito (TLS) e em repouso (banco/storage).
 - Controle de acesso (RBAC), logs de auditoria, segregação por tenant.
-- **Plano de resposta a incidente:** ao detectar vazamento, notificar a ANPD e os
-  titulares afetados em prazo razoável; se você for operador, **comunicar imediatamente
-  a controladora** (a imobiliária). Ver runbook em [10](10-security.md).
+- **Plano de resposta a incidente:** processo, prazos (ANPD em 3 dias úteis — Res. CD/ANPD 15/2024) e registro obrigatório de 5 anos em [10 §9](10-security.md). Como operadores dos leads, avisamos a imobiliária sem demora.
 
 ## 8. Sub-operadores e transferência internacional
 
@@ -106,8 +114,8 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 - [ ] ConsentRecord gravando todas as escolhas.
 - [ ] Política, Termos, DPA e Política de Cookies publicados e versionados.
 - [x] Canal e processo para direitos do titular (leads — ADR-025; assinantes: manual via encarregado).
-- [ ] Retenção/expurgo definidos e implementados.
+- [x] Retenção/expurgo definidos e implementados para leads (ADR-026); assinantes/billing/audit a definir com o jurídico.
 - [ ] Lista de sub-operadores e transferências internacionais documentada.
 - [ ] Encarregado nomeado e contato publicado.
 - [ ] Criptografia em trânsito e repouso confirmada.
-- [ ] Plano de incidente documentado e testado.
+- [~] Plano de incidente documentado ([10 §9](10-security.md)); falta **testar** (simulado) e criar o documento de registro.

@@ -4,7 +4,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { ANONYMIZED_NAME, PrivacyService } from './privacy.service';
+import { PrivacyService } from './privacy.service';
+import { ANONYMIZED_NAME } from './anonymize';
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
 const tenant = { id: 't1', slug: 'demo', name: 'Central Imóveis', canonicalHost: 'central.com.br' };

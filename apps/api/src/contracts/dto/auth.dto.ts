@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsNotEmpty, IsString, Matches, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+} from 'class-validator';
 import { ROLES, asEnum, type Role } from '../enums';
 import { HEX_COLOR_REGEX, IsOptionalNotNull, IsTenantSlug } from '../common';
 
@@ -149,6 +160,18 @@ export class UpdateTenantInput {
   @IsString()
   @IsNotEmpty()
   name?: string;
+
+  /**
+   * Meses sem interação até anonimizar um lead (LGPD, ADR-026). `null` volta
+   * ao padrão da plataforma. Piso de 6 meses: menos que isso apagaria leads
+   * ainda em negociação.
+   */
+  @ApiPropertyOptional({ nullable: true, type: Number, minimum: 6, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(6)
+  @Max(120)
+  leadRetentionMonths?: number | null;
 }
 
 export class InviteMemberInput {
