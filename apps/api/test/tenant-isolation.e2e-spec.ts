@@ -39,6 +39,10 @@ describe('Isolamento entre tenants (e2e)', () => {
     return Array.isArray(cookies) ? cookies.join('; ') : String(cookies);
   }
 
+  // IP do visitante repassado pelo site (ADR-027) — precisa existir antes do boot.
+  const SITE_SECRET = 'e2e-site-secret-'.padEnd(40, 'x');
+  process.env.SITE_API_SECRET = SITE_SECRET;
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication({ rawBody: true });
@@ -248,5 +252,22 @@ describe('Isolamento entre tenants (e2e)', () => {
     const lead = await prisma.lead.findUnique({ where: { id: leadA.id } });
     expect(lead?.email).toBeNull();
     expect(lead?.name).toBe('Titular anonimizado');
+  });
+  // ─── Rate limit por visitante (ADR-027) ────────────────────────────────────
+
+  it('rate limit do lead público conta por visitante, não pelo servidor do site', async () => {
+    const post = (ip: string) =>
+      request(app.getHttpServer())
+        .post('/api/v1/leads')
+        .set('x-tenant-id', tenantA.id)
+        .set('x-site-secret', SITE_SECRET)
+        .set('x-client-ip', ip)
+        .send({ name: 'Visitante', consent: false });
+
+    // Limite da rota: 5/min por IP. O visitante 1 estoura…
+    for (let i = 0; i < 5; i++) await post('203.0.113.1').expect(201);
+    await post('203.0.113.1').expect(429);
+    // …e o visitante 2, vindo do MESMO servidor do site, não é afetado.
+    await post('203.0.113.2').expect(201);
   });
 });

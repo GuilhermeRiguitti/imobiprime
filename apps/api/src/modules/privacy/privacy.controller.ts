@@ -5,7 +5,6 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
-  Ip,
   Param,
   Patch,
   Post,
@@ -23,6 +22,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { PrivacyService } from './privacy.service';
 import { Public } from '../../common/decorators/public.decorator';
+import { ClientIp } from '../../common/client-ip';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -59,7 +59,7 @@ export class PrivacyController {
   @Throttle({ short: { ttl: 60_000, limit: 3 }, long: { ttl: 3_600_000, limit: 20 } })
   create(
     @Body() dto: CreatePrivacyRequestInput,
-    @Ip() ip: string,
+    @ClientIp() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
     return this.privacy.create(dto, ip, userAgent);

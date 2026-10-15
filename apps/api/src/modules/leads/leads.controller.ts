@@ -10,22 +10,18 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  Ip,
   Headers,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiCookieAuth, ApiHeader } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { LeadsService } from './leads.service';
 import { Public } from '../../common/decorators/public.decorator';
+import { ClientIp } from '../../common/client-ip';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { TenantCtx, TenantContext } from '../../common/decorators/tenant-context.decorator';
-import {
-  CreateLeadInput,
-  UpdateLeadStatusInput,
-  LeadFilters,
-} from '../../contracts';
+import { CreateLeadInput, UpdateLeadStatusInput, LeadFilters } from '../../contracts';
 
 @ApiTags('Leads')
 @Controller('leads')
@@ -41,7 +37,7 @@ export class LeadsController {
   async create(
     @Headers('x-tenant-id') tenantId: string,
     @Body() dto: CreateLeadInput,
-    @Ip() ip: string,
+    @ClientIp() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
     return this.leadsService.create(tenantId, dto, ip, userAgent);
@@ -53,10 +49,7 @@ export class LeadsController {
   @ApiHeader({ name: 'x-tenant-id', required: true })
   @UseGuards(TenantGuard, RolesGuard)
   @Roles('ADMIN', 'MODERADOR', 'EDITOR', 'MARKETING')
-  async findAll(
-    @TenantCtx() ctx: TenantContext,
-    @Query() filters: LeadFilters,
-  ) {
+  async findAll(@TenantCtx() ctx: TenantContext, @Query() filters: LeadFilters) {
     return this.leadsService.findAll(ctx.tenantId, filters);
   }
 

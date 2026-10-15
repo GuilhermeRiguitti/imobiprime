@@ -83,9 +83,7 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 
 - Criptografia em trânsito (TLS) e em repouso (banco/storage).
 - Controle de acesso (RBAC), logs de auditoria, segregação por tenant.
-- **Plano de resposta a incidente:** ao detectar vazamento, notificar a ANPD e os
-  titulares afetados em prazo razoável; se você for operador, **comunicar imediatamente
-  a controladora** (a imobiliária). Ver runbook em [10](10-security.md).
+- **Plano de resposta a incidente:** processo, prazos (ANPD em 3 dias úteis — Res. CD/ANPD 15/2024) e registro obrigatório de 5 anos em [10 §9](10-security.md). Como operadores dos leads, avisamos a imobiliária sem demora.
 
 ## 8. Sub-operadores e transferência internacional
 
@@ -120,4 +118,4 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 - [ ] Lista de sub-operadores e transferências internacionais documentada.
 - [ ] Encarregado nomeado e contato publicado.
 - [ ] Criptografia em trânsito e repouso confirmada.
-- [ ] Plano de incidente documentado e testado.
+- [~] Plano de incidente documentado ([10 §9](10-security.md)); falta **testar** (simulado) e criar o documento de registro.

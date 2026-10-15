@@ -38,6 +38,11 @@ async function bootstrap() {
   const corsOrigins = corsOriginsStr.split(',').map((o) => o.trim());
 
   // ─── Security ───────────────────────────────────────────────────────────────
+  // Proxy da hospedagem na frente: sem isto req.ip é o IP do proxy e o rate
+  // limit junta todos os usuários num balde só (ADR-027).
+  const trustProxyHops = configService.get<number>('trustProxyHops', 0);
+  if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
+
   app.use(helmet());
 
   // CORS com credenciais: aceita as origens configuradas + qualquer subdomínio

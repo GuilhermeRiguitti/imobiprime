@@ -34,8 +34,7 @@ export default () => ({
 
   app: {
     url: process.env.APP_URL ?? 'http://localhost:3002',
-    onboardingUrl:
-      process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
+    onboardingUrl: process.env.APP_ONBOARDING_URL ?? 'http://localhost:3002/onboarding',
   },
 
   // Vitrine pública (apps/site): usada para disparar revalidação ISR ao salvar
@@ -43,7 +42,18 @@ export default () => ({
   site: {
     url: process.env.SITE_URL ?? '',
     revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
+    // Autentica o IP do visitante que o site repassa em x-client-ip (ADR-027).
+    // Sem ele, o throttle das rotas públicas conta o servidor do site.
+    apiSecret: process.env.SITE_API_SECRET ?? '',
   },
+
+  // Saltos de proxy confiáveis na frente da API (Railway = 1; + Cloudflare
+  // proxied = 2). Sem isso req.ip é o IP do proxy — todos os usuários caem no
+  // mesmo balde de rate limit (ADR-027).
+  trustProxyHops: parseInt(
+    process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === 'production' ? '1' : '0'),
+    10,
+  ),
 
   // Redis (rate limiting distribuído). Sem REDIS_URL o throttler fica in-memory
   // (suficiente em instância única; multi-instância EXIGE Redis).
