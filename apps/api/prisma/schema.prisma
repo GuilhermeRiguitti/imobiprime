@@ -47,6 +47,9 @@ model Tenant {
   // Início da inadimplência atual (entrada em PAST_DUE); null fora dela.
   // Base da carência de billing (BILLING_GRACE_DAYS, ADR-024).
   pastDueSince DateTime?
+  // Meses sem interação até o lead ser anonimizado (LGPD, ADR-026).
+  // null = padrão da plataforma (LEAD_RETENTION_MONTHS).
+  leadRetentionMonths Int?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -59,6 +62,7 @@ model Tenant {
   leads            Lead[]
   marketing        MarketingConfig?
   consentRecords   ConsentRecord[]
+  privacyRequests  PrivacyRequest[]
   auditLogs        AuditLog[]
   onboardingTokens OnboardingToken[]
 }
@@ -345,6 +349,40 @@ model ConsentRecord {
 }
 
 // ─── Audit ────────────────────────────────────────────────────────────────────
+
+// ─── LGPD — direitos do titular (Art. 18) ──────────────────────────────────────
+// Pedido do titular de um lead ao controlador (a imobiliária/tenant). A
+// ImobiMaster é operadora: só registra, verifica o e-mail e entrega ao tenant.
+// Ver docs/09 §5 e ADR-025.
+model PrivacyRequest {
+  id       String @id @default(cuid())
+  tenantId String
+  email    String // do titular — chave para achar leads/consentimentos
+  name     String?
+  type     String // ACCESS | CORRECTION | DELETION | PORTABILITY | CONSENT_REVOCATION
+  details  String?
+  // PENDING_VERIFICATION → OPEN → COMPLETED | REJECTED
+  status   String @default("PENDING_VERIFICATION")
+
+  // Confirmação por e-mail: guarda só o hash (sha256) do token.
+  verifyTokenHash String?   @unique
+  verifyExpiresAt DateTime?
+  verifiedAt      DateTime?
+  dueAt           DateTime? // prazo de resposta (verifiedAt + 15 dias)
+
+  resolvedAt     DateTime?
+  resolvedById   String?
+  resolutionNote String?
+
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
 
 model AuditLog {
   id        String   @id @default(cuid())

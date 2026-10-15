@@ -18,4 +18,5 @@ export * from './dto/property.dto';
 export * from './dto/lead.dto';
 export * from './dto/branding.dto';
 export * from './dto/misc.dto';
+export * from './dto/privacy.dto';
 export * from './responses';

@@ -35,6 +35,8 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 - ✅ Webhook idempotente **claim-first** (race-safe) + reuso de token em retry; ✅ provisionamento; ✅ onboarding por token; ✅ Customer Portal; ✅ sincronização de status.
 - ✅ **Limites de plano** (`PLAN_LIMITS`: priceId → quotas) com enforcement e exibição no admin.
 - ✅ Testes unitários do webhook (assinatura inválida, idempotência, retry) com payloads assinados.
+- ✅ **Carência de inadimplência** (2026-09-27, [ADR-024](02-architecture.md)): PAST_DUE mantém site e admin por `BILLING_GRACE_DAYS`; vencida, site sai do ar e admin fica restrito à assinatura (402 `BILLING_LOCKED`).
+- ✅ API sobe sem `STRIPE_SECRET_KEY` (cliente Stripe opcional, ADR-017) — antes o boot quebrava sem conta Stripe, derrubando dev e o e2e do CI.
 - **DoD:** 🟡 fluxo coberto por teste + mock-checkout; falta rodada ponta-a-ponta com Stripe test real (Stripe CLI — runbook §3). ⬜ Pricing Table na landing (depende da landing, Fase 7).
 
 ## Fase 4 — Marketing, SEO & Leads — ✅ concluída
@@ -49,14 +51,15 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 
 - ✅ Modelo `Domain` + UI no admin (add/verify/remove + instruções CNAME).
 - ✅ Integração **Cloudflare for SaaS** env-gated (create/status/delete de custom hostnames; ACTIVE quando SSL emitido).
-- ⬜ Canonical/redirects entre subdomínio e domínio próprio (pós-go-live).
+- ✅ Domínio principal canônico + redirect 301 (2026-09-27, [ADR-023](02-architecture.md)): `PATCH /domains/:id/primary`, `rel=canonical`/sitemap/robots no host canônico, 301 no middleware do site. Subdomínio da plataforma protegido contra cadastro por outro tenant.
+- ⬜ Wildcard DNS `*.{PLATFORM_DOMAIN}` (infra, go-live).
 - **DoD:** 🟡 falta validar com zona Cloudflare real servindo domínio com SSL (runbook §3).
 
 ## Fase 6 — LGPD & Hardening — 🟡 parcial
 
 - ✅ `ConsentRecord` + consentimento na captação; ✅ **banner de cookies** com categorias no site.
 - ✅ `AuditLog`; ✅ rate limiting (Redis-ready); ✅ Helmet + CORS; ✅ env validada; ✅ e-mails com escape de HTML; ✅ logs estruturados com redação de cookies; ✅ Sentry opcional.
-- ⬜ Endpoints de direitos do titular; ⬜ retenção/expurgo configurável; ⬜ revisão OWASP formal; 🟡 backups (procedimento no runbook; execução depende do provedor).
+- ✅ Direitos do titular sobre leads (ADR-025); ✅ retenção/expurgo automático (ADR-026); ⬜ revisão OWASP formal; 🟡 backups (procedimento no runbook; execução depende do provedor).
 - ⬜ Política de Privacidade + Termos + DPA **publicados** (rascunhos não-jurídicos em `docs/legal/`; exige revisão de advogado).
 - **DoD:** ⬜ checklists de [09](09-compliance-lgpd.md) e [10](10-security.md) com pendências jurídicas/operacionais.
 

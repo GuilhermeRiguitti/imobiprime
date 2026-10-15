@@ -832,6 +832,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Titular abre um pedido (acesso, correção, eliminação…) — envia e-mail de confirmação */
+        post: operations["PrivacyController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/privacy-requests/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Titular confirma a posse do e-mail (link recebido) */
+        post: operations["PrivacyController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos de titulares confirmados (controlador) */
+        get: operations["PrivacyController_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedido + dados do titular guardados pelo tenant */
+        get: operations["PrivacyController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Encerra o pedido: atendido (COMPLETED) ou recusado com motivo (REJECTED) */
+        patch: operations["PrivacyController_resolve"];
+        trace?: never;
+    };
+    "/privacy-requests/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta os dados do titular (acesso/portabilidade) */
+        get: operations["PrivacyController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{id}/anonymize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anonimiza os dados do titular e encerra o pedido (eliminação/revogação) */
+        post: operations["PrivacyController_anonymize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{id}/leads/{leadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corrige nome/e-mail/telefone de um lead do titular (correção) */
+        patch: operations["PrivacyController_correctLead"];
+        trace?: never;
+    };
     "/metrics/overview": {
         parameters: {
             query?: never;
@@ -925,6 +1045,7 @@ export interface components {
         };
         UpdateTenantInput: {
             name?: string;
+            leadRetentionMonths?: number | null;
         };
         InviteMemberInput: {
             /** Format: email */
@@ -1253,6 +1374,42 @@ export interface components {
         PublicPropertyResponse: {
             tenant: components["schemas"]["TenantPublicResponse"];
             property: components["schemas"]["PropertyResponse"];
+        };
+        CreatePrivacyRequestInput: {
+            /** @description Hostname do site do tenant, ou o slug em dev */
+            host: string;
+            /** Format: email */
+            email: string;
+            name?: string;
+            /** @enum {string} */
+            type: "ACCESS" | "CORRECTION" | "DELETION" | "PORTABILITY" | "CONSENT_REVOCATION";
+            details?: string;
+            website?: string;
+        };
+        PrivacyRequestAcceptedResponse: {
+            /** @example true */
+            ok: boolean;
+        };
+        VerifyPrivacyRequestInput: {
+            token: string;
+        };
+        PrivacyRequestVerifiedResponse: {
+            /** @example true */
+            ok: boolean;
+            /** @description Imobiliária responsável (controladora) pelo pedido. */
+            tenantName: string;
+        };
+        CorrectLeadInput: {
+            name?: string;
+            /** Format: email */
+            email?: string;
+            phone?: string;
+        };
+        ResolvePrivacyRequestInput: {
+            /** @enum {string} */
+            status: "COMPLETED" | "REJECTED";
+            /** @description Obrigatória ao recusar (a LGPD exige motivar a recusa). */
+            note?: string;
         };
     };
     responses: never;
@@ -2562,6 +2719,189 @@ export interface operations {
             };
             /** @description Imóvel não encontrado */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "user-agent": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePrivacyRequestInput"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequestAcceptedResponse"];
+                };
+            };
+        };
+    };
+    PrivacyController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPrivacyRequestInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequestVerifiedResponse"];
+                };
+            };
+        };
+    };
+    PrivacyController_findAll: {
+        parameters: {
+            query?: {
+                status?: "PENDING_VERIFICATION" | "OPEN" | "COMPLETED" | "REJECTED";
+            };
+            header: {
+                "x-tenant-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_findOne: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_resolve: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePrivacyRequestInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_export: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_anonymize: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrivacyController_correctLead: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                id: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectLeadInput"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,4 +1,6 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { billingAccess, isSiteOnline } from '../../common/billing-access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import type {
@@ -18,19 +20,31 @@ const MAX_LEAD_NOTIFICATIONS = 5;
 export class LeadsService {
   private readonly logger = new Logger(LeadsService.name);
 
+  private readonly graceDays: number;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.graceDays = config.get<number>('billing.graceDays', 7);
+  }
 
-  async create(tenantId: string | undefined, dto: CreateLeadInput, ip?: string, userAgent?: string) {
+  async create(
+    tenantId: string | undefined,
+    dto: CreateLeadInput,
+    ip?: string,
+    userAgent?: string,
+  ) {
     // Rota pública: o tenantId vem de header não-autenticado — validar antes de usar.
     if (!tenantId) throw new BadRequestException('Tenant não informado');
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, pastDueSince: true },
     });
-    if (!tenant || !['ACTIVE', 'PAST_DUE'].includes(tenant.status)) {
+    // Só aceita lead enquanto o site do tenant está no ar (ADR-024): com a
+    // carência vencida o site sai do ar e não pode continuar recebendo dados.
+    if (!tenant || !isSiteOnline(billingAccess(tenant, this.graceDays).access)) {
       throw new NotFoundException('Tenant não encontrado');
     }
 
@@ -129,7 +143,12 @@ export class LeadsService {
 
     return {
       data,
-      meta: { total, page: filters.page, limit: filters.limit, totalPages: Math.ceil(total / filters.limit) },
+      meta: {
+        total,
+        page: filters.page,
+        limit: filters.limit,
+        totalPages: Math.ceil(total / filters.limit),
+      },
     };
   }
 

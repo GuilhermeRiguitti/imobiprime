@@ -22,7 +22,8 @@ export type Permission =
   | 'property.view'
   | 'lead.view'
   | 'lead.manage'
-  | 'lead.delete';
+  | 'lead.delete'
+  | 'privacy.manage';
 
 const ADMIN_ALL: Permission[] = [
   'team.manage',
@@ -39,6 +40,8 @@ const ADMIN_ALL: Permission[] = [
   'lead.view',
   'lead.manage',
   'lead.delete',
+  // LGPD: pedidos de titular — só ADMIN (mesma linha "Leads — remover (LGPD)" do doc 10).
+  'privacy.manage',
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
