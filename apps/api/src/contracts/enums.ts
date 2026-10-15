@@ -40,5 +40,23 @@ export type Radius = (typeof RADII)[number];
 export const HEADER_STYLES = ['solid', 'transparent', 'minimal'] as const;
 export type HeaderStyle = (typeof HEADER_STYLES)[number];
 
+/** Direitos do titular (LGPD Art. 18) — ver docs/09 §5. */
+export const PRIVACY_REQUEST_TYPES = [
+  'ACCESS',
+  'CORRECTION',
+  'DELETION',
+  'PORTABILITY',
+  'CONSENT_REVOCATION',
+] as const;
+export type PrivacyRequestType = (typeof PRIVACY_REQUEST_TYPES)[number];
+
+export const PRIVACY_REQUEST_STATUSES = [
+  'PENDING_VERIFICATION',
+  'OPEN',
+  'COMPLETED',
+  'REJECTED',
+] as const;
+export type PrivacyRequestStatus = (typeof PRIVACY_REQUEST_STATUSES)[number];
+
 /** `@IsIn` e `@ApiProperty` pedem array mutável; as tuplas acima são readonly. */
 export const asEnum = <T extends readonly string[]>(values: T): string[] => [...values];

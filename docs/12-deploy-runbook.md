@@ -54,6 +54,8 @@ APP_URL=https://admin.<dominio>
 APP_ONBOARDING_URL=https://admin.<dominio>/onboarding
 SITE_URL=https://<dominio>
 REVALIDATE_SECRET=...   # mesmo valor no projeto do site na Vercel
+SITE_API_SECRET=...     # mesmo valor no site; sem ele o rate limit público conta o servidor do site (ADR-027)
+TRUST_PROXY_HOPS=1      # 2 se o api.<dominio> estiver proxied (nuvem laranja) na Cloudflare
 ```
 
 4. Gerar o domínio público (Settings → Networking) e apontar `api.<dominio>` para ele.
@@ -84,6 +86,7 @@ NEXT_PUBLIC_API_URL=https://api.<dominio>/api/v1
 ```bash
 API_URL=https://api.<dominio>/api/v1
 REVALIDATE_SECRET=...        # igual ao da API
+SITE_API_SECRET=...          # igual ao da API
 IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 ```
 
@@ -107,7 +110,8 @@ IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 3. Webhook para `https://api.<dominio>/webhooks/stripe`, eventos: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → copiar `STRIPE_WEBHOOK_SECRET`; setar `STRIPE_SECRET_KEY`.
 4. As duas chaves são validadas **em par** no boot: definir só uma derruba a API de propósito.
 5. Teste local: `stripe listen --forward-to localhost:3001/webhooks/stripe`. Sem conta: `POST /api/v1/onboarding/dev/mock-checkout`.
-6. Carência de inadimplência: `BILLING_GRACE_DAYS` (padrão 7) — dias em PAST_DUE com site no ar antes de tirá-lo do ar e restringir o admin à assinatura (doc 05 §8). Alinhe com as retentativas configuradas no Smart Retries da Stripe.
+6. Retenção LGPD (ADR-026): `LEAD_RETENTION_MONTHS` (padrão 24), `PURGE_DELETED_AFTER_DAYS` (padrão 30). A rotina roda às 03h (horário de Brasília) dentro da API; com mais de uma réplica, deixe `RETENTION_JOB_ENABLED=true` em só uma (rodar em duas é inofensivo, apenas redundante).
+7. Carência de inadimplência: `BILLING_GRACE_DAYS` (padrão 7) — dias em PAST_DUE com site no ar antes de tirá-lo do ar e restringir o admin à assinatura (doc 05 §8). Alinhe com as retentativas configuradas no Smart Retries da Stripe.
 
 ### Cloudflare R2
 

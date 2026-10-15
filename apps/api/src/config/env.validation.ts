@@ -19,15 +19,15 @@ const EnvSchema = z
     RESEND_API_KEY: z.string().optional(),
     APP_URL: z.string().url().optional(),
     APP_ONBOARDING_URL: z.string().url().optional(),
+    SITE_API_SECRET: z.string().min(32, 'SITE_API_SECRET precisa de >= 32 caracteres').optional(),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
   })
   .passthrough();
 
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
   const parsed = EnvSchema.safeParse(config);
   if (!parsed.success) {
-    const issues = parsed.error.issues
-      .map((i) => `${i.path.join('.')}: ${i.message}`)
-      .join('; ');
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Variáveis de ambiente inválidas — ${issues}`);
   }
 

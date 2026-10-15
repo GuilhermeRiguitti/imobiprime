@@ -95,9 +95,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Banner de consentimento de cookies (categorias). — `ConsentManager` no site (necessários/analytics/marketing; persistido em localStorage) — 2026-07-08.
 - [x] 🔴 Modelo ConsentRecord + registro de consentimento de leads. — `ConsentRecord` modelado + consentimento gravado na captação de lead + banner no site.
 - [~] 🔴 Política de Privacidade + Termos de Uso + DPA (operador/controlador). — **rascunhos não-jurídicos** em [`docs/legal/`](legal/) (2026-07-09); falta revisão de advogado(a) + publicação nos sites.
-- [ ] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação).
-- [~] 🟡 Retenção/expurgo configurável + soft delete. — soft delete (`deletedAt`) em User/Property/Lead; retenção/expurgo configurável pendente.
-- [ ] 🟡 Processo de notificação de incidente (prazo ANPD).
+- [x] 🟡 Endpoints de direitos do titular (acesso, correção, eliminação). — página `/privacidade` no site (link no rodapé) + confirmação por e-mail; painel `/dashboard/privacy` (ADMIN) com exportação JSON, correção de lead, anonimização e recusa motivada; prazo de 15 dias. [ADR-025](02-architecture.md) (2026-09-29).
+- [x] 🟡 Retenção/expurgo configurável + soft delete. — rotina diária (03h, `@nestjs/schedule`): anonimiza lead sem interação há `leadRetentionMonths` (por tenant, 6–120; padrão `LEAD_RETENTION_MONTHS`=24), pseudonimiza consentimentos órfãos, expurga lead removido há 30 dias e pedido LGPD não confirmado há 7. Configurável em Configurações. [ADR-026](02-architecture.md) (2026-09-29).
+- [~] 🟡 Processo de notificação de incidente (prazo ANPD). — processo em [10 §9](10-security.md) (Res. CD/ANPD 15/2024: 3 dias úteis, critérios de risco relevante, registro de 5 anos, papel de operador × controlador) (2026-09-29). Falta: simulado e o documento de registro de incidentes.
 - [ ] 🟢 Nomear encarregado (DPO) + canal de contato.
 
 ## Épico J — Segurança & Operação
@@ -109,6 +109,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
 - [x] 🟡 Contratos em `class-validator` + tipos do site gerados do OpenAPI (2026-09-10, [ADR-022](02-architecture.md)). — o Swagger publicava 49 rotas com **zero** schemas (Zod some na metadata de runtime); agora são 42 schemas, com DTOs de resposta que antes não existiam em contrato nenhum. `pnpm generate:api` gera `apps/site/src/lib/api-schema.ts`; `pnpm generate:api:check` roda no CI e falha se o arquivo commitado divergir. 28 casos de regressão em `contracts.spec.ts` fixam as regras traduzidas.
 - [x] 🔴 Sanitização do branding que vira CSS (2026-09-10). — `fontFamily`/`headingFontFamily` eram `z.string()` livre no contrato e passaram a ter allowlist (`FontFamily`); o site revalida ao montar os tokens (ADR-020). Sem isso, um ADMIN do tenant conseguiria injetar CSS arbitrário na própria vitrine ao fechar a declaração.
+- [x] 🔴 Rate limit e ConsentRecord pelo IP real do visitante (achado em 2026-09-29: o limite de lead por IP virava teto global da plataforma, porque o site chama a API pelo servidor). `TRUST_PROXY_HOPS` + `SITE_API_SECRET`. [ADR-027](02-architecture.md).
 - [ ] 🟢 Pentest/scan de dependências (Dependabot/Snyk).
 
 ## Épico K — Super-admin (você)

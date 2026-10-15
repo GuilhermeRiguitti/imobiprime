@@ -48,28 +48,42 @@ Mapear cada tratamento a uma base:
 
 Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 
-- [ ] **Confirmação e acesso** aos dados.
-- [ ] **Correção** de dados incompletos/incorretos.
-- [ ] **Anonimização/eliminação** (Art. 18, IV e VI).
-- [ ] **Portabilidade** (exportar dados — pode ser fase 2).
-- [ ] **Revogação de consentimento**.
-- Endpoint/processo: `POST /privacy/requests` → cria ticket → SLA de resposta (até 15 dias).
-- Como **operador**, encaminhar à imobiliária (controladora) os pedidos que cheguem a você.
+Implementado para os **dados de lead** (onde a imobiliária é controladora) — [ADR-025](02-architecture.md):
+
+- [x] **Confirmação e acesso** — exportação JSON dos leads e consentimentos do titular.
+- [x] **Correção** — edição de nome/e-mail/telefone dos leads do titular, dentro do pedido.
+- [x] **Anonimização/eliminação** (Art. 18, IV e VI) — anonimiza os leads (ficam nas métricas como "Titular anonimizado") e troca o e-mail dos `ConsentRecord` por um hash, preservando a prova de consentimento.
+- [x] **Portabilidade** — mesma exportação JSON.
+- [x] **Revogação de consentimento** — via anonimização, ou recusa motivada se houver outra base legal.
+
+**Fluxo:** o titular pede em `/privacidade` no site do tenant (link "Seus dados (LGPD)" no rodapé de todo template) → `POST /public/privacy-requests` grava o pedido e envia um link de confirmação ao e-mail informado → o titular confirma por **botão** (abrir o link não confirma: scanners de e-mail abrem URLs sozinhos) → o pedido vira `OPEN` com prazo de **15 dias** e os ADMINs do tenant são avisados → o ADMIN atende em `/dashboard/privacy` (tudo auditado no `AuditLog`, sem copiar o dado pessoal para o log).
+
+- A confirmação por e-mail é o que prova a identidade: sem ela, qualquer pessoa pediria a exclusão dos dados de outra só sabendo o e-mail. Pedidos não confirmados não aparecem no painel.
+- A resposta pública é sempre a mesma, exista ou não o e-mail na base.
+- **Fora do escopo ainda:** dados de **assinantes** (usuários do painel), onde a ImobiMaster é controladora — hoje atendidos manualmente pelo canal do encarregado (§9).
 
 ## 6. Minimização, retenção e expurgo
 
 - Coletar só o necessário (nome, contato, mensagem, imóvel de interesse).
-- **Retenção configurável** por tenant (ex.: leads inativos expurgados após X meses).
-- **Soft delete** + rotina de expurgo definitivo.
-- Documentar prazos de retenção por tipo de dado.
+- **Retenção configurável** por tenant e **expurgo** automático — rotina diária às 03h ([ADR-026](02-architecture.md)).
+- **Anonimização** segue a mesma regra do pedido do titular (`apps/api/src/modules/privacy/anonymize.ts`).
+
+**Prazos por tipo de dado:**
+
+| Dado                                         | Prazo                                                            | O que acontece                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Lead (nome, e-mail, telefone, mensagem, UTM) | sem interação por `leadRetentionMonths` (padrão 24, faixa 6–120) | anonimizado; o lead segue nas métricas como "Titular anonimizado"    |
+| Lead removido no painel (soft delete)        | 30 dias após a remoção (`PURGE_DELETED_AFTER_DAYS`)              | apagado definitivamente                                              |
+| `ConsentRecord` de titular sem lead ativo    | junto com a anonimização do último lead dele                     | e-mail vira `anon:<sha256>`; IP e user-agent apagados; prova mantida |
+| Pedido LGPD não confirmado                   | 7 dias                                                           | apagado (só guardava o e-mail de quem não confirmou)                 |
+| Pedido LGPD atendido/recusado                | mantido (prova de atendimento)                                   | e-mail pseudonimizado quando o titular é anonimizado                 |
+| Dados de assinante, billing, `AuditLog`      | não automatizado                                                 | obrigação fiscal/contratual; definir com o jurídico antes do go-live |
 
 ## 7. Segurança e incidentes (Art. 46–48)
 
 - Criptografia em trânsito (TLS) e em repouso (banco/storage).
 - Controle de acesso (RBAC), logs de auditoria, segregação por tenant.
-- **Plano de resposta a incidente:** ao detectar vazamento, notificar a ANPD e os
-  titulares afetados em prazo razoável; se você for operador, **comunicar imediatamente
-  a controladora** (a imobiliária). Ver runbook em [10](10-security.md).
+- **Plano de resposta a incidente:** processo, prazos (ANPD em 3 dias úteis — Res. CD/ANPD 15/2024) e registro obrigatório de 5 anos em [10 §9](10-security.md). Como operadores dos leads, avisamos a imobiliária sem demora.
 
 ## 8. Sub-operadores e transferência internacional
 
@@ -99,9 +113,9 @@ Implementar (no MVP, ao menos via solicitação manual; ideal: self-service):
 - [ ] Banner de consentimento funcional e bloqueando scripts antes do aceite.
 - [ ] ConsentRecord gravando todas as escolhas.
 - [ ] Política, Termos, DPA e Política de Cookies publicados e versionados.
-- [ ] Canal e processo para direitos do titular.
-- [ ] Retenção/expurgo definidos e implementados.
+- [x] Canal e processo para direitos do titular (leads — ADR-025; assinantes: manual via encarregado).
+- [x] Retenção/expurgo definidos e implementados para leads (ADR-026); assinantes/billing/audit a definir com o jurídico.
 - [ ] Lista de sub-operadores e transferências internacionais documentada.
 - [ ] Encarregado nomeado e contato publicado.
 - [ ] Criptografia em trânsito e repouso confirmada.
-- [ ] Plano de incidente documentado e testado.
+- [~] Plano de incidente documentado ([10 §9](10-security.md)); falta **testar** (simulado) e criar o documento de registro.

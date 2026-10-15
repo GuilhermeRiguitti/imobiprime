@@ -88,6 +88,7 @@ apps/api/
 - `GET /api/v1/public/site?host=` · `/public/properties` · `/public/properties/:id` — consumidos pelo `apps/site` (sem auth; resolvem tenant por hostname/slug). Todas devolvem `tenant.canonicalHost` (ADR-023).
 - `GET /api/v1/public/canonical-host?host=` — consulta leve do `middleware.ts` do site para o redirect 301.
 - `PATCH /api/v1/domains/:id/primary` — troca o domínio canônico (ADMIN, só ACTIVE).
+- `POST /api/v1/public/privacy-requests` · `/public/privacy-requests/verify` — titular pede e confirma por e-mail; `/privacy-requests/*` — atendimento pelo ADMIN (ADR-025). Todo template da vitrine precisa do link "Seus dados (LGPD)" para `/privacidade`.
 - `GET /api/v1/tenants/public-config?hostname=` — config pública por hostname.
 - `GET /api/v1/auth/me` · `/auth/memberships` · `POST /auth/select-tenant` — bootstrap + picker de tenant do admin.
 - `POST /api/v1/onboarding/complete` — fluxo pós-checkout. `POST /api/v1/onboarding/dev/mock-checkout` — dev (sem Stripe).
@@ -118,6 +119,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - Contratos/DTOs em [`apps/api/src/contracts/`](apps/api/src/contracts/) — reutilize-os, não duplique. Mudou um formato de RESPOSTA? Atualize o DTO em `contracts/responses.ts` e rode `pnpm generate:api`, senão o CI acusa drift.
 - Enums de domínio são tupla `as const` + union (`ROLES`/`Role`), **não** `enum` do TS: os services passam literais direto ao Prisma.
 - Toda query com dado de tenant **deve** ser escopada por `tenantId`.
+- Anonimização de lead tem regra **única** em `modules/privacy/anonymize.ts` (pedido do titular e retenção usam a mesma) — ADR-025/026.
 - Acesso por billing se decide **só** em `common/billing-access.ts` (`billingAccess()`) — não compare `tenant.status` à mão em guard, serviço público ou front (ADR-024). Rota nova de tenant herda o 402 da carência vencida; `@BillingExempt()` é só para billing.
 - Testes: `*.spec.ts` ao lado do código em `src/`; e2e em `apps/api/test/`.
 - Idioma: docs e comunicação em **português**; código/identificadores em inglês.
