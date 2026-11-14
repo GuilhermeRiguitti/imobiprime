@@ -1,0 +1,64 @@
+# Workflow reutilizável: deploy de um app Next.js na Vercel pela CLI.
+# Chamado por deploy-admin.yml e deploy-site.yml — não roda sozinho.
+#
+# O deploy por git está desligado no vercel.json de cada app
+# (`git.deploymentEnabled: false`); a CLI é o único caminho para produção.
+# As variáveis de ambiente do app continuam no painel da Vercel e chegam
+# aqui pelo `vercel pull`.
+name: _deploy-vercel
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Nome do app (só para os logs)
+        required: true
+        type: string
+    secrets:
+      VERCEL_TOKEN:
+        required: true
+      VERCEL_ORG_ID:
+        required: true
+      VERCEL_PROJECT_ID:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Só a partir do main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploy de produção só a partir do main (recebido: ${{ github.ref_name }})."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      # Sem `version`: lê o `packageManager` do package.json (igual ao CI).
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar Vercel CLI
+        run: npm install -g vercel@latest
+
+      # Roda da RAIZ do repositório: o projeto na Vercel tem Root Directory
+      # apps/<app>, e a CLI resolve o caminho a partir dele.
+      - name: Baixar configuração e envs de produção
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build (${{ inputs.app }})
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy (${{ inputs.app }})
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "Publicado: $url" >> "$GITHUB_STEP_SUMMARY"

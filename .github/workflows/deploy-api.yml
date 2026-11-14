@@ -1,0 +1,58 @@
+# Deploy da API no Railway — MANUAL (Actions → "Deploy API" → Run workflow).
+#
+# O auto-deploy do Railway fica desligado (serviço sem repositório conectado);
+# este workflow envia o código com `railway up`, que segue o railway.json:
+# build pelo Dockerfile, `prisma migrate deploy` no pre-deploy e troca de
+# versão só depois do /health responder. Ver docs/12-deploy-runbook.md §3.
+#
+# Secrets/variables (Settings → Secrets and variables → Actions):
+#   secret RAILWAY_TOKEN    — Project Token do ambiente de produção no Railway
+#   var    RAILWAY_SERVICE  — nome (ou id) do serviço da API no Railway
+#   var    API_URL          — opcional; ex.: https://api.seudominio.com.br (smoke test)
+name: Deploy API
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Só a partir do main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploy de produção só a partir do main (recebido: ${{ github.ref_name }})."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar Railway CLI
+        run: npm install -g @railway/cli
+
+      # --ci: transmite os logs de build e espera o deploy terminar; sai com
+      # erro se o build, a migration ou o healthcheck falharem.
+      - name: Deploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --ci --service "${{ vars.RAILWAY_SERVICE }}"
+
+      - name: Smoke test (/health)
+        if: vars.API_URL != ''
+        run: |
+          for i in $(seq 1 10); do
+            body=$(curl -fsS "${{ vars.API_URL }}/health") && echo "$body" && exit 0
+            sleep 6
+          done
+          echo "::error::/health não respondeu após o deploy."
+          exit 1

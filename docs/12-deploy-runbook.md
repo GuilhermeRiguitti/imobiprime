@@ -37,7 +37,7 @@ DIRECT_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.c
 
 ## 3. API no Railway
 
-1. Novo projeto → **Deploy from GitHub repo** → selecionar este repositório.
+1. Novo projeto → **Empty Service** (sem conectar o repositório: o deploy é manual pelo GitHub Actions — §4.1). Dê um nome ao serviço (ex.: `api`).
 2. O [`railway.json`](../railway.json) já define: build por Dockerfile, `preDeployCommand` com `prisma migrate deploy`, healthcheck em `/health` e restart `ON_FAILURE` com até 10 tentativas (com uma instância só, desistir cedo deixaria a API fora do ar após uma queda curta do banco). Não precisa configurar build manualmente. Mantenha **1 réplica** (ADR-028).
 3. Variáveis de ambiente (Settings → Variables):
 
@@ -72,7 +72,7 @@ Dois projetos separados, ambos apontando para o mesmo repositório:
 | `imobimaster-admin` | `apps/admin`   | `admin.<dominio>`                    |
 | `imobimaster-site`  | `apps/site`    | `<dominio>` + wildcard `*.<dominio>` |
 
-A Vercel detecta Next.js e o workspace pnpm automaticamente. Cada app tem um `vercel.json` com headers de segurança e `turbo-ignore` (não rebuilda quando o commit não tocou naquele app).
+Crie cada projeto importando o repositório e defina o Root Directory da tabela. A Vercel detecta Next.js e o workspace pnpm automaticamente. Cada app tem um `vercel.json` com headers de segurança e `git.deploymentEnabled: false` — push no repositório **não** publica nada (nem preview); o deploy é manual pelo GitHub Actions (§4.1).
 
 **Variáveis do admin:**
 
@@ -90,6 +90,32 @@ IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 ```
 
 **Wildcard:** no projeto do site, adicionar o domínio `*.<dominio>` (a Vercel pede um registro `CNAME` na zona). É isso que faz `imobiliaria-x.<dominio>` resolver para a vitrine do tenant.
+
+### 4.1 Deploy manual pelo GitHub Actions (ADR-029)
+
+Cada app tem seu workflow, disparado só à mão em **Actions → <workflow> → Run workflow** (ou `gh workflow run deploy-api.yml`), e só a partir do `main`:
+
+| Workflow | Arquivo | O que faz |
+| --- | --- | --- |
+| Deploy API | [`deploy-api.yml`](../.github/workflows/deploy-api.yml) | `railway up --ci`: build pelo Dockerfile, migrations no pre-deploy, troca de versão após o `/health`; depois um smoke test se `API_URL` existir |
+| Deploy Admin | [`deploy-admin.yml`](../.github/workflows/deploy-admin.yml) | `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod` |
+| Deploy Site | [`deploy-site.yml`](../.github/workflows/deploy-site.yml) | idem, no projeto do site |
+
+Os dois da Vercel usam o reutilizável [`_deploy-vercel.yml`](../.github/workflows/_deploy-vercel.yml). Os jobs rodam no environment `production` do GitHub — dá para exigir aprovação em **Settings → Environments**.
+
+Configuração única em **Settings → Secrets and variables → Actions**:
+
+| Tipo | Nome | De onde vem |
+| --- | --- | --- |
+| secret | `RAILWAY_TOKEN` | Railway → Project Settings → Tokens (Project Token do ambiente `production`) |
+| variable | `RAILWAY_SERVICE` | nome do serviço da API no Railway |
+| variable | `API_URL` | opcional, `https://api.<dominio>` — habilita o smoke test |
+| secret | `VERCEL_TOKEN` | vercel.com → Account Settings → Tokens |
+| secret | `VERCEL_ORG_ID` | Team Settings → General → Team ID (ou `orgId` em `.vercel/project.json` após `vercel link`) |
+| secret | `VERCEL_ADMIN_PROJECT_ID` | projeto do admin → Settings → General → Project ID |
+| secret | `VERCEL_SITE_PROJECT_ID` | projeto do site → Settings → General → Project ID |
+
+As envs **dos apps** continuam nos painéis do Railway e da Vercel; os secrets acima só autorizam o deploy. A ordem num go-live é API → admin → site.
 
 ## 5. DNS (resumo)
 
