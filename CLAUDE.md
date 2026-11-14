@@ -34,7 +34,7 @@ Pontos do código que costumam pegar quem chega:
 
 - **`apps/site`:** branding por **tokens derivados com contraste calculado** (ADR-020) — não use cor literal do Tailwind na vitrine. A aparência vive em `src/templates/<nome>/` (ADR-021), resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
 - **`packages/`:** vazio (futuro `packages/sdk`); até lá os tipos do site são **gerados** do OpenAPI (ADR-022).
-- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare, Redis e Sentry ativam por env e viram mock/no-op sem credencial (ADR-017) — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
+- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare e Sentry ativam por env e viram mock/no-op sem credencial (ADR-017) — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Arquitetura importante
 
@@ -99,7 +99,7 @@ apps/api/
 Setup, fluxos de execução (API no container vs. host), portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
 
 - **Verificação rápida antes de concluir:** `pnpm --filter @imobimaster/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
-- **Dev roda no host:** `pnpm infra:up` (só Postgres + Redis em container) + `pnpm dev` (os 3 apps). O `apps/api/Dockerfile` é **exclusivo de produção** — não há imagem de dev.
+- **Dev roda no host:** `pnpm infra:up` (só o Postgres em container) + `pnpm dev` (os 3 apps). O `apps/api/Dockerfile` é **exclusivo de produção** — não há imagem de dev.
 - **Prisma lê `apps/api/.env`** (não o `.env` da raiz), porque o schema mora em `apps/api/prisma/`. Ao adicionar env usada pelo schema, atualize os dois arquivos.
 - **Duas URLs de banco:** `DATABASE_URL` (pooler, runtime) e `DIRECT_URL` (direta, migrations) — exigência do Supabase; em dev as duas apontam para o mesmo Postgres local.
 - **Testes:** `pnpm --filter @imobimaster/api test` (jest, `*.spec.ts` em `src/`) · `test:e2e` para `apps/api/test/`.

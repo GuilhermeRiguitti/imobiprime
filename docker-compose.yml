@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# docker-compose.yml — INFRAESTRUTURA de desenvolvimento (Postgres + Redis).
+# docker-compose.yml — INFRAESTRUTURA de desenvolvimento (Postgres).
 #
 # As três aplicações rodam no HOST (`pnpm dev`), não em container: hot-reload
 # nativo, debug direto no editor e um só lugar onde as portas moram.
@@ -27,24 +27,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Rate limiting distribuído (opcional em dev — sem REDIS_URL o throttler
-  # usa memória local; em produção com múltiplas instâncias é obrigatório).
-  redis:
-    image: redis:7-alpine
-    container_name: imobimaster_redis
-    ports:
-      - '6379:6379'
-    volumes:
-      - redis_dev_data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
 volumes:
   postgres_dev_data:
-    driver: local
-  redis_dev_data:
     driver: local

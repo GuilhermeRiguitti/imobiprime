@@ -9,7 +9,7 @@
 # node:20 modernas. Debian slim + openssl instalado é o caminho estável.
 #
 # Em desenvolvimento este arquivo não é usado — os 3 apps rodam no host
-# (`pnpm dev`) e só Postgres/Redis sobem em container (docker-compose.yml).
+# (`pnpm dev`) e só o Postgres sobe em container (docker-compose.yml).
 
 # ─── Stage 1: build ───────────────────────────────────────────────────────────
 FROM node:20-slim AS builder

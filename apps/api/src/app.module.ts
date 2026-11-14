@@ -4,7 +4,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ClientIpThrottlerGuard } from './common/guards/client-ip-throttler.guard';
 import { ClientIpMiddleware } from './common/client-ip.middleware';
-import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
@@ -62,21 +61,13 @@ import { PlatformModule } from './modules/platform/platform.module';
         };
       },
     }),
-    // Rate limiting: com REDIS_URL o contador é distribuído (multi-instância);
-    // sem, cai no in-memory (suficiente para instância única/dev).
-    ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const redisUrl = config.get<string>('redis.url', '');
-        return {
-          throttlers: [
-            { name: 'short', ttl: 1000, limit: 10 },
-            { name: 'medium', ttl: 10_000, limit: 60 },
-            { name: 'long', ttl: 60_000, limit: 200 },
-          ],
-          ...(redisUrl ? { storage: new ThrottlerStorageRedisService(redisUrl) } : {}),
-        };
-      },
+    // Rate limiting com contadores em memória (a API roda em instância única).
+    ThrottlerModule.forRoot({
+      throttlers: [
+        { name: 'short', ttl: 1000, limit: 10 },
+        { name: 'medium', ttl: 10_000, limit: 60 },
+        { name: 'long', ttl: 60_000, limit: 200 },
+      ],
     }),
     PrismaModule,
     SessionModule,
