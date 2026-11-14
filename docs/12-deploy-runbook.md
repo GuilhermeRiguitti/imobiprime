@@ -8,7 +8,6 @@ Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo
 | --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `apps/api` (NestJS)   | **Railway** (ou Render)        | processo Node long-running; serverless degrada NestJS (ADR-001). Build pelo [`apps/api/Dockerfile`](../apps/api/Dockerfile) |
 | Postgres              | **Supabase**                   | banco gerenciado + backups automáticos; pooler (Supavisor) incluso                                                          |
-| Redis                 | Upstash (ou plugin do Railway) | rate limiting distribuído — só necessário com 2+ instâncias da API                                                          |
 | `apps/admin`          | **Vercel**                     | host único `admin.<dominio>` (ADR-009)                                                                                      |
 | `apps/site`           | **Vercel**                     | wildcard `*.<dominio>` + domínios custom; ISR e `next/image` nativos                                                        |
 | Mídia                 | Cloudflare R2                  | upload presigned direto do browser                                                                                          |
@@ -39,7 +38,7 @@ DIRECT_URL="postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.c
 ## 3. API no Railway
 
 1. Novo projeto → **Deploy from GitHub repo** → selecionar este repositório.
-2. O [`railway.json`](../railway.json) já define: build por Dockerfile, `preDeployCommand` com `prisma migrate deploy` e healthcheck em `/health`. Não precisa configurar build manualmente.
+2. O [`railway.json`](../railway.json) já define: build por Dockerfile, `preDeployCommand` com `prisma migrate deploy`, healthcheck em `/health` e restart `ON_FAILURE` com até 10 tentativas (com uma instância só, desistir cedo deixaria a API fora do ar após uma queda curta do banco). Não precisa configurar build manualmente. Mantenha **1 réplica** (ADR-028).
 3. Variáveis de ambiente (Settings → Variables):
 
 ```bash
@@ -138,7 +137,7 @@ Verificar o domínio de envio → `RESEND_API_KEY` + `EMAIL_FROM=noreply@<domini
 - **Logs:** pino em JSON com request id; cookies e `authorization` redigidos. Railway/Vercel coletam stdout.
 - **Health:** `GET /health` valida o banco — use no monitor de uptime (UptimeRobot/BetterStack).
 - **Backups:** o Supabase faz backup diário automático (PITR nos planos pagos). **Teste a restauração ao menos uma vez** num projeto de staging e anote o RTO/RPO reais.
-- **Escala:** ao subir para 2+ instâncias da API, `REDIS_URL` deixa de ser opcional — sem ele o rate limit passa a contar por instância.
+- **Escala:** a API roda em **uma instância** (ADR-028); o rate limit conta em memória.
 - **Rotação de segredos:** trocar `SESSION_SECRET` desloga todo mundo (planeje a janela). Chaves de Stripe/R2/Resend giram sem downtime: troque a env e redeploy.
 - **Migrations:** rodam no `preDeployCommand`; se uma falhar, o deploy aborta e a versão anterior continua servindo.
 

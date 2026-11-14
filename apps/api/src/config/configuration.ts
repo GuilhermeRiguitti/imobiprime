@@ -55,12 +55,6 @@ export default () => ({
     10,
   ),
 
-  // Redis (rate limiting distribuído). Sem REDIS_URL o throttler fica in-memory
-  // (suficiente em instância única; multi-instância EXIGE Redis).
-  redis: {
-    url: process.env.REDIS_URL ?? '',
-  },
-
   // Observabilidade opcional (Sentry). Sem DSN, desativado.
   sentry: {
     dsn: process.env.SENTRY_DSN ?? '',

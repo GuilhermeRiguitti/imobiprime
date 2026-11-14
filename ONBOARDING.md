@@ -35,7 +35,7 @@ docker exec -i imobimaster_postgres psql -U postgres -d imobimaster -c 'SELECT c
 ## 2. Subir o ambiente
 
 ```bash
-pnpm infra:up      # Postgres + Redis em container
+pnpm infra:up      # Postgres em container
 pnpm dev           # api (3001) + admin (3002) + site (3000) no host
 ```
 

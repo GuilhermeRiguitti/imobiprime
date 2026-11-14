@@ -102,7 +102,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico J — Segurança & Operação
 
-- [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler (com storage **Redis** via `REDIS_URL` p/ multi-instância; fallback in-memory) + Helmet + CORS por `CORS_ORIGINS`.
+- [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler (contadores em memória, instância única — ADR-028) + Helmet + CORS por `CORS_ORIGINS`.
 - [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env`, com validação Zod fail-fast no boot (`env.validation.ts`).
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
 - [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.

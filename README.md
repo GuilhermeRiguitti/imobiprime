@@ -24,7 +24,7 @@ packages/   (reservado — futuramente packages/sdk, packages/ui)
 ## Pré-requisitos
 
 - **Node** ≥ 20 e **pnpm** ≥ 9 (`corepack enable` para usar a versão fixada no `packageManager`)
-- **Docker** + Docker Compose (só para Postgres e Redis locais)
+- **Docker** + Docker Compose (só para o Postgres local)
 
 ## Setup inicial
 
@@ -32,7 +32,7 @@ packages/   (reservado — futuramente packages/sdk, packages/ui)
 cp .env.example .env             # raiz: config da API
 cp apps/api/.env.example apps/api/.env    # o Prisma CLI lê deste arquivo
 pnpm install
-pnpm infra:up                    # Postgres + Redis em container
+pnpm infra:up                    # Postgres em container
 pnpm --filter @imobimaster/api db:migrate   # aplica as migrations
 pnpm --filter @imobimaster/api db:seed      # opcional: tenant demo
 ```
@@ -41,10 +41,10 @@ Preencha ao menos `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET` (≥32 chars �
 
 ## Como rodar
 
-**As três aplicações rodam no host**; o Docker cuida apenas de Postgres e Redis. Um comando sobe tudo:
+**As três aplicações rodam no host**; o Docker cuida apenas do Postgres. Um comando sobe tudo:
 
 ```bash
-pnpm infra:up      # Postgres + Redis (uma vez; fica de pé entre sessões)
+pnpm infra:up      # Postgres (uma vez; fica de pé entre sessões)
 pnpm dev           # api (3001) + admin (3002) + site (3000) em watch
 ```
 
@@ -84,7 +84,7 @@ O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes 
 
 | Script                         | O que faz                     |
 | ------------------------------ | ----------------------------- |
-| `pnpm infra:up` / `infra:down` | Sobe/derruba Postgres + Redis |
+| `pnpm infra:up` / `infra:down` | Sobe/derruba o Postgres |
 | `pnpm infra:logs`              | Logs dos containers           |
 
 ### Scripts escopados na API
@@ -104,7 +104,6 @@ Todas as integrações externas são **env-gated**: sem credenciais elas caem nu
 | Serviço                 | Uso                                       | Sem credencial…                                                  |
 | ----------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
 | **PostgreSQL**          | Banco principal (Prisma)                  | **obrigatório**                                                  |
-| **Redis**               | Rate limiting distribuído (`REDIS_URL`)   | throttler usa memória local — ok em instância única              |
 | **Stripe**              | Assinaturas + provisionamento via webhook | use `POST /onboarding/dev/mock-checkout` para testar sem gateway |
 | **Resend**              | E-mails transacionais                     | e-mails são apenas logados no console                            |
 | **Cloudflare R2**       | Upload de mídia                           | URLs de placeholder (picsum), sem upload real                    |

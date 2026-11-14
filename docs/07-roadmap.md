@@ -58,7 +58,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 ## Fase 6 — LGPD & Hardening — 🟡 parcial
 
 - ✅ `ConsentRecord` + consentimento na captação; ✅ **banner de cookies** com categorias no site.
-- ✅ `AuditLog`; ✅ rate limiting (Redis-ready); ✅ Helmet + CORS; ✅ env validada; ✅ e-mails com escape de HTML; ✅ logs estruturados com redação de cookies; ✅ Sentry opcional.
+- ✅ `AuditLog`; ✅ rate limiting; ✅ Helmet + CORS; ✅ env validada; ✅ e-mails com escape de HTML; ✅ logs estruturados com redação de cookies; ✅ Sentry opcional.
 - ✅ Direitos do titular sobre leads (ADR-025); ✅ retenção/expurgo automático (ADR-026); ⬜ revisão OWASP formal; 🟡 backups (procedimento no runbook; execução depende do provedor).
 - ⬜ Política de Privacidade + Termos + DPA **publicados** (rascunhos não-jurídicos em `docs/legal/`; exige revisão de advogado).
 - **DoD:** ⬜ checklists de [09](09-compliance-lgpd.md) e [10](10-security.md) com pendências jurídicas/operacionais.
