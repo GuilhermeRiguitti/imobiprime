@@ -35,12 +35,13 @@ function makePrisma() {
   return prisma;
 }
 
-function makeCloudflare(configured = false) {
+function makeVercel(configured = false) {
   return {
     isConfigured: configured,
-    createCustomHostname: jest.fn(),
+    addDomain: jest.fn(),
     getStatus: jest.fn(),
-    deleteCustomHostname: jest.fn(),
+    getDnsRecords: jest.fn().mockResolvedValue([]),
+    removeDomain: jest.fn(),
   };
 }
 
@@ -50,17 +51,17 @@ const config = {
 
 describe('DomainsService', () => {
   let prisma: ReturnType<typeof makePrisma>;
-  let cloudflare: ReturnType<typeof makeCloudflare>;
+  let vercel: ReturnType<typeof makeVercel>;
   let revalidate: { trigger: jest.Mock };
   let service: DomainsService;
 
   beforeEach(() => {
     prisma = makePrisma();
-    cloudflare = makeCloudflare();
+    vercel = makeVercel();
     revalidate = { trigger: jest.fn() };
     service = new DomainsService(
       prisma as never,
-      cloudflare as never,
+      vercel as never,
       revalidate as never,
       config as never,
     );
@@ -147,19 +148,19 @@ describe('DomainsService', () => {
       expect(prisma.domain.delete).not.toHaveBeenCalled();
     });
 
-    it('verificar não consulta a Cloudflare nem muda o status', async () => {
-      cloudflare.isConfigured = true;
+    it('verificar não consulta a Vercel nem muda o status', async () => {
+      vercel.isConfigured = true;
       prisma.domain.findUnique.mockResolvedValue(sub());
       const res = await service.verify('t1', 'd1');
-      expect(cloudflare.getStatus).not.toHaveBeenCalled();
+      expect(vercel.getStatus).not.toHaveBeenCalled();
       expect(prisma.domain.update).not.toHaveBeenCalled();
       expect(res).toMatchObject({ status: 'ACTIVE', isPlatform: true });
     });
   });
 
   it('principal que sai de ACTIVE na verificação revalida o site', async () => {
-    cloudflare.isConfigured = true;
-    cloudflare.getStatus.mockResolvedValue('ERROR');
+    vercel.isConfigured = true;
+    vercel.getStatus.mockResolvedValue('ERROR');
     prisma.domain.findUnique.mockResolvedValue(makeDomain({ isPrimary: true }));
     prisma.domain.update.mockResolvedValue(makeDomain({ isPrimary: true, status: 'ERROR' }));
 

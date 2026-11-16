@@ -4,7 +4,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 
 > **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado **2026-07-09**.
 > O MVP está **code-complete e testado** (backend + admin + site + testes/CI). O que resta são
-> validações com serviços externos reais (Stripe live, bucket R2, zona Cloudflare) e as
+> validações com serviços externos reais (Stripe live, bucket R2, domínios na Vercel) e as
 > pendências jurídicas de LGPD — ver [12 — Deploy & Runbook](12-deploy-runbook.md).
 
 ## Fase 0 — Fundação (scaffolding) — ✅ concluída
@@ -50,10 +50,10 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 ## Fase 5 — Domínios próprios — ✅ code-complete (🟡 validação com zona real)
 
 - ✅ Modelo `Domain` + UI no admin (add/verify/remove + instruções CNAME).
-- ✅ Integração **Cloudflare for SaaS** env-gated (create/status/delete de custom hostnames; ACTIVE quando SSL emitido).
+- ✅ Domínios próprios cadastrados no projeto do site na **Vercel**, env-gated (add/status/remove + registros DNS por domínio; ACTIVE com posse verificada e DNS apontando) — ADR-030, substituiu a Cloudflare for SaaS em 2026-11-15.
 - ✅ Domínio principal canônico + redirect 301 (2026-09-27, [ADR-023](02-architecture.md)): `PATCH /domains/:id/primary`, `rel=canonical`/sitemap/robots no host canônico, 301 no middleware do site. Subdomínio da plataforma protegido contra cadastro por outro tenant.
 - ⬜ Wildcard DNS `*.{PLATFORM_DOMAIN}` (infra, go-live).
-- **DoD:** 🟡 falta validar com zona Cloudflare real servindo domínio com SSL (runbook §3).
+- **DoD:** 🟡 falta validar com um domínio real servindo a vitrine com SSL na Vercel (runbook §6).
 
 ## Fase 6 — LGPD & Hardening — 🟡 parcial
 

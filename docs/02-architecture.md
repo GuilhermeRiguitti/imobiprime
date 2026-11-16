@@ -7,13 +7,14 @@
                           │
         ┌─────────────────┼──────────────────────┐
         │                 │                       │
-   Landing/Site      Admin (SPA/SSR)         Cloudflare for SaaS
-   (Next.js)         (Next.js)               (custom hostnames)
-   Vercel            Vercel                        │
-        │                 │                        │
-        └────────┬────────┘                        │
-                 ▼                                  ▼
+   Site (*.dominio +  Admin (admin.dominio)
+   domínios próprios)  (Next.js)
+   Next.js · Vercel    Vercel
+        │                 │
+        └────────┬────────┘
+                 ▼
             API (NestJS)  ◄───── resolve tenant por hostname
+                 │               (cadastra domínios próprios na Vercel)
             Railway/Render
                  │
                  ▼
@@ -24,7 +25,7 @@
 
 ## 2. Monorepo (pnpm + Turborepo)
 
-> **Estrutura real (API self-contained, ADR-007):** Prisma (schema/migrations/seed) e os contratos (DTOs `class-validator`) vivem **dentro** de `apps/api`. **Não** existem `packages/db`, `packages/types` nem `packages/config`; `packages/` está reservado para um futuro `sdk` (client HTTP tipado) e `ui`.
+> **Estrutura real (API self-contained, ADR-007):** Prisma (schema/migrations/seed) e os contratos (DTOs `class-validator`) vivem **dentro** de `apps/api`. **Não** existe pasta `packages/` (o workspace é só `apps/*`); se um dia surgir um `sdk` (client HTTP tipado) ou `ui`, a pasta volta ao `pnpm-workspace.yaml`.
 
 ```
 imobimaster/
@@ -38,11 +39,10 @@ imobimaster/
 │  ├─ api/                 # NestJS + Prisma (todo o backend: schema, contratos, módulos)
 │  ├─ admin/               # Next.js — painel do tenant (host único admin.<dominio>)
 │  └─ site/                # Next.js — vitrine pública (multi-tenant por hostname)
-├─ packages/               # (reservado: futuro sdk/ui)
 └─ docs/
 ```
 
-> Enquanto não existe `packages/sdk`, cada frontend mantém seus próprios tipos espelhando os contratos da API (`apps/api/src/contracts/index.ts`) — ao mudar um contrato, atualize os tipos de `admin` e `site` no mesmo passo.
+> Sem `packages/sdk`, o `site` usa tipos **gerados** do OpenAPI (`pnpm generate:api` → `apps/site/src/lib/api-schema.ts`, ADR-022); o `admin` ainda mantém tipos próprios espelhando `apps/api/src/contracts/` — ao mudar um contrato, atualize-os no mesmo passo.
 
 ## 3. Apps
 
@@ -73,7 +73,7 @@ imobimaster/
 | Admin           | Vercel                                | DX, deploy fácil                                                                              |
 | API (NestJS)    | **Railway** (Render como alternativa) | conexão persistente, sem cold start crítico, Prisma estável; build pelo `apps/api/Dockerfile` |
 | Postgres        | **Supabase**                          | gerenciado, backups automáticos, pooler (Supavisor) incluso — ver ADR-018                     |
-| Domínios custom | Cloudflare for SaaS                   | custom hostnames com SSL automático, free até ~100                                            |
+| Domínios custom | **Vercel** (projeto do site)          | cadastrados pela REST API; SSL automático por domínio — ADR-030                               |
 | Storage         | Cloudflare R2                         | barato, S3-compatible                                                                         |
 | Email           | Resend                                | transacional (onboarding, leads)                                                              |
 
@@ -85,7 +85,7 @@ Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 - **ADR-002 — Tenant resolvido por hostname:** `site` lê o `Host` e busca o tenant. _Alternativa rejeitada:_ path-based (`/t/slug`) — pior para SEO/marca.
 - **ADR-003 — Provisionamento só por webhook Stripe:** nunca na página de sucesso. _Consequência:_ idempotência obrigatória.
 - **ADR-004 — Branding em DB, não em código:** config por tenant servida via API; site aplica via CSS variables. _Consequência:_ cache/revalidação ao salvar branding.
-- **ADR-005 — Cloudflare for SaaS p/ domínios:** evita custo por domínio e dá SSL automático. _Alternativa:_ Vercel Domains API (mais cara/limitada em escala).
+- **ADR-005 — Cloudflare for SaaS p/ domínios:** evita custo por domínio e dá SSL automático. _Alternativa:_ Vercel Domains API (mais cara/limitada em escala). **Substituído pelo ADR-030.**
 - **ADR-006 — Isolamento por `tenantId` no app layer no MVP; Postgres RLS na fase 2.**
 - **ADR-007 — API self-contained (substitui o split `packages/db|types|config`):** Prisma e contratos moram dentro de `apps/api`; abrir a API = ver todo o backend. _Consequência:_ quando os frontends existirem, os contratos serão compartilhados via `packages/sdk` (HTTP tipado), nunca importando internals do backend. _Motivo:_ simplicidade e coesão no MVP de um backend único.
 - **ADR-008 — Auth por sessão em cookie (iron-session), não JWT:** guard global secure-by-default exige sessão em toda rota (exceções via `@Public()`); senhas com argon2id. _Alternativa rejeitada:_ JWT access+refresh (arquivos de strategy chegaram a existir, mas não estão em uso). _Consequência:_ cookie compartilhado entre api/app/landing (`SESSION_COOKIE_DOMAIN`); CORS com `credentials: true`.
@@ -97,7 +97,7 @@ Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 - **ADR-014 — Tokens de ação em DB (`ActionToken`), não JWT (2026-07-08):** convite de equipe e reset de senha usam o mesmo padrão do `OnboardingToken` (hex 32 bytes, TTL, `usedAt`, invalidação dos anteriores). _Motivo:_ revogação, uso único e auditoria — impossíveis com JWT stateless (doc 05 §6 já firmava isso para onboarding).
 - **ADR-015 — ISR híbrida no site: TTL 60s + webhook de revalidação (2026-07-08):** as leituras públicas usam `revalidate: 60`, e mutações relevantes (branding, imóvel, mídia, marketing) disparam `POST /api/revalidate` (segredo compartilhado, fire-and-forget) que faz `revalidatePath('/', 'layout')`. _Motivo:_ edição no admin reflete em segundos sem abrir mão do cache; a falha do webhook degrada para o TTL, nunca derruba a mutação.
 - **ADR-016 — Tracking só após consentimento, GTM-first (2026-07-08):** nenhum script de GA4/GTM/Pixel/customHead é injetado antes do aceite no banner (LGPD, doc 09/11); com GTM configurado, só o container é injetado. `customHead` exige consentimento total e é injetado de forma controlada (script/meta/link apenas).
-- **ADR-017 — Integrações externas env-gated com modo mock (2026-07-09):** Stripe, R2, Resend, Cloudflare for SaaS e Sentry ativam por env e degradam para mock/no-op sem credenciais. _Motivo:_ dev e CI rodam ponta-a-ponta sem contas externas; produção ativa cada peça de forma independente (ver [12 — Runbook](12-deploy-runbook.md)).
+- **ADR-017 — Integrações externas env-gated com modo mock (2026-07-09):** Stripe, R2, Resend, domínios na Vercel (ADR-030) e Sentry ativam por env e degradam para mock/no-op sem credenciais. _Motivo:_ dev e CI rodam ponta-a-ponta sem contas externas; produção ativa cada peça de forma independente (ver [12 — Runbook](12-deploy-runbook.md)).
 - **ADR-018 — Supabase como Postgres gerenciado, com duas URLs (2026-07-30):** `DATABASE_URL` aponta para o pooler (Supavisor, :6543) e `DIRECT_URL` para a conexão direta (:5432); o schema declara `directUrl` para o Prisma usar a direta apenas em migrations. _Motivo:_ o pooler em modo transaction não suporta advisory locks/DDL do `migrate deploy`, mas é o que o runtime precisa para não estourar conexões. _Consequência:_ `DIRECT_URL` é obrigatória em qualquer ambiente que rode o Prisma CLI (inclusive dev e CI, onde aponta para o mesmo banco).
 - **ADR-019 — Dev roda no host; Docker só para infra e produção (2026-07-30):** o compose local sobe apenas o Postgres; os 3 apps rodam via `pnpm dev`. O `apps/api/Dockerfile` é exclusivo de produção. _Motivo:_ a imagem de dev duplicava o ambiente (dois `node_modules`, duas fontes de verdade para portas) e brigava pela 3001 com o fluxo host, sem ganho real — a paridade que importa é a da imagem de produção, exercitada no deploy. _Consequência:_ não há hot-reload em container; para validar a imagem roda-se `docker build -f apps/api/Dockerfile .`.
 
@@ -118,6 +118,7 @@ Passo a passo de deploy em [12 — Deploy & Runbook](12-deploy-runbook.md).
 - **ADR-027 — Rate limit e prova de consentimento pelo IP do visitante (2026-09-29):** a API passa a (1) confiar em `TRUST_PROXY_HOPS` saltos de proxy (`app.set('trust proxy')`, padrão 1 em produção) e (2) aceitar o IP que o site repassa em `x-client-ip`, **só** quando acompanhado de `x-site-secret` igual a `SITE_API_SECRET`. Um `ClientIpMiddleware` resolve o IP uma vez por request; o `ClientIpThrottlerGuard` (substitui o `ThrottlerGuard` global) conta por ele; as rotas públicas usam `@ClientIp()` em vez de `@Ip()`. O site repassa também o `user-agent` do visitante. _Motivo:_ as rotas públicas (lead, pedido LGPD) são chamadas por server actions, então o remetente era sempre o servidor do site — o limite de 5 leads/min e 30/h por IP virava um **teto da plataforma inteira** (o 31º lead da hora, somando todos os clientes, levava 429), e o `ConsentRecord` gravava IP e user-agent do servidor, sem valor de prova. Sem `trust proxy`, até o login do painel (5/min) era compartilhado por todos os usuários atrás do proxy da Railway. _Consequências:_ (a) sem `SITE_API_SECRET` (dev) o comportamento é o antigo — nada quebra, só não isola; (b) o segredo é comparado em tempo constante e o IP validado com `net.isIP`; (c) `TRUST_PROXY_HOPS` errado para mais permitiria forjar `X-Forwarded-For` — por isso é número de saltos, não `true`.
 - **ADR-028 — API em instância única, rate limit em memória (2026-11-14):** o throttler perdeu o storage distribuído e passou a contar só em memória; o compose de dev sobe apenas o Postgres. _Motivo:_ o MVP roda com uma réplica da API no Railway, e a infra pensada para escala horizontal custava dependência, env e serviço sem uso real. _Consequência:_ escalar para 2+ réplicas exige reintroduzir um storage compartilhado para o throttler (senão o limite passa a contar por réplica) — decisão a tomar quando houver carga que justifique.
 - **ADR-029 — Deploy manual pelo GitHub Actions (2026-11-14):** nenhum push publica nada sozinho. O serviço da API no Railway não tem repositório conectado e os projetos da Vercel têm `git.deploymentEnabled: false`; cada app tem um workflow `workflow_dispatch` (`deploy-api`, `deploy-admin`, `deploy-site`) que só roda a partir do `main`, publicando via `railway up` e `vercel deploy --prebuilt`. _Motivo:_ controle explícito de quando cada app vai para produção, num só lugar (Actions), com histórico e aprovação opcional pelo environment `production`. _Consequências:_ (a) também não há preview deploy por PR na Vercel; (b) o `turbo-ignore` saiu dos `vercel.json` — quem decide o que publicar é quem dispara; (c) as envs dos apps continuam nos painéis das plataformas, o GitHub guarda só os tokens de deploy.
+- **ADR-030 — Domínios próprios cadastrados no projeto do site na Vercel; sai a Cloudflare for SaaS (2026-11-15, substitui o ADR-005):** o `VercelDomainsService` cadastra cada domínio do cliente no projeto do site pela REST API da Vercel, devolve ao painel os registros DNS recomendados para aquele domínio e considera ACTIVE quando a posse está verificada e o DNS aponta com certificado emitível (`misconfigured: false`). _Motivo:_ o ADR-005 foi decidido quando o site não seria hospedado na Vercel; com ele lá, a Vercel só atende `Host` cadastrado no projeto, então a Cloudflare for SaaS na frente entregaria um host desconhecido (`DEPLOYMENT_NOT_FOUND`) — e reescrever o `Host` quebraria a resolução de tenant por hostname. Cadastrar direto é o caminho multi-tenant documentado pela Vercel e tira uma peça (e uma conta) da infra. _Consequências:_ (a) envs `VERCEL_API_TOKEN`/`VERCEL_SITE_PROJECT_ID`/`VERCEL_TEAM_ID` no lugar de `CLOUDFLARE_*`; modo mock mantido (ADR-017); (b) o DNS da plataforma pode ficar na própria Vercel (wildcard nativo) — a Cloudflare segue só no R2; (c) limite de domínios por projeto passa a depender do plano da Vercel (Hobby: 50); (d) o painel mostra registros por domínio em vez do CNAME fixo `ssl.<dominio>`, que deixou de existir.
 
 > Para registrar ADRs formais use a skill `engineering:architecture`.
 

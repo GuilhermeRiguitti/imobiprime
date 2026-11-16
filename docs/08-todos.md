@@ -8,7 +8,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 - [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
 - [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — `apps/api` + `apps/admin` (login/onboarding/picker/dashboard, shadcn) criados; `apps/site` pendente.
-- [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
+- [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); pasta `packages/` removida do workspace (2026-11-16), volta se surgir `sdk`/`ui`. Ver [02](02-architecture.md).
 - [x] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — migrations em `apps/api/prisma/migrations/` (init 2026-06-26 + `action_tokens` 2026-07-08).
 - [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
@@ -85,9 +85,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico H — Domínios
 
-- [ ] 🔴 Wildcard DNS p/ subdomínios.
+- [ ] 🔴 Wildcard DNS p/ subdomínios. — procedimento corrigido no [runbook §4/§5](12-deploy-runbook.md) (DNS na Vercel, ou `_acme-challenge` delegado se ficar em outro provedor); falta executar no go-live.
 - [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
-- [x] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — `CloudflareService` env-gated (`CLOUDFLARE_API_TOKEN`/`ZONE_ID`): add registra o custom hostname, verify consulta status real (ACTIVE com SSL emitido), remove deleta; sem envs = modo mock (2026-07-09). ⬜ validar com zona real.
+- [x] 🟡 Integração de domínios próprios + verificação DNS. — `VercelDomainsService` env-gated (`VERCEL_API_TOKEN`/`VERCEL_SITE_PROJECT_ID`): add cadastra no projeto do site, verify checa posse + DNS (ACTIVE com certificado emitível), remove tira do projeto; o painel mostra os registros DNS de cada domínio; sem envs = modo mock. Substituiu a Cloudflare for SaaS (ADR-030, 2026-11-15). ⬜ validar com domínio real.
 - [x] 🟡 Canonical/primary + redirects. — `tenant.canonicalHost` nas respostas públicas + `GET /public/canonical-host`; `PATCH /domains/:id/primary` (só ACTIVE) + botão "Tornar principal" no admin; site com `metadataBase`/`rel=canonical`, sitemap/robots/JSON-LD no host canônico e 301 no `middleware.ts` (fail-open, só GET/HEAD). Subdomínio da plataforma protegido (não removível; hostnames sob `PLATFORM_DOMAIN` recusados no cadastro). [ADR-023](02-architecture.md) (2026-09-27).
 
 ## Épico I — LGPD & Compliance

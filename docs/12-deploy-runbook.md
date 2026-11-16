@@ -11,7 +11,7 @@ Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo
 | `apps/admin`          | **Vercel**                     | host único `admin.<dominio>` (ADR-009)                                                                                      |
 | `apps/site`           | **Vercel**                     | wildcard `*.<dominio>` + domínios custom; ISR e `next/image` nativos                                                        |
 | Mídia                 | Cloudflare R2                  | upload presigned direto do browser                                                                                          |
-| Domínios dos clientes | Cloudflare for SaaS            | custom hostnames + SSL automático                                                                                           |
+| Domínios dos clientes | **Vercel** (projeto do site)   | a API cadastra cada domínio no projeto pela REST API; SSL automático por domínio (ADR-030)                                   |
 | E-mail                | Resend                         | transacional                                                                                                                |
 
 Nada roda em Docker Compose em produção — o compose do repositório é **só infraestrutura local de dev**.
@@ -54,7 +54,10 @@ APP_ONBOARDING_URL=https://admin.<dominio>/onboarding
 SITE_URL=https://<dominio>
 REVALIDATE_SECRET=...   # mesmo valor no projeto do site na Vercel
 SITE_API_SECRET=...     # mesmo valor no site; sem ele o rate limit público conta o servidor do site (ADR-027)
-TRUST_PROXY_HOPS=1      # 2 se o api.<dominio> estiver proxied (nuvem laranja) na Cloudflare
+TRUST_PROXY_HOPS=1      # 2 se houver um proxy/CDN na frente do Railway
+VERCEL_API_TOKEN=...    # domínios próprios dos clientes (§6) — opcional, mock sem ele
+VERCEL_SITE_PROJECT_ID=...
+VERCEL_TEAM_ID=...      # só se o projeto do site é de um time
 ```
 
 4. Gerar o domínio público (Settings → Networking) e apontar `api.<dominio>` para ele.
@@ -89,7 +92,16 @@ SITE_API_SECRET=...          # igual ao da API
 IMAGE_REMOTE_HOSTS=<host-publico-do-R2>
 ```
 
-**Wildcard:** no projeto do site, adicionar o domínio `*.<dominio>` (a Vercel pede um registro `CNAME` na zona). É isso que faz `imobiliaria-x.<dominio>` resolver para a vitrine do tenant.
+**Wildcard (`*.<dominio>`):** é o que faz `imobiliaria-x.<dominio>` cair na vitrine do tenant — um registro cobre todos os tenants, então tenant novo não exige DNS nem deploy. A Vercel emite o certificado wildcard **por validação DNS**, então ela precisa controlar o desafio `_acme-challenge` da zona. Caminho recomendado — **DNS da plataforma na Vercel**:
+
+1. Projeto do site → Settings → Domains → adicionar `<dominio>` e `*.<dominio>`.
+2. No registrador (ex.: Registro.br), trocar os nameservers de `<dominio>` para `ns1.vercel-dns.com` e `ns2.vercel-dns.com`. A propagação leva até 24–48h.
+3. Na Vercel (Team → Domains → `<dominio>`), criar só o que não é da Vercel: `api` (CNAME do Railway) e os registros de e-mail do Resend (§6). `admin`, a raiz e o wildcard a própria Vercel resolve ao adicionar os domínios nos projetos.
+4. Conferir em Settings → Domains que o wildcard ficou válido.
+
+> **Alternativa — manter o DNS em outro provedor** (Cloudflare, Registro.br…): em vez de trocar os nameservers, ative **Enable Vercel DNS** em Team → Domains → `<dominio>` e, no provedor, crie `_acme-challenge` **NS** → `ns1.vercel-dns.com` e `ns2.vercel-dns.com` (dois registros, delegam só a validação do certificado) e `*` **CNAME** → o valor que o painel mostrar (ex.: `cname.vercel-dns-0.com`). Tudo que aponta para a Vercel fica sem proxy (na Cloudflare, nuvem cinza). Não apague os `NS`: a Vercel usa para renovar o certificado.
+
+O wildcard cobre **um nível** só (`x.<dominio>`, não `a.x.<dominio>`) — o slug do tenant nunca tem ponto, então basta.
 
 ### 4.1 Deploy manual pelo GitHub Actions (ADR-029)
 
@@ -119,12 +131,14 @@ As envs **dos apps** continuam nos painéis do Railway e da Vercel; os secrets a
 
 ## 5. DNS (resumo)
 
-| Registro                    | Aponta para                                             |
-| --------------------------- | ------------------------------------------------------- |
-| `api.<dominio>`             | domínio do serviço no Railway                           |
-| `admin.<dominio>`           | Vercel (projeto admin)                                  |
-| `<dominio>` e `*.<dominio>` | Vercel (projeto site)                                   |
-| `ssl.<dominio>`             | fallback origin do Cloudflare for SaaS → Vercel do site |
+| Registro            | Aponta para                                           |
+| ------------------- | ----------------------------------------------------- |
+| `<dominio>`         | Vercel (projeto site)                                 |
+| `*.<dominio>`       | Vercel (projeto site) — **todos os tenants**          |
+| `admin.<dominio>`   | Vercel (projeto admin)                                |
+| `api.<dominio>`     | CNAME para o domínio do serviço no Railway            |
+
+Com o DNS na Vercel (caminho recomendado do §4), só o `api` e os registros de e-mail são criados à mão. Um registro específico (`admin`, `api`) vence o wildcard. Domínios próprios dos clientes **não** entram nesta zona — cada cliente aponta o dele (§6).
 
 ## 6. Ativando as integrações (mock → real)
 
@@ -148,11 +162,12 @@ As envs **dos apps** continuam nos painéis do Railway e da Vercel; os secrets a
 
 Verificar o domínio de envio → `RESEND_API_KEY` + `EMAIL_FROM=noreply@<dominio>`.
 
-### Cloudflare for SaaS
+### Domínios próprios dos clientes (Vercel — ADR-030)
 
-1. Ativar na zona e configurar o **fallback origin** (`ssl.<dominio>` → Vercel do site).
-2. Token com `SSL and Certificates: Edit` → `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ZONE_ID`.
-3. Fluxo: cliente cadastra o domínio no painel → API registra o custom hostname → cliente cria o CNAME → "Verificar" consulta o status (ACTIVE quando o SSL é emitido).
+1. Token em vercel.com → Account Settings → Tokens, com escopo no time do projeto do site → `VERCEL_API_TOKEN` na API (Railway). É **outro** token, separado do `VERCEL_TOKEN` de deploy do GitHub Actions.
+2. `VERCEL_SITE_PROJECT_ID` = Project ID do projeto do site; `VERCEL_TEAM_ID` se o projeto for de um time.
+3. Fluxo: o ADMIN do tenant cadastra o domínio no painel → a API adiciona no projeto do site → o painel mostra os registros exatos (A na raiz ou CNAME em subdomínio, + TXT se o domínio já foi usado em outra conta da Vercel) → o cliente cria no DNS dele → "Verificar" consulta a Vercel (ACTIVE quando a posse está verificada e o DNS aponta, com certificado emitível).
+4. **Limite:** o plano Hobby aceita 50 domínios por projeto — e o Hobby não permite uso comercial; para clientes pagantes use o Pro.
 
 ### Sentry (opcional)
 

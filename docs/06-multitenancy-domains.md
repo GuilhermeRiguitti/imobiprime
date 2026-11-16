@@ -33,35 +33,35 @@ Request → apps/site middleware lê o header Host
 - `app.imobimaster.com.br` = onboarding + landing (host neutra — o subdomínio do tenant ainda não existe ao criar a conta).
 - **Domínio próprio serve só o site público**, nunca o admin (o cookie de identidade é do `.imobimaster.com.br` e não atravessa para outro domínio raiz).
 
-## 4. Domínio próprio do cliente (sem custo por domínio) — Cloudflare for SaaS
+## 4. Domínio próprio do cliente — Vercel (ADR-030)
 
-Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a sua app, com SSL automático e sem você pagar por domínio.
+Objetivo: o cliente registra/possui `centralimoveis.com.br` e aponta para a vitrine dele, com SSL automático.
 
 **Fluxo:**
 
 ```
-1. Admin do tenant adiciona "centralimoveis.com.br" → cria Domain(status=PENDING).
-2. Sua API chama a API de Custom Hostnames do Cloudflare for SaaS → registra o hostname.
-3. Você mostra ao cliente os registros DNS a criar:
-   - CNAME centralimoveis.com.br → fallback origin (ex.: ssl.imobimaster.com.br)
-   - (ou os registros de verificação que a Cloudflare retornar)
-4. Cliente cria o CNAME no registrador dele.
-5. Cloudflare valida + emite certificado → Domain.status=ACTIVE.
+1. ADMIN do tenant adiciona "centralimoveis.com.br" no painel → Domain(status=PENDING).
+2. A API cadastra o hostname no projeto do SITE na Vercel (REST API) → VERIFYING.
+3. O painel mostra os registros que a Vercel recomenda para aquele domínio:
+   - raiz (centralimoveis.com.br)      → A    <IP recomendado>
+   - subdomínio (www.centralimoveis…)  → CNAME <valor recomendado>
+   - + TXT de posse, só se o domínio já foi usado em outra conta da Vercel
+4. O cliente cria os registros no provedor dele (sem proxy).
+5. "Verificar": posse verificada + DNS apontando (certificado emitível) → ACTIVE.
 6. O site passa a resolver o tenant por esse hostname.
 ```
 
-- **Quem registra o domínio:** o **cliente** (no nome da empresa dele). Você só fornece
-  as instruções de DNS. Isso evita você virar responsável legal pelo domínio do cliente.
-- **Custo:** Cloudflare for SaaS oferece custom hostnames gratuitos até um limite
-  (≈100) e cobra valor baixo por hostname acima disso. SSL automático incluso.
-- **Alternativa:** Vercel Domains API — funciona, mas escala pior em custo/limite para
-  muitos domínios de clientes. Por isso a escolha pela Cloudflare.
+- **Por que na Vercel:** a Vercel só atende requests cujo `Host` é um domínio cadastrado no projeto. Um proxy na frente (como a Cloudflare for SaaS, desenho anterior) entregaria o host do cliente sem ele estar cadastrado (`DEPLOYMENT_NOT_FOUND`), e reescrever o `Host` tiraria do site o hostname que resolve o tenant. Cadastrar direto no projeto é o caminho multi-tenant documentado pela Vercel e elimina uma peça de infra.
+- **Quem registra o domínio:** o **cliente** (no nome da empresa dele). A plataforma só fornece as instruções de DNS — não vira responsável legal pelo domínio.
+- **Redirecionamento:** o domínio próprio e o subdomínio respondem os dois. Qual é o oficial decide o `isPrimary` (§5–6): com o subdomínio como principal, o domínio próprio redireciona (301) para ele; com o domínio próprio como principal, o inverso. O cadastro na Vercel é necessário **nos dois casos** — sem ele o domínio do cliente nem chega ao site para ser redirecionado.
+- **Custo/limite:** SSL por domínio incluso. O plano Hobby limita a 50 domínios por projeto (e não permite uso comercial); acima disso, Pro.
+- **Sem credenciais** (`VERCEL_API_TOKEN` + `VERCEL_SITE_PROJECT_ID`): modo mock — cadastro e instruções genéricas funcionam, a verificação fica em VERIFYING.
 
 ## 5. Tabela Domain
 
 - `hostname` único (gravado em minúsculas), `isPrimary`, `status` (PENDING/VERIFYING/ACTIVE/ERROR).
 - Um tenant pode ter: 1 subdomínio (sempre) + N domínios próprios.
-- O subdomínio `{slug}.{PLATFORM_DOMAIN}` é **gerenciado pela plataforma**: criado no onboarding, não pode ser removido nem vai para a Cloudflare for SaaS. Hostnames sob `PLATFORM_DOMAIN` são recusados em `POST /domains` (senão um tenant reservaria o subdomínio de um slug alheio). A API marca esses registros com `isPlatform: true`.
+- O subdomínio `{slug}.{PLATFORM_DOMAIN}` é **gerenciado pela plataforma**: criado no onboarding, coberto pelo wildcard (não é cadastrado como domínio na Vercel) e não pode ser removido. Hostnames sob `PLATFORM_DOMAIN` são recusados em `POST /domains` (senão um tenant reservaria o subdomínio de um slug alheio). A API marca esses registros com `isPlatform: true`.
 - O `isPrimary` define o canonical para SEO (evitar conteúdo duplicado). Trocar: `PATCH /domains/:id/primary` (ADMIN; só domínio ACTIVE; troca atômica).
 
 ## 6. SEO e canonical com múltiplos domínios

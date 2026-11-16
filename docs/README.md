@@ -17,7 +17,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 | [09 — Compliance & LGPD](09-compliance-lgpd.md)             | Papéis (controlador/operador), bases legais, DPA, direitos, retenção          |
 | [10 — Segurança](10-security.md)                            | AuthN/Z, RBAC, segredos, hardening, checklist OWASP                           |
 | [11 — Módulo de Marketing/SEO](11-marketing-seo-module.md)  | SEO dinâmico, tracking, consentimento, captação de leads                      |
-| [12 — Deploy & Runbook](12-deploy-runbook.md)               | Deploy em produção, integrações reais (Stripe/R2/Resend/Cloudflare), operação |
+| [12 — Deploy & Runbook](12-deploy-runbook.md)               | Deploy em produção, integrações reais (Stripe/R2/Resend/domínios), operação |
 
 ## Stack (resumo)
 
@@ -26,7 +26,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 - **Site público:** Next.js (App Router) — Vercel
 - **Admin:** Next.js (App Router) — Vercel
 - **Pagamentos:** Stripe (Pricing Table + Checkout + Webhooks)
-- **Domínios custom:** Cloudflare for SaaS (custom hostnames)
+- **Domínios custom:** cadastrados no projeto do site na Vercel (ADR-030)
 - **Storage de assets:** Cloudflare R2 / Supabase Storage / UploadThing
 - **Auth:** sessão em cookie (**iron-session**), secure-by-default — ver [10](10-security.md)
 

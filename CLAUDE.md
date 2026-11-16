@@ -33,8 +33,8 @@ Status por fase em [`docs/07-roadmap.md`](docs/07-roadmap.md); itens abertos e f
 Pontos do código que costumam pegar quem chega:
 
 - **`apps/site`:** branding por **tokens derivados com contraste calculado** (ADR-020) — não use cor literal do Tailwind na vitrine. A aparência vive em `src/templates/<nome>/` (ADR-021), resolvida por `Branding.template`; as páginas em `app/` só cuidam de dados, SEO e composição.
-- **`packages/`:** vazio (futuro `packages/sdk`); até lá os tipos do site são **gerados** do OpenAPI (ADR-022).
-- **Integrações mock-first:** Stripe, R2, Resend, Cloudflare e Sentry ativam por env e viram mock/no-op sem credencial (ADR-017) — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
+- **Sem `packages/`:** o workspace é só `apps/*`. Os tipos do site são **gerados** do OpenAPI (ADR-022); se um dia surgir um `packages/sdk`, a pasta volta ao `pnpm-workspace.yaml`.
+- **Integrações mock-first:** Stripe, R2, Resend, domínios na Vercel e Sentry ativam por env e viram mock/no-op sem credencial (ADR-017) — guia em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Arquitetura importante
 
@@ -107,11 +107,11 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 ## Stack
 
 - **Monorepo:** pnpm + Turborepo (Node ≥ 20, pnpm ≥ 9).
-- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-022). Swagger/OpenAPI fora de produção em `/docs`, com `/docs-yaml` alimentando o `pnpm generate:api`. Helmet + CORS restrito + Throttler.
+- **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-022). Swagger/OpenAPI fora de produção em `/docs`; o `pnpm generate:api` gera o mesmo documento offline (sem API no ar). Helmet + CORS restrito + Throttler.
 - **Email:** Resend.
 - **Pagamentos:** Stripe.
 - **Frontends (planejados):** Next.js (App Router) na Vercel — `admin` e `site`.
-- **Hospedagem:** API no **Railway** (imagem Docker); Postgres no **Supabase** (pooler + direta); admin/site na **Vercel**; domínios via **Cloudflare for SaaS**; storage em Cloudflare R2. Passo a passo em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
+- **Hospedagem:** API no **Railway** (imagem Docker); Postgres no **Supabase** (pooler + direta); admin/site na **Vercel**; domínios próprios cadastrados na **Vercel** (ADR-030); storage em Cloudflare R2. Passo a passo em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Convenções
 

@@ -46,7 +46,8 @@ async function bootstrap() {
   app.use(helmet());
 
   // CORS com credenciais: aceita as origens configuradas + qualquer subdomínio
-  // da plataforma (*.imobimaster.com.br = painel por tenant). Origens de domínios
+  // da plataforma (admin.* e os sites *.{PLATFORM_DOMAIN}; o painel é host único,
+  // ADR-009). Origens de domínios
   // custom (site público) devem chamar a API server-side (BFF) ou ser liberadas
   // via lookup na tabela Domain numa evolução futura.
   const platformDomain = configService.get<string>('platformDomain', 'imobimaster.com.br');

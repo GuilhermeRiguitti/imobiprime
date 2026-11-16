@@ -10,15 +10,16 @@ import { ConfigService } from '@nestjs/config';
 import type { Domain } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RevalidateService } from '../revalidate/revalidate.service';
-import { CloudflareService } from './cloudflare.service';
+import { VercelDomainsService } from './vercel-domains.service';
 import type { AddDomainInput } from '../../contracts';
 
 /**
  * Domínios do tenant (doc 06). Há dois tipos na mesma tabela:
  * - o subdomínio da plataforma (`{slug}.{PLATFORM_DOMAIN}`), criado no
- *   onboarding e gerenciado pela plataforma — sempre existe, nunca vai para a
- *   Cloudflare for SaaS e não pode ser removido;
- * - domínios próprios do cliente (custom hostnames na Cloudflare).
+ *   onboarding e gerenciado pela plataforma — sempre existe, é coberto pelo
+ *   wildcard do projeto do site e não pode ser removido;
+ * - domínios próprios do cliente, cadastrados no projeto do site na Vercel
+ *   (ADR-030).
  */
 @Injectable()
 export class DomainsService {
@@ -27,7 +28,7 @@ export class DomainsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly cloudflare: CloudflareService,
+    private readonly vercel: VercelDomainsService,
     private readonly revalidate: RevalidateService,
     config: ConfigService,
   ) {
@@ -40,8 +41,17 @@ export class DomainsService {
     return h === this.platformDomain || h.endsWith(`.${this.platformDomain}`);
   }
 
-  private present(domain: Domain) {
-    return { ...domain, isPlatform: this.isPlatformHost(domain.hostname) };
+  /**
+   * Formato de resposta. Domínio próprio que ainda não está ACTIVE leva os
+   * registros DNS que o cliente precisa criar — o painel mostra por domínio.
+   */
+  private async present(domain: Domain) {
+    const isPlatform = this.isPlatformHost(domain.hostname);
+    const dnsRecords =
+      !isPlatform && domain.status !== 'ACTIVE'
+        ? await this.vercel.getDnsRecords(domain.hostname)
+        : [];
+    return { ...domain, isPlatform, dnsRecords };
   }
 
   private async findOwned(tenantId: string, id: string) {
@@ -56,7 +66,7 @@ export class DomainsService {
       where: { tenantId },
       orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
     });
-    return domains.map((d) => this.present(d));
+    return Promise.all(domains.map((d) => this.present(d)));
   }
 
   async add(tenantId: string, dto: AddDomainInput, actorId: string) {
@@ -81,17 +91,17 @@ export class DomainsService {
       data: { tenantId, hostname, status: 'PENDING' },
     });
 
-    // Registra o custom hostname na Cloudflare (no-op sem credenciais).
+    // Cadastra no projeto do site na Vercel (no-op sem credenciais).
     // Falha externa não bloqueia o cadastro — "Verificar" tenta de novo.
-    if (this.cloudflare.isConfigured) {
+    if (this.vercel.isConfigured) {
       try {
-        await this.cloudflare.createCustomHostname(hostname);
+        await this.vercel.addDomain(hostname);
         domain = await this.prisma.domain.update({
           where: { id: domain.id },
           data: { status: 'VERIFYING' },
         });
       } catch (err) {
-        this.logger.error(`Cloudflare: ${(err as Error).message}`);
+        this.logger.error(`Vercel: ${(err as Error).message}`);
         domain = await this.prisma.domain.update({
           where: { id: domain.id },
           data: { status: 'ERROR' },
@@ -109,11 +119,12 @@ export class DomainsService {
   async verify(tenantId: string, id: string) {
     const domain = await this.findOwned(tenantId, id);
 
-    // O subdomínio da plataforma não é custom hostname: consultar a Cloudflare
-    // por ele devolveria "não encontrado" e o derrubaria para ERROR.
+    // O subdomínio da plataforma é servido pelo wildcard, não é domínio
+    // cadastrado: consultar a Vercel por ele devolveria "não encontrado" e o
+    // derrubaria para ERROR.
     if (this.isPlatformHost(domain.hostname)) return this.present(domain);
 
-    if (!this.cloudflare.isConfigured) {
+    if (!this.vercel.isConfigured) {
       // Modo mock: sinaliza que a verificação está pendente de configuração real.
       const updated = await this.prisma.domain.update({
         where: { id },
@@ -125,13 +136,13 @@ export class DomainsService {
     // Registro pode não existir ainda (ex.: cadastrado antes da integração).
     if (domain.status === 'PENDING' || domain.status === 'ERROR') {
       try {
-        await this.cloudflare.createCustomHostname(domain.hostname);
+        await this.vercel.addDomain(domain.hostname);
       } catch (err) {
-        this.logger.warn(`Cloudflare re-registro: ${(err as Error).message}`);
+        this.logger.warn(`Vercel re-registro: ${(err as Error).message}`);
       }
     }
 
-    const status = await this.cloudflare.getStatus(domain.hostname);
+    const status = await this.vercel.getStatus(domain.hostname);
     const updated = await this.prisma.domain.update({ where: { id }, data: { status } });
 
     // Principal que deixou de estar ACTIVE sai do canonical (a API cai para o
@@ -183,7 +194,7 @@ export class DomainsService {
       throw new ForbiddenException('O endereço da plataforma não pode ser removido');
     }
 
-    await this.cloudflare.deleteCustomHostname(domain.hostname);
+    await this.vercel.removeDomain(domain.hostname);
 
     await this.prisma.domain.delete({ where: { id } });
     await this.prisma.auditLog.create({

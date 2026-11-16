@@ -37,7 +37,7 @@ pnpm --filter @imobimaster/api db:migrate   # aplica as migrations
 pnpm --filter @imobimaster/api db:seed      # opcional: tenant demo
 ```
 
-Preencha ao menos `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET` (≥32 chars — `openssl rand -base64 32`). Stripe, Resend, R2 e Cloudflare podem ficar vazios: cada integração cai em **modo mock** sem credenciais.
+Preencha ao menos `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET` (≥32 chars — `openssl rand -base64 32`). Stripe, Resend, R2 e os domínios na Vercel podem ficar vazios: cada integração cai em **modo mock** sem credenciais.
 
 ## Como rodar
 
@@ -107,7 +107,7 @@ Todas as integrações externas são **env-gated**: sem credenciais elas caem nu
 | **Stripe**              | Assinaturas + provisionamento via webhook | use `POST /onboarding/dev/mock-checkout` para testar sem gateway |
 | **Resend**              | E-mails transacionais                     | e-mails são apenas logados no console                            |
 | **Cloudflare R2**       | Upload de mídia                           | URLs de placeholder (picsum), sem upload real                    |
-| **Cloudflare for SaaS** | Domínios próprios dos clientes            | cadastro funciona; verificação fica em `VERIFYING`               |
+| **Vercel (domínios)**   | Domínios próprios dos clientes            | cadastro funciona; verificação fica em `VERIFYING`               |
 | **Sentry**              | Report de erros 5xx                       | desativado                                                       |
 
 ## Variáveis de ambiente
