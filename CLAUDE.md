@@ -18,7 +18,6 @@ Cada informação mora em **um único lugar**. Quando uma mesma coisa está escr
 
 - **Onde NÃO escrever status:** neste arquivo, no `docs/README.md` e no `README.md` da raiz. Eles apontam para o roadmap/todos, não repetem.
 - Trate a doc desatualizada como um bug: sem a doc do dono atualizada, a tarefa não está pronta. Achou divergência doc ↔ código? Explicite e alinhe.
-- [`docs/03-master-prompt.md`](docs/03-master-prompt.md) é **histórico por design** (banner explica as divergências) — não atualize.
 
 ## O que é o projeto
 
@@ -59,7 +58,7 @@ apps/api/
 - **Migrations existem** em `apps/api/prisma/migrations/` (init 2026-06-26 + incrementais). Mudou o schema? Gere/registre a migração no mesmo passo (`pnpm --filter @imobimaster/api db:migrate`).
 - Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (DTOs).
 - **DTO em controller é import de VALOR, nunca `import type`:** com `import type` o TS apaga o símbolo, `design:paramtypes` vira `Object` e a validação é pulada **em silêncio**.
-- Quando os frontends existirem, compartilhe contratos via **`packages/sdk`** (HTTP tipado) — **nunca** importando internals do backend.
+- Para compartilhar contratos com os frontends, use **`packages/sdk`** (quando existir; hoje o site usa tipos gerados — ADR-022) (HTTP tipado) — **nunca** importando internals do backend.
 
 ### Multi-tenancy
 
@@ -96,7 +95,7 @@ apps/api/
 
 ## Comandos e como rodar
 
-Setup, fluxos de execução (API no container vs. host), portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
+Setup, como rodar, portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
 
 - **Verificação rápida antes de concluir:** `pnpm --filter @imobimaster/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
 - **Dev roda no host:** `pnpm infra:up` (só o Postgres em container) + `pnpm dev` (os 3 apps). O `apps/api/Dockerfile` é **exclusivo de produção** — não há imagem de dev.
@@ -110,7 +109,7 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 - **API:** NestJS 10 + Prisma 5 + PostgreSQL. Auth por **sessão em cookie (iron-session)** + hash de senha **argon2id**. Validação com **`class-validator` + `class-transformer`** (`ValidationPipe` global; ADR-022). Swagger/OpenAPI fora de produção em `/docs`; o `pnpm generate:api` gera o mesmo documento offline (sem API no ar). Helmet + CORS restrito + Throttler.
 - **Email:** Resend.
 - **Pagamentos:** Stripe.
-- **Frontends (planejados):** Next.js (App Router) na Vercel — `admin` e `site`.
+- **Frontends:** Next.js (App Router) na Vercel — `admin` e `site`.
 - **Hospedagem:** API no **Railway** (imagem Docker); Postgres no **Supabase** (pooler + direta); admin/site na **Vercel**; domínios próprios cadastrados na **Vercel** (ADR-030); storage em Cloudflare R2. Passo a passo em [`docs/12-deploy-runbook.md`](docs/12-deploy-runbook.md).
 
 ## Convenções
@@ -130,7 +129,6 @@ Setup, fluxos de execução (API no container vs. host), portas e a lista comple
 | -------------------------------------------------------------------- | --------------------------------------------------- |
 | [`docs/01-prd.md`](docs/01-prd.md)                                   | PRD / visão de produto, personas, escopo MVP        |
 | [`docs/02-architecture.md`](docs/02-architecture.md)                 | Arquitetura, monorepo, stack, ADRs                  |
-| [`docs/03-master-prompt.md`](docs/03-master-prompt.md)               | Prompt-mestre original (histórico, não atualizar)   |
 | [`docs/04-data-model.md`](docs/04-data-model.md)                     | Entidades, relações e regras do modelo de dados     |
 | [`docs/05-stripe-billing.md`](docs/05-stripe-billing.md)             | Billing, webhooks, provisionamento, idempotência    |
 | [`docs/06-multitenancy-domains.md`](docs/06-multitenancy-domains.md) | Resolução de tenant, domínios, isolamento           |

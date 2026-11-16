@@ -17,6 +17,8 @@ on:
     secrets:
       VERCEL_TOKEN:
         required: true
+      # Dono do projeto para a CLI: Team ID (team_...) ou, em conta pessoal,
+      # o ID do usuário. NÃO é o VERCEL_TEAM_ID da API (vazio em conta pessoal).
       VERCEL_ORG_ID:
         required: true
       VERCEL_PROJECT_ID:
@@ -47,8 +49,10 @@ jobs:
         with:
           node-version: 20
 
+      # Versão fixa: uma release nova da CLI não pode mudar o deploy sem PR.
+      # Para atualizar, troque aqui e rode um deploy de teste.
       - name: Instalar Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@65.9.0
 
       # Roda da RAIZ do repositório: o projeto na Vercel tem Root Directory
       # apps/<app>, e a CLI resolve o caminho a partir dele.

@@ -1,6 +1,6 @@
 # 12 — Deploy & Runbook de Produção
 
-Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por variável de ambiente (ADR-017). Você pode subir primeiro e plugar Stripe/R2/Cloudflare depois.
+Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por variável de ambiente (ADR-017). Você pode subir primeiro e plugar Stripe/R2/Resend/domínios depois.
 
 ## 1. Arquitetura de produção
 
@@ -123,11 +123,13 @@ Configuração única em **Settings → Secrets and variables → Actions**:
 | variable | `RAILWAY_SERVICE` | nome do serviço da API no Railway |
 | variable | `API_URL` | opcional, `https://api.<dominio>` — habilita o smoke test |
 | secret | `VERCEL_TOKEN` | vercel.com → Account Settings → Tokens |
-| secret | `VERCEL_ORG_ID` | Team Settings → General → Team ID (ou `orgId` em `.vercel/project.json` após `vercel link`) |
+| secret | `VERCEL_ORG_ID` | `orgId` em `.vercel/project.json` após `vercel link` — o Team ID (`team_...`) se o projeto é de um time, o ID do usuário se é de conta pessoal |
 | secret | `VERCEL_ADMIN_PROJECT_ID` | projeto do admin → Settings → General → Project ID |
 | secret | `VERCEL_SITE_PROJECT_ID` | projeto do site → Settings → General → Project ID |
 
 As envs **dos apps** continuam nos painéis do Railway e da Vercel; os secrets acima só autorizam o deploy. A ordem num go-live é API → admin → site.
+
+As CLIs têm **versão fixa** nos workflows (`vercel@…` em `_deploy-vercel.yml`, `@railway/cli@…` em `deploy-api.yml`): atualizar é um PR que troca a versão, seguido de um deploy de teste.
 
 ## 5. DNS (resumo)
 
@@ -165,7 +167,7 @@ Verificar o domínio de envio → `RESEND_API_KEY` + `EMAIL_FROM=noreply@<domini
 ### Domínios próprios dos clientes (Vercel — ADR-030)
 
 1. Token em vercel.com → Account Settings → Tokens, com escopo no time do projeto do site → `VERCEL_API_TOKEN` na API (Railway). É **outro** token, separado do `VERCEL_TOKEN` de deploy do GitHub Actions.
-2. `VERCEL_SITE_PROJECT_ID` = Project ID do projeto do site; `VERCEL_TEAM_ID` se o projeto for de um time.
+2. `VERCEL_SITE_PROJECT_ID` = Project ID do projeto do site (o mesmo valor do secret homônimo do GitHub, §4.1). `VERCEL_TEAM_ID` = Team ID (`team_...`) **só** se o projeto for de um time — aí é o mesmo valor do secret `VERCEL_ORG_ID`. Em conta pessoal, deixe vazio: o `VERCEL_ORG_ID` da CLI é o ID do usuário, que a REST API não aceita como `teamId`.
 3. Fluxo: o ADMIN do tenant cadastra o domínio no painel → a API adiciona no projeto do site → o painel mostra os registros exatos (A na raiz ou CNAME em subdomínio, + TXT se o domínio já foi usado em outra conta da Vercel) → o cliente cria no DNS dele → "Verificar" consulta a Vercel (ACTIVE quando a posse está verificada e o DNS aponta, com certificado emitível).
 4. **Limite:** o plano Hobby aceita 50 domínios por projeto — e o Hobby não permite uso comercial; para clientes pagantes use o Pro.
 

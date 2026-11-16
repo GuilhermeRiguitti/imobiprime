@@ -8,7 +8,6 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [01 — PRD / Visão de Produto](01-prd.md)                    | Problema, proposta de valor, personas, escopo MVP, métricas                   |
 | [02 — Arquitetura](02-architecture.md)                      | Monorepo, apps, stack, hospedagem, decisões (ADRs resumidas)                  |
-| [03 — Prompt-Mestre](03-master-prompt.md)                   | Prompt original do projeto (histórico — não atualizar)                        |
 | [04 — Modelo de Dados](04-data-model.md)                    | Entidades, relações e regras (schema em `apps/api/prisma/`)                   |
 | [05 — Billing / Stripe](05-stripe-billing.md)               | Fluxo de assinatura, webhooks, provisionamento, idempotência                  |
 | [06 — Multi-tenancy & Domínios](06-multitenancy-domains.md) | Resolução de tenant, subdomínio, domínio próprio, isolamento                  |
@@ -27,7 +26,7 @@ SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **ca
 - **Admin:** Next.js (App Router) — Vercel
 - **Pagamentos:** Stripe (Pricing Table + Checkout + Webhooks)
 - **Domínios custom:** cadastrados no projeto do site na Vercel (ADR-030)
-- **Storage de assets:** Cloudflare R2 / Supabase Storage / UploadThing
+- **Storage de assets:** Cloudflare R2
 - **Auth:** sessão em cookie (**iron-session**), secure-by-default — ver [10](10-security.md)
 
 ## Status

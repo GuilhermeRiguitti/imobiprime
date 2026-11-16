@@ -87,7 +87,7 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 
 ## 8. Sub-operadores e transferência internacional
 
-- Listar terceiros que tratam dados: Stripe, Vercel, Railway/Render, Neon/Supabase,
+- Listar terceiros que tratam dados: Stripe, Vercel, Railway, Supabase,
   Cloudflare, Resend/SES, Sentry. Vários processam fora do Brasil → **transferência
   internacional** (Art. 33). Garantir cláusulas/adequação e listar na política.
 - Manter um **registro de operações de tratamento (ROPA)**.

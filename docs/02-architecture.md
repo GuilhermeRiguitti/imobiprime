@@ -18,7 +18,7 @@
             Railway/Render
                  │
                  ▼
-          PostgreSQL (Neon/Supabase) + Prisma
+          PostgreSQL (Supabase) + Prisma
                  │
      Stripe (webhooks) ─┘   Storage (R2/Supabase)   Email (Resend/SES)
 ```

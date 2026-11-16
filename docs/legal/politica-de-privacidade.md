@@ -25,7 +25,7 @@ A plataforma ImobiMaster ("**nós**"), operada por **[razão social, CNPJ, ender
 Nenhum cookie de análise/marketing é ativado **antes do consentimento** no banner. Categorias: **necessários** (sessão/segurança — sempre ativos), **análise** e **marketing**. A escolha pode ser refeita limpando os dados do navegador.
 
 ## 4. Compartilhamento (suboperadores)
-[Stripe (pagamentos), Resend (e-mail), Cloudflare (R2/domínios/CDN), Vercel (hospedagem dos sites), Railway/Render (API), Neon/Supabase (banco), Sentry (erros — se ativo)]. Transferências internacionais amparadas em cláusulas contratuais dos provedores. **[Confirmar lista final e mecanismos de transferência.]**
+[Stripe (pagamentos), Resend (e-mail), Cloudflare (R2 — armazenamento de mídia), Vercel (hospedagem dos sites e domínios), Railway (API), Supabase (banco), Sentry (erros — se ativo)]. Transferências internacionais amparadas em cláusulas contratuais dos provedores. **[Confirmar lista final e mecanismos de transferência.]**
 
 ## 5. Direitos do titular (art. 18 LGPD)
 Acesso, correção, eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento. Canal: **[privacidade@dominio]** — resposta em até **15 dias**. Leads captados em sites de imobiliárias devem contatar **a imobiliária** (controladora); encaminharemos solicitações recebidas.

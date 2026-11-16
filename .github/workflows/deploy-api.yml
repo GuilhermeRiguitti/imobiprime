@@ -37,8 +37,9 @@ jobs:
         with:
           node-version: 20
 
+      # Versão fixa: uma release nova da CLI não pode mudar o deploy sem PR.
       - name: Instalar Railway CLI
-        run: npm install -g @railway/cli
+        run: npm install -g @railway/cli@5.71.0
 
       # --ci: transmite os logs de build e espera o deploy terminar; sai com
       # erro se o build, a migration ou o healthcheck falharem.
