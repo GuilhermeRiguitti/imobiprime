@@ -129,10 +129,10 @@ export default function DomainsPage() {
           <div className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">Como apontar o DNS:</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+              <li>Adicione o domínio acima: mostramos os registros DNS exatos dele na lista.</li>
               <li>
-                No seu provedor de domínio (Registro.br, GoDaddy…), crie um registro{' '}
-                <code className="font-mono">CNAME</code> apontando para{' '}
-                <code className="font-mono">ssl.imobimaster.com.br</code>.
+                No seu provedor de domínio (Registro.br, GoDaddy…), crie esses registros. Se usar
+                Cloudflare, deixe o proxy desligado (nuvem cinza).
               </li>
               <li>Volte aqui e clique em “Verificar” — a propagação pode levar até 24h.</li>
               <li>Com o DNS confirmado, o certificado SSL é emitido automaticamente.</li>
@@ -167,6 +167,19 @@ export default function DomainsPage() {
                         </span>
                       )}
                     </div>
+                    {d.dnsRecords.length > 0 && (
+                      <table className="mt-2 text-xs text-muted-foreground">
+                        <tbody>
+                          {d.dnsRecords.map((r) => (
+                            <tr key={`${r.type}-${r.name}-${r.value}`}>
+                              <td className="pr-3 font-medium text-foreground">{r.type}</td>
+                              <td className="pr-3 font-mono">{r.name}</td>
+                              <td className="break-all font-mono">{r.value}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
                   </div>
                   {d.status !== 'ACTIVE' && (
                     <Button

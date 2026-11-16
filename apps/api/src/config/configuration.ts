@@ -47,8 +47,8 @@ export default () => ({
     apiSecret: process.env.SITE_API_SECRET ?? '',
   },
 
-  // Saltos de proxy confiáveis na frente da API (Railway = 1; + Cloudflare
-  // proxied = 2). Sem isso req.ip é o IP do proxy — todos os usuários caem no
+  // Saltos de proxy confiáveis na frente da API (Railway = 1; + um proxy
+  // na frente, ex. CDN = 2). Sem isso req.ip é o IP do proxy — todos os usuários caem no
   // mesmo balde de rate limit (ADR-027).
   trustProxyHops: parseInt(
     process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === 'production' ? '1' : '0'),
@@ -60,11 +60,13 @@ export default () => ({
     dsn: process.env.SENTRY_DSN ?? '',
   },
 
-  // Cloudflare for SaaS (custom hostnames). Sem as duas envs, domínios custom
-  // operam em modo mock (cadastro/instruções funcionam; verificação não).
-  cloudflare: {
-    apiToken: process.env.CLOUDFLARE_API_TOKEN ?? '',
-    zoneId: process.env.CLOUDFLARE_ZONE_ID ?? '',
+  // Domínios próprios dos clientes no projeto do site na Vercel (ADR-030).
+  // Sem token + projeto, operam em modo mock (cadastro e instruções genéricas
+  // funcionam; a verificação fica em VERIFYING). teamId só se o projeto é de time.
+  vercel: {
+    apiToken: process.env.VERCEL_API_TOKEN ?? '',
+    siteProjectId: process.env.VERCEL_SITE_PROJECT_ID ?? '',
+    teamId: process.env.VERCEL_TEAM_ID ?? '',
   },
 
   // Limites por plano (priceId da Stripe → quotas). JSON em PLAN_LIMITS, ex.:

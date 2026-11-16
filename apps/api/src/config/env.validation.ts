@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Validação das variáveis de ambiente no boot (fail-fast). Recursos com modo
- * mock (Stripe, Resend, R2, Cloudflare) são opcionais — só o núcleo é exigido
+ * mock (Stripe, Resend, R2, domínios na Vercel) são opcionais — só o núcleo é exigido
  * em produção; em dev tudo tem fallback.
  */
 const EnvSchema = z

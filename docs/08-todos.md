@@ -2,17 +2,18 @@
 
 Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 média · 🟢 baixa.
 
-> **Status atualizado 2026-06-24.** Backend (`apps/api`) com o grosso do MVP implementado; pendências concentradas em **frontends** (`admin`/`site`), **migração Prisma**, integrações externas (upload R2, Cloudflare) e **testes/CI**. Itens parciais marcam `[~]` com nota.
+> **Status atualizado 2026-11-16.** MVP code-complete (API + admin + site + testes/CI). Pendências concentradas em validação com serviços reais (Stripe, R2, domínios na Vercel), execução do go-live (DNS, deploy) e itens jurídicos de LGPD. Itens parciais marcam `[~]` com nota.
 
 ## Épico A — Fundação / DevEx
 
 - [x] 🔴 Inicializar monorepo (pnpm-workspace.yaml, turbo.json, tsconfig.base).
-- [~] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — `apps/api` + `apps/admin` (login/onboarding/picker/dashboard, shadcn) criados; `apps/site` pendente.
-- [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos Zod dentro de `apps/api`); `packages/` reservado p/ futuro `sdk`/`ui`. Ver [02](02-architecture.md).
+- [x] 🔴 Criar apps/api (NestJS), apps/admin e apps/site (Next.js App Router). — os três apps existem; `apps/site` criado em 2026-06-25 (Épico D).
+- [~] 🔴 ~~Criar packages: db, types (Zod), ui, sdk, config.~~ — **decisão alterada:** API self-contained (Prisma + contratos dentro de `apps/api`; DTOs em class-validator desde o [ADR-022](02-architecture.md)); pasta `packages/` removida do workspace (2026-11-16), volta se surgir `sdk`/`ui`. Ver [02](02-architecture.md).
 - [x] 🔴 docker-compose com Postgres; Prisma init + primeira migração. — migrations em `apps/api/prisma/migrations/` (init 2026-06-26 + `action_tokens` 2026-07-08).
 - [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
 - [x] 🟡 CI (lint + typecheck + test) no GitHub Actions. — `.github/workflows/ci.yml`: typecheck + unit + e2e (Postgres service) + build dos 3 apps (2026-07-09).
+- [x] 🟡 Deploy de produção por app. — workflows manuais `deploy-api`/`deploy-admin`/`deploy-site` (Railway CLI + Vercel CLI), só do `main`; push não publica nada ([ADR-029](02-architecture.md), 2026-11-14). ⬜ configurar secrets/variables no GitHub (runbook §4.1) no go-live.
 - [x] 🟢 Healthcheck e logging estruturado (pino). — health com ping no DB; `nestjs-pino` (JSON em prod, pretty em dev, request id, cookies redigidos) — 2026-07-09.
 
 ## Épico B — Auth, Tenancy & RBAC
@@ -29,7 +30,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 ## Épico C — Imóveis, Anúncios & Mídia
 
 - [x] 🔴 CRUD Property + validação Zod.
-- [x] 🔴 Gestão de imóveis no admin (CRUD + filtros + paginação). — `/dashboard/properties` (lista/novo/editar/remover, filtros tipo/finalidade/status/cidade), 2026-06-27. ⬜ upload de mídia pendente (falta R2/Supabase).
+- [x] 🔴 Gestão de imóveis no admin (CRUD + filtros + paginação). — `/dashboard/properties` (lista/novo/editar/remover, filtros tipo/finalidade/status/cidade), 2026-06-27. Upload de mídia: item abaixo.
 - [x] 🔴 Upload de imagens (R2) + PropertyMedia + ordenação. — `StorageService` (S3-compatível, presigned URL) com fallback mock automático sem credenciais; endpoints `/properties/:id/media` (upload-url, registrar, reordenar, remover) + galeria no admin (capa/reordenar/remover) + seed de placeholder, 2026-06-27. ⬜ validar com bucket R2 real + CORS.
 - [x] 🔴 Listing vinculado ao corretor (agentId) com permissões.
 - [x] 🟡 Filtros/busca (tipo, finalidade, preço, quartos, cidade). — `PropertyFiltersSchema`.
@@ -76,8 +77,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Meta tags dinâmicas por página (generateMetadata no site). — home/listagem/imóvel com `buildMetadata` + override por `PageSeo` do tenant (2026-07-08).
 - [x] 🔴 Injeção condicional de GA4/GTM/Meta Pixel (após consentimento). — `ConsentManager` no site: banner LGPD + tags só após aceite, GTM-first; `customHead` só com consentimento total (2026-07-08).
 - [x] 🔴 sitemap.xml e robots.txt dinâmicos por tenant. — `app/sitemap.ts` + `app/robots.ts` por hostname, consumindo `GET /public/sitemap` (2026-07-08).
-- [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ (form depende do site).
-- [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). ⬜ honeypot no form do site + Turnstile opcional.
+- [x] 🔴 Formulário de captação → Lead (com UTM + consentimento). — endpoint público de captação ✅ + `LeadForm` no site (UTM, consentimento, honeypot).
+- [x] 🔴 Anti-spam na captação pública (lado API). — validação de tenant ativo, honeypot (`website`), throttle dedicado (5/min, 30/h), `propertyId` validado contra o tenant e teto de notificações por lead (2026-07-08). Honeypot também nos forms do site (lead e LGPD) ✅; ⬜ Turnstile opcional.
 - [x] 🔴 Notificação de lead por e-mail + listagem/gestão no admin. — notificação ✅; `/dashboard/leads` (lista com filtros/busca/paginação + detalhe com pipeline, WhatsApp e UTM) ✅ 2026-07-08.
 - [x] 🟡 Status/pipeline de leads. — `LeadStatus` (NEW→CONTACTED→QUALIFIED→CONVERTED/LOST) + endpoint de atualização.
 - [x] 🟡 Métricas de marketing no admin. — `GET /metrics/overview` (funil, origem, top imóveis, últimos leads) + dashboard com cards e barras (2026-07-08).
@@ -85,9 +86,9 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 
 ## Épico H — Domínios
 
-- [ ] 🔴 Wildcard DNS p/ subdomínios.
-- [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove + instruções de CNAME) ✅ 2026-07-08.
-- [x] 🟡 Integração Cloudflare for SaaS (custom hostnames) + verificação DNS. — `CloudflareService` env-gated (`CLOUDFLARE_API_TOKEN`/`ZONE_ID`): add registra o custom hostname, verify consulta status real (ACTIVE com SSL emitido), remove deleta; sem envs = modo mock (2026-07-09). ⬜ validar com zona real.
+- [ ] 🔴 Wildcard DNS p/ subdomínios. — procedimento corrigido no [runbook §4/§5](12-deploy-runbook.md) (DNS na Vercel, ou `_acme-challenge` delegado se ficar em outro provedor); falta executar no go-live.
+- [x] 🟡 Modelo Domain + UI de adicionar domínio próprio. — modelo + endpoints ✅; UI em `/dashboard/domains` (add/verify/remove) ✅ 2026-07-08; as instruções passaram a ser os registros DNS de cada domínio (ADR-030).
+- [x] 🟡 Integração de domínios próprios + verificação DNS. — `VercelDomainsService` env-gated (`VERCEL_API_TOKEN`/`VERCEL_SITE_PROJECT_ID`): add cadastra no projeto do site, verify checa posse + DNS (ACTIVE com certificado emitível), remove tira do projeto; o painel mostra os registros DNS de cada domínio; sem envs = modo mock. Substituiu a Cloudflare for SaaS (ADR-030, 2026-11-15). ⬜ validar com domínio real.
 - [x] 🟡 Canonical/primary + redirects. — `tenant.canonicalHost` nas respostas públicas + `GET /public/canonical-host`; `PATCH /domains/:id/primary` (só ACTIVE) + botão "Tornar principal" no admin; site com `metadataBase`/`rel=canonical`, sitemap/robots/JSON-LD no host canônico e 301 no `middleware.ts` (fail-open, só GET/HEAD). Subdomínio da plataforma protegido (não removível; hostnames sob `PLATFORM_DOMAIN` recusados no cadastro). [ADR-023](02-architecture.md) (2026-09-27).
 
 ## Épico I — LGPD & Compliance
@@ -105,8 +106,8 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 Rate limiting + Helmet + CORS restrito. — Throttler (contadores em memória, instância única — ADR-028) + Helmet + CORS por `CORS_ORIGINS`.
 - [x] 🔴 Gestão de segredos por ambiente. — via `configuration.ts` + `.env`, com validação Zod fail-fast no boot (`env.validation.ts`).
 - [x] 🟡 AuditLog de ações sensíveis. — login, troca de senha, convites, mudanças de role/remoção.
-- [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); execução/teste de restore depende do provedor escolhido.
-- [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §4) — 2026-07-09.
+- [~] 🟡 Backups automáticos do Postgres + teste de restore. — procedimento e checklist no [12 — Deploy & Runbook](12-deploy-runbook.md); provedor = Supabase (backup diário; PITR nos planos pagos); falta o teste de restore em staging.
+- [x] 🟡 Monitoramento de erros (Sentry) + uptime. — `SENTRY_DSN` env-gated (report de 500+ no filter); uptime via `GET /health` (runbook §7) — 2026-07-09.
 - [x] 🟡 Contratos em `class-validator` + tipos do site gerados do OpenAPI (2026-09-10, [ADR-022](02-architecture.md)). — o Swagger publicava 49 rotas com **zero** schemas (Zod some na metadata de runtime); agora são 42 schemas, com DTOs de resposta que antes não existiam em contrato nenhum. `pnpm generate:api` gera `apps/site/src/lib/api-schema.ts`; `pnpm generate:api:check` roda no CI e falha se o arquivo commitado divergir. 28 casos de regressão em `contracts.spec.ts` fixam as regras traduzidas.
 - [x] 🔴 Sanitização do branding que vira CSS (2026-09-10). — `fontFamily`/`headingFontFamily` eram `z.string()` livre no contrato e passaram a ter allowlist (`FontFamily`); o site revalida ao montar os tokens (ADR-020). Sem isso, um ADMIN do tenant conseguiria injetar CSS arbitrário na própria vitrine ao fechar a declaração.
 - [x] 🔴 Rate limit e ConsentRecord pelo IP real do visitante (achado em 2026-09-29: o limite de lead por IP virava teto global da plataforma, porque o site chama a API pelo servidor). `TRUST_PROXY_HOPS` + `SITE_API_SECRET`. [ADR-027](02-architecture.md).

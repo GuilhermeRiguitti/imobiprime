@@ -46,7 +46,8 @@ async function bootstrap() {
   app.use(helmet());
 
   // CORS com credenciais: aceita as origens configuradas + qualquer subdomínio
-  // da plataforma (*.imobimaster.com.br = painel por tenant). Origens de domínios
+  // da plataforma (admin.* e os sites *.{PLATFORM_DOMAIN}; o painel é host único,
+  // ADR-009). Origens de domínios
   // custom (site público) devem chamar a API server-side (BFF) ou ser liberadas
   // via lookup na tabela Domain numa evolução futura.
   const platformDomain = configService.get<string>('platformDomain', 'imobimaster.com.br');
@@ -109,8 +110,8 @@ async function bootstrap() {
     // Mesma config do gerador offline usado no CI (src/openapi.config.ts).
     const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
     // Montado em `docs` (e não sob o prefixo da API) para que o Nest publique
-    // também `/docs-json` e `/docs-yaml` — é o `/docs-yaml` que o
-    // `pnpm generate:api` consome para gerar os tipos do site (ADR-022).
+    // também `/docs-json` e `/docs-yaml`. O `pnpm generate:api` não depende
+    // deles: gera o mesmo documento offline (scripts/generate-openapi.ts).
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: { persistAuthorization: true },
     });
@@ -123,7 +124,7 @@ async function bootstrap() {
   logger.log(`Health check: http://localhost:${port}/health`);
   if (nodeEnv !== 'production') {
     logger.log(`Swagger: http://localhost:${port}/docs`);
-    logger.log(`OpenAPI (codegen): http://localhost:${port}/docs-yaml`);
+    logger.log(`OpenAPI: http://localhost:${port}/docs-yaml`);
   }
 }
 

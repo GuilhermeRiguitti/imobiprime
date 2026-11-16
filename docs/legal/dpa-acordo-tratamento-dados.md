@@ -12,7 +12,7 @@
 O Operador tratará dados de leads apenas para: armazenamento, exibição no painel, notificações por e-mail ao Cliente, métricas agregadas e registro de consentimento. Qualquer outro uso exige instrução escrita da Controladora.
 
 ## 3. Suboperadores autorizados
-[Stripe, Resend, Cloudflare, Vercel, Railway/Render, Neon/Supabase, Sentry]. O Operador comunicará alterações desta lista com **[prazo]** de antecedência, cabendo objeção razoável da Controladora.
+[Stripe, Resend, Cloudflare (R2), Vercel, Railway, Supabase, Sentry]. O Operador comunicará alterações desta lista com **[prazo]** de antecedência, cabendo objeção razoável da Controladora.
 
 ## 4. Segurança
 Medidas técnicas: TLS, hash argon2id, isolamento lógico por tenant, RBAC, auditoria, backups, rate limiting. O Operador notificará a Controladora sobre incidentes de segurança com dados de leads em até **[48h]** do conhecimento, com informações para a comunicação à ANPD.

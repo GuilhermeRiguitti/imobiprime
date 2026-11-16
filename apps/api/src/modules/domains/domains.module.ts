@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DomainsController } from './domains.controller';
 import { DomainsService } from './domains.service';
-import { CloudflareService } from './cloudflare.service';
+import { VercelDomainsService } from './vercel-domains.service';
 
 @Module({
   controllers: [DomainsController],
-  providers: [DomainsService, CloudflareService],
+  providers: [DomainsService, VercelDomainsService],
   exports: [DomainsService],
 })
 export class DomainsModule {}

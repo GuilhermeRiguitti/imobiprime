@@ -2,9 +2,9 @@
 
 Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem DoD.
 
-> **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado **2026-07-09**.
+> **Legenda de status:** ✅ concluído · 🟡 parcial · ⬜ não iniciado. Atualizado **2026-11-16**.
 > O MVP está **code-complete e testado** (backend + admin + site + testes/CI). O que resta são
-> validações com serviços externos reais (Stripe live, bucket R2, zona Cloudflare) e as
+> validações com serviços externos reais (Stripe live, bucket R2, domínios na Vercel) e as
 > pendências jurídicas de LGPD — ver [12 — Deploy & Runbook](12-deploy-runbook.md).
 
 ## Fase 0 — Fundação (scaffolding) — ✅ concluída
@@ -28,7 +28,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 - ✅ CRUD Property + Listing; ✅ upload de mídia (presigned R2, Content-Length assinado, mock sem credenciais); ✅ gestão no admin (filtros, paginação, galeria).
 - ✅ Site: vitrine + `/imoveis` com **filtros/busca/paginação** + detalhe; ✅ **ISR** (60s + webhook `/api/revalidate` disparado pela API).
 - ✅ Branding: editor completo no admin (preview ao vivo + **upload de logos/favicon/OG/banners**) aplicado via CSS variables no site.
-- **DoD:** ✅ vitrine com a marca do tenant + filtros + ISR. ⬜ resta validar com bucket R2 real + CORS (runbook §3).
+- **DoD:** ✅ vitrine com a marca do tenant + filtros + ISR. ⬜ resta validar com bucket R2 real + CORS (runbook §6).
 
 ## Fase 3 — Billing (Stripe) — ✅ code-complete (🟡 validação com conta real)
 
@@ -37,7 +37,7 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 - ✅ Testes unitários do webhook (assinatura inválida, idempotência, retry) com payloads assinados.
 - ✅ **Carência de inadimplência** (2026-09-27, [ADR-024](02-architecture.md)): PAST_DUE mantém site e admin por `BILLING_GRACE_DAYS`; vencida, site sai do ar e admin fica restrito à assinatura (402 `BILLING_LOCKED`).
 - ✅ API sobe sem `STRIPE_SECRET_KEY` (cliente Stripe opcional, ADR-017) — antes o boot quebrava sem conta Stripe, derrubando dev e o e2e do CI.
-- **DoD:** 🟡 fluxo coberto por teste + mock-checkout; falta rodada ponta-a-ponta com Stripe test real (Stripe CLI — runbook §3). ⬜ Pricing Table na landing (depende da landing, Fase 7).
+- **DoD:** 🟡 fluxo coberto por teste + mock-checkout; falta rodada ponta-a-ponta com Stripe test real (Stripe CLI — runbook §6). ⬜ Pricing Table na landing (depende da landing, Fase 7).
 
 ## Fase 4 — Marketing, SEO & Leads — ✅ concluída
 
@@ -47,13 +47,13 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 - ✅ Métricas no dashboard (funil, origem, top imóveis).
 - **DoD:** ✅.
 
-## Fase 5 — Domínios próprios — ✅ code-complete (🟡 validação com zona real)
+## Fase 5 — Domínios próprios — ✅ code-complete (🟡 validação com domínio real)
 
-- ✅ Modelo `Domain` + UI no admin (add/verify/remove + instruções CNAME).
-- ✅ Integração **Cloudflare for SaaS** env-gated (create/status/delete de custom hostnames; ACTIVE quando SSL emitido).
+- ✅ Modelo `Domain` + UI no admin (add/verify/remove + registros DNS de cada domínio).
+- ✅ Domínios próprios cadastrados no projeto do site na **Vercel**, env-gated (add/status/remove + registros DNS por domínio; ACTIVE com posse verificada e DNS apontando) — ADR-030, substituiu a Cloudflare for SaaS em 2026-11-15.
 - ✅ Domínio principal canônico + redirect 301 (2026-09-27, [ADR-023](02-architecture.md)): `PATCH /domains/:id/primary`, `rel=canonical`/sitemap/robots no host canônico, 301 no middleware do site. Subdomínio da plataforma protegido contra cadastro por outro tenant.
 - ⬜ Wildcard DNS `*.{PLATFORM_DOMAIN}` (infra, go-live).
-- **DoD:** 🟡 falta validar com zona Cloudflare real servindo domínio com SSL (runbook §3).
+- **DoD:** 🟡 falta validar com um domínio real servindo a vitrine com SSL na Vercel (runbook §6).
 
 ## Fase 6 — LGPD & Hardening — 🟡 parcial
 
@@ -65,8 +65,8 @@ Fases incrementais. Cada fase tem critério de "pronto" (DoD). Não avançar sem
 
 ## Fase 7 — Polish & Go-live — 🟡 em andamento
 
-- ✅ Observabilidade (pino + Sentry env-gated + health com DB); ✅ dashboard super-admin (`/platform`: tenants, assinaturas, MRR estimado); ✅ runbook de deploy/operação ([12](12-deploy-runbook.md)).
-- ⬜ Landing definitiva com Pricing Table; ⬜ testes de carga básicos; ⬜ execução do checklist go-live (runbook §5).
+- ✅ Observabilidade (pino + Sentry env-gated + health com DB); ✅ dashboard super-admin (`/platform`: tenants, assinaturas, MRR estimado); ✅ runbook de deploy/operação ([12](12-deploy-runbook.md)); ✅ infra enxuta — API em instância única sem Redis ([ADR-028](02-architecture.md)) e deploy manual por app pelo GitHub Actions ([ADR-029](02-architecture.md)).
+- ⬜ Landing definitiva com Pricing Table; ⬜ testes de carga básicos; ⬜ execução do checklist go-live (runbook §8).
 - **DoD:** ambiente de produção estável + onboarding < 15 min.
 
 ## Pós-MVP (backlog de futuro)

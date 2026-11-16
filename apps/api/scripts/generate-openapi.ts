@@ -9,12 +9,13 @@ import { writeFileSync } from 'node:fs';
  * de queries. O `@prisma/client` e as integrações externas são substituídos por
  * stubs para o container do Nest conseguir instanciar os providers.
  *
- * Por que existe, se `pnpm generate:api` já busca de /docs-yaml: o CI precisa
- * checar o drift dos tipos gerados, e exigir Postgres + API no ar só para ler um
- * schema seria caro e frágil. A configuração do documento é a mesma de
- * `main.ts` (ver `src/openapi.config.ts`), então os dois produzem o mesmo JSON.
+ * É a primeira etapa do `pnpm generate:api` (e do `generate:api:check` no CI):
+ * exigir Postgres + API no ar só para ler um schema seria caro e frágil. A
+ * configuração do documento é a mesma de `main.ts` (ver `src/openapi.config.ts`),
+ * então este JSON é o mesmo que a API serve em /docs-yaml.
  *
  * Uso: pnpm --filter @imobimaster/api openapi:json [caminho-de-saida]
+ * (padrão: apps/api/openapi.json, ignorado pelo git; o site lê de lá)
  */
 /**
  * Valores fictícios só para o container instanciar. Vários providers validam

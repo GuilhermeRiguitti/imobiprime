@@ -275,6 +275,15 @@ export interface Domain {
   createdAt: string;
   /** Subdomínio da plataforma: gerenciado por ela, não pode ser removido. */
   isPlatform: boolean;
+  /** Registros que o cliente cria no DNS dele; vazio quando ACTIVE ou plataforma. */
+  dnsRecords: DnsRecord[];
+}
+
+export interface DnsRecord {
+  type: 'A' | 'CNAME' | 'TXT';
+  /** Relativo à zona do cliente (`@` = raiz). */
+  name: string;
+  value: string;
 }
 
 // ── Billing ───────────────────────────────────────────────────────────────────

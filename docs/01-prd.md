@@ -37,7 +37,7 @@ Um SaaS onde a imobiliária assina um plano e ganha, em minutos:
 - [ ] Captação de leads: formulário de contato/interesse → entidade Lead → notificação.
 - [ ] Billing: Pricing Table da Stripe na landing, checkout, webhook, provisionamento de tenant.
 - [ ] Onboarding pós-assinatura via token seguro de uso único.
-- [ ] Domínio: subdomínio `{slug}.imobimaster.com.br` + domínio próprio via Cloudflare for SaaS.
+- [ ] Domínio: subdomínio `{slug}.imobimaster.com.br` + domínio próprio cadastrado na Vercel (ADR-030).
 - [ ] LGPD: banner de consentimento de cookies, política de privacidade, registro de consentimento.
 
 ## 5. Fora do escopo do MVP (fases futuras)
@@ -65,4 +65,4 @@ Um SaaS onde a imobiliária assina um plano e ganha, em minutos:
 | Sequestro de onboarding via ID na URL   | Token assinado de uso único (ver [05](05-stripe-billing.md))                              |
 | Vazamento de dados entre tenants        | Isolamento por `tenantId` + middleware + testes; futuramente RLS                          |
 | Responsabilidade LGPD sobre leads       | DPA claro: imobiliária = controladora, você = operadora (ver [09](09-compliance-lgpd.md)) |
-| Custo de domínios custom                | Cloudflare for SaaS (custom hostnames, free até ~100)                                     |
+| Custo de domínios custom                | domínios cadastrados no projeto do site na Vercel (SSL incluso; limite por plano)        |
