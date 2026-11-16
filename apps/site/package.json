@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "tsc --noEmit",
-    "generate:api": "openapi-typescript ${API_DOCS_URL:-http://localhost:3001/docs-yaml} -o src/lib/api-schema.ts"
+    "generate:api": "openapi-typescript ../api/openapi.json -o src/lib/api-schema.ts"
   },
   "dependencies": {
     "next": "14.2.15",

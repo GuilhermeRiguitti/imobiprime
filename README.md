@@ -18,7 +18,6 @@ apps/
 ├─ api/     NestJS + Prisma — backend inteiro (schema, migrations e seed dentro da API)
 ├─ admin/   Next.js — painel do tenant (porta 3002)
 └─ site/    Next.js — vitrine pública, multi-tenant por hostname (porta 3000)
-packages/   (reservado — futuramente packages/sdk, packages/ui)
 ```
 
 ## Pré-requisitos
@@ -48,7 +47,7 @@ pnpm infra:up      # Postgres (uma vez; fica de pé entre sessões)
 pnpm dev           # api (3001) + admin (3002) + site (3000) em watch
 ```
 
-Se quiser subir só uma parte: `pnpm dev:api` ou `pnpm dev:web` (admin + site).
+Se quiser subir só uma parte: `pnpm dev:api`, `pnpm dev:site` ou `pnpm dev:admin`.
 
 > **Por que no host?** Hot-reload nativo, debugger do editor conectando direto no processo e um só lugar onde as portas moram. A imagem Docker da API (`apps/api/Dockerfile`) existe para **produção** — é ela que o Railway/Render constrói.
 
@@ -67,13 +66,15 @@ O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes 
 | Script                          | O que faz                                                                |
 | ------------------------------- | ------------------------------------------------------------------------ |
 | `pnpm dev`                      | Sobe **todos** os apps em watch (api + admin + site)                     |
-| `pnpm dev:api` / `pnpm dev:web` | Sobe só a API / só os frontends                                          |
+| `pnpm dev:api`                  | Sobe só a API                                                            |
+| `pnpm dev:site`                 | Sobe só a vitrine (`apps/site`)                                          |
+| `pnpm dev:admin`                | Sobe só o painel (`apps/admin`)                                          |
 | `pnpm build`                    | Build de todos os apps                                                   |
 | `pnpm lint`                     | Typecheck (`tsc --noEmit`) em todos                                      |
 | `pnpm test` / `pnpm test:e2e`   | Testes (jest)                                                            |
 | `pnpm format`                   | Prettier                                                                 |
-| `pnpm generate:api`             | Gera os tipos do site a partir do OpenAPI da API (precisa da API no ar)  |
-| `pnpm generate:api:check`       | Falha se os tipos gerados estiverem desatualizados (roda no CI, offline) |
+| `pnpm generate:api`             | Gera os tipos do site a partir do OpenAPI da API (offline, sem API no ar) |
+| `pnpm generate:api:check`       | Regenera e falha se o arquivo commitado divergir (roda no CI)             |
 | `pnpm db:generate`              | `prisma generate`                                                        |
 | `pnpm db:migrate`               | `prisma migrate dev` (cria/aplica migrations em dev)                     |
 | `pnpm db:migrate:deploy`        | `prisma migrate deploy` (prod)                                           |
