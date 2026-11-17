@@ -61,7 +61,12 @@ export default {
         lift: '0 4px 12px var(--c-shadow), 0 12px 32px var(--c-shadow)',
         panel: '0 1px 3px var(--c-shadow)',
       },
+      transitionTimingFunction: {
+        // Easing "expo out" das referências: rápido no início, pousa devagar.
+        expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
       fontSize: {
+        hero: ['clamp(2.6rem, 1.4rem + 5.4vw, 6.25rem)', { lineHeight: '0.95', letterSpacing: '-0.04em' }],
         display: ['clamp(2rem, 1.4rem + 2.6vw, 3.25rem)', { lineHeight: '1.08', letterSpacing: '-0.02em' }],
         title: ['clamp(1.5rem, 1.2rem + 1.2vw, 2rem)', { lineHeight: '1.15', letterSpacing: '-0.015em' }],
         section: ['clamp(1.25rem, 1.1rem + 0.7vw, 1.5rem)', { lineHeight: '1.2', letterSpacing: '-0.01em' }],

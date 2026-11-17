@@ -63,7 +63,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
   return (
     <Container className="py-10 sm:py-12">
       <header className="mb-6">
-        <h1 className="font-heading text-title font-bold">Imóveis</h1>
+        <h1 className="font-heading text-display font-medium">Imóveis</h1>
         <p className="mt-1 text-sm text-fg-muted">
           Refine por finalidade, tipo, cidade e faixa de preço.
         </p>
@@ -84,7 +84,7 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
           />
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((p, i) => (
             <PropertyCard key={p.id} property={p} priority={i < 3} />
           ))}

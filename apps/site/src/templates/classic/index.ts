@@ -8,14 +8,15 @@ import { Gallery } from './gallery';
 import { Pagination } from './pagination';
 
 /**
- * Template padrão: busca em destaque, cards com foto grande e paleta 100%
+ * Template padrão, linguagem editorial (ver DESIGN.md): foto em tela cheia,
+ * grade de linhas finas e movimento lento. Paleta 100%
  * derivada do Branding do tenant. Serve tanto imobiliária de bairro quanto
  * alto padrão — por isso é o default de quem acaba de contratar.
  */
 export const classicTemplate: Template = {
   name: 'classic',
   label: 'Clássico',
-  description: 'Busca em destaque, grade de imóveis com foto grande e seção de contato.',
+  description: 'Editorial: foto em tela cheia, busca em destaque, destaques em mosaico e contato.',
   Header: SiteHeader,
   Footer: SiteFooter,
   Home,

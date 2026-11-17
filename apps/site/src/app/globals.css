@@ -58,3 +58,100 @@
     outline-offset: 2px;
   }
 }
+
+/* Movimento e textura dos templates — só CSS, sem JS no cliente.
+   Catálogo e regras de uso em src/templates/classic/DESIGN.md. */
+@keyframes im-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Sem `opacity` no `to`: o fim é a opacidade do próprio elemento, então
+   `opacity-80` + `.fade-rise` termina em 80%, não em 100%. */
+@keyframes im-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes im-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes im-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer utilities {
+  /* Máscara + filho que sobe de dentro dela (título do hero). */
+  .mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+  .mask-rise {
+    display: block;
+    animation: im-rise 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .fade-rise {
+    animation: im-fade-rise 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .ken-burns {
+    animation: im-ken-burns 14s ease-out both;
+  }
+  /* Revelar ao rolar: progressivo. Sem suporte a scroll-driven animations o
+     elemento simplesmente aparece — nunca fica invisível. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: im-fade-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: im-marquee 40s linear infinite;
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+  /* Grão sutil sobre fotos — tira o aspecto "chapado" da imagem. */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask-rise,
+  .fade-rise,
+  .ken-burns,
+  .reveal,
+  .marquee-track {
+    animation: none !important;
+  }
+}
