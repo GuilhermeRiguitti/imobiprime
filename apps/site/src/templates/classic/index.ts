@@ -5,23 +5,25 @@ import { Home } from './home';
 import { PropertyCard } from './property-card';
 import { Filters } from './filters';
 import { Gallery } from './gallery';
+import { PropertyDetail } from './property-detail';
 import { Pagination } from './pagination';
 
 /**
- * Template padrão, linguagem editorial (ver DESIGN.md): foto em tela cheia,
- * grade de linhas finas e movimento lento. Paleta 100%
- * derivada do Branding do tenant. Serve tanto imobiliária de bairro quanto
- * alto padrão — por isso é o default de quem acaba de contratar.
+ * Template padrão (ver DESIGN.md): site de imobiliária direto ao ponto — busca
+ * em destaque, cards com o que decide a visita e contato a um toque. Paleta e
+ * textos 100% do tenant. É o default de quem acaba de contratar.
  */
 export const classicTemplate: Template = {
   name: 'classic',
   label: 'Clássico',
-  description: 'Editorial: foto em tela cheia, busca em destaque, destaques em mosaico e contato.',
+  description:
+    'Foto em destaque, busca logo no topo, cards com preço e características e contato rápido.',
   Header: SiteHeader,
   Footer: SiteFooter,
   Home,
   PropertyCard,
   Filters,
   Gallery,
+  PropertyDetail,
   Pagination,
 };

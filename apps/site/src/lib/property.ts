@@ -23,6 +23,26 @@ export const TYPE_LABEL: Record<string, string> = Object.fromEntries(PROPERTY_TY
 
 export const BEDROOM_OPTIONS = [1, 2, 3, 4] as const;
 
+/**
+ * Bairros e cidades dos imóveis carregados, sem repetição (ignora caixa), mais
+ * frequentes primeiro. Alimenta as sugestões da busca e os atalhos por região:
+ * só aparece o que de fato tem imóvel cadastrado.
+ */
+export function locationsOf(
+  properties: { address: { neighborhood?: unknown; city?: unknown } | null }[],
+): string[] {
+  const count = new Map<string, { label: string; n: number }>();
+  for (const p of properties) {
+    for (const v of [p.address?.neighborhood, p.address?.city]) {
+      if (typeof v !== 'string' || !v.trim()) continue;
+      const key = v.trim().toLowerCase();
+      const cur = count.get(key);
+      count.set(key, { label: cur?.label ?? v.trim(), n: (cur?.n ?? 0) + 1 });
+    }
+  }
+  return [...count.values()].sort((a, b) => b.n - a.n).map((x) => x.label);
+}
+
 /** Monta o endereço legível a partir do JSON livre de `address`. */
 export function formatLocation(
   address: {

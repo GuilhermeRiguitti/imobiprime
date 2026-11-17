@@ -7,7 +7,10 @@ import { getTemplate } from '@/templates/registry';
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite(getSiteHost());
   return buildMetadata(site, '/', {
-    description: site ? `Imóveis para compra e locação — ${site.tenant.name}` : undefined,
+    description: site
+      ? site.branding?.content?.heroSubtitle?.trim() ||
+        `Imóveis para compra e locação — ${site.tenant.name}`
+      : undefined,
   });
 }
 
@@ -18,5 +21,5 @@ export default async function HomePage() {
   if (!site) return null; // o layout já mostra "site indisponível"
 
   const { Home } = getTemplate(site.branding?.template);
-  return <Home site={site} properties={properties?.data ?? []} />;
+  return <Home site={site} properties={properties?.data ?? []} total={properties?.meta.total} />;
 }

@@ -2,80 +2,104 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { Property } from '@/lib/types';
 import { formatPrice } from '@/lib/branding';
+import { propertyWhatsappHref } from '@/lib/contact';
 import { formatLocation, PURPOSE_LABEL, TYPE_LABEL } from '@/lib/property';
-import { ArrowUpRight, GlassBadge } from './parts';
-
-export function specsOf(property: Property): string[] {
-  return [
-    // Zero não é informação: "0 quartos" numa sala comercial só polui o card.
-    !!property.bedrooms && `${property.bedrooms} ${property.bedrooms === 1 ? 'quarto' : 'quartos'}`,
-    !!property.bathrooms && `${property.bathrooms} banh.`,
-    !!property.areaM2 && `${property.areaM2} m²`,
-  ].filter(Boolean) as string[];
-}
+import type { CardContact } from '../types';
+import { PhotoBadge, PinIcon, specsOf, WhatsAppIcon } from './parts';
 
 /**
- * Card editorial: a foto é o card. Sem caixa nem sombra — a informação fica
- * abaixo, separada por uma linha fina, e o hover é movimento lento (zoom da
- * foto + seta), não elevação.
+ * Card de imóvel com o que decide a visita, legível sem hover: foto, preço,
+ * bairro/cidade e características. O card inteiro é clicável (link "esticado"
+ * a partir do título); o WhatsApp é um link irmão por cima dele — âncora dentro
+ * de âncora não é HTML válido.
  */
 export function PropertyCard({
   property,
   priority = false,
+  contact,
 }: {
   property: Property;
   priority?: boolean;
+  contact?: CardContact;
 }) {
   const cover = property.media[0]?.url;
   const location = formatLocation(property.address);
   const specs = specsOf(property);
+  const href = `/imoveis/${property.id}`;
+  const type = TYPE_LABEL[property.type];
 
   return (
-    <Link href={`/imoveis/${property.id}`} className="reveal group flex flex-col text-fg">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-brand bg-surface-muted">
+    <article className="reveal group relative flex flex-col overflow-hidden rounded-brand border border-line bg-bg transition-shadow duration-300 hover:shadow-lift">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
         {cover ? (
           <Image
             src={cover}
-            alt={property.title}
+            alt={property.media[0]?.alt ?? property.title}
             fill
             priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition-transform duration-700 ease-expo group-hover:scale-[1.05]"
+            className="object-cover transition-transform duration-700 ease-expo group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-[11px] uppercase tracking-[0.2em] text-fg-subtle">
+          <div className="flex h-full items-center justify-center text-sm text-fg-subtle">
             Sem foto
           </div>
         )}
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          <div className="flex flex-wrap gap-1.5">
-            <GlassBadge>{PURPOSE_LABEL[property.purpose] ?? property.purpose}</GlassBadge>
-            {TYPE_LABEL[property.type] && <GlassBadge>{TYPE_LABEL[property.type]}</GlassBadge>}
-          </div>
-          <span className="flex h-9 w-9 flex-none translate-y-1 items-center justify-center rounded-full bg-white text-black opacity-0 transition duration-500 ease-expo group-hover:translate-y-0 group-hover:opacity-100">
-            <ArrowUpRight />
-          </span>
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          <PhotoBadge>{PURPOSE_LABEL[property.purpose] ?? property.purpose}</PhotoBadge>
+          {type && <PhotoBadge>{type}</PhotoBadge>}
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col pt-4">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <p className="font-heading text-xl font-semibold tabular-nums tracking-tight">
+          {formatPrice(property.price, property.purpose)}
+        </p>
+        <h3 className="mt-1 line-clamp-2 text-[15px] font-medium leading-snug text-fg">
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-brand focus-visible:after:ring-2 focus-visible:after:ring-focus"
+          >
+            {property.title}
+          </Link>
+        </h3>
         {location && (
-          <p className="line-clamp-1 text-[11px] font-medium uppercase tracking-[0.18em] text-fg-subtle">
-            {location}
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-fg-muted">
+            <PinIcon className="mt-0.5 h-4 w-4 flex-none" />
+            <span className="line-clamp-1">{location}</span>
           </p>
         )}
-        <h3 className="mb-3 mt-1.5 line-clamp-2 font-heading text-lg font-medium leading-snug tracking-tight">
-          {property.title}
-        </h3>
-        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-3">
-          <p className="font-heading text-lg font-semibold tabular-nums tracking-tight">
-            {formatPrice(property.price, property.purpose)}
-          </p>
-          {specs.length > 0 && (
-            <p className="text-xs tabular-nums text-fg-muted">{specs.join(' · ')}</p>
-          )}
-        </div>
+
+        {(specs.length > 0 || contact) && (
+          <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+            {specs.length > 0 ? (
+              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-muted">
+                {specs.map(({ key, icon: Icon, value, label }) => (
+                  <li key={key} className="inline-flex items-center gap-1.5">
+                    <Icon className="h-4 w-4 flex-none" />
+                    <span className="tabular-nums">
+                      <span className="font-semibold text-fg">{value}</span> {label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span />
+            )}
+            {contact && (
+              <a
+                href={propertyWhatsappHref(contact.whatsapp, property, contact.canonicalHost)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative z-10 inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border border-line text-fg transition-colors hover:bg-surface-muted"
+              >
+                <WhatsAppIcon />
+                <span className="sr-only">Falar no WhatsApp sobre {property.title}</span>
+              </a>
+            )}
+          </div>
+        )}
       </div>
-    </Link>
+    </article>
   );
 }

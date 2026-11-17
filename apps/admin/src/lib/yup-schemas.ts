@@ -47,6 +47,30 @@ const urlOrEmpty = yup
   .default('')
   .test('url', 'URL inválida (use http(s)://…)', (v) => !v || /^https?:\/\/.+/i.test(v));
 
+/**
+ * Limites dos textos do site — espelham SITE_CONTENT_LIMITS / CONTACT_INFO_LIMITS
+ * de apps/api/src/contracts/dto/branding.dto.ts. Mudou lá, mude aqui.
+ */
+export const SITE_CONTENT_LIMITS = {
+  heroTitle: 90,
+  heroSubtitle: 200,
+  featuredTitle: 60,
+  featuredDescription: 200,
+  contactTitle: 80,
+  contactText: 400,
+  aboutText: 400,
+} as const;
+
+export const CONTACT_INFO_LIMITS = {
+  creci: 30,
+  phone: 30,
+  email: 120,
+  address: 200,
+  businessHours: 120,
+} as const;
+
+const limited = (max: number) => yup.string().default('').max(max, `Máximo ${max} caracteres`);
+
 export const brandingSchema = yup.object({
   themeMode: yup.string().oneOf(['light', 'dark', 'auto']).default('light'),
   template: yup.string().default('classic'),
@@ -91,6 +115,28 @@ export const brandingSchema = yup.object({
       linkedin: urlOrEmpty,
       x: urlOrEmpty,
       website: urlOrEmpty,
+    })
+    .default({}),
+
+  content: yup
+    .object({
+      heroTitle: limited(SITE_CONTENT_LIMITS.heroTitle),
+      heroSubtitle: limited(SITE_CONTENT_LIMITS.heroSubtitle),
+      featuredTitle: limited(SITE_CONTENT_LIMITS.featuredTitle),
+      featuredDescription: limited(SITE_CONTENT_LIMITS.featuredDescription),
+      contactTitle: limited(SITE_CONTENT_LIMITS.contactTitle),
+      contactText: limited(SITE_CONTENT_LIMITS.contactText),
+      aboutText: limited(SITE_CONTENT_LIMITS.aboutText),
+    })
+    .default({}),
+
+  contactInfo: yup
+    .object({
+      creci: limited(CONTACT_INFO_LIMITS.creci),
+      phone: limited(CONTACT_INFO_LIMITS.phone),
+      email: limited(CONTACT_INFO_LIMITS.email).email('E-mail inválido'),
+      address: limited(CONTACT_INFO_LIMITS.address),
+      businessHours: limited(CONTACT_INFO_LIMITS.businessHours),
     })
     .default({}),
 });

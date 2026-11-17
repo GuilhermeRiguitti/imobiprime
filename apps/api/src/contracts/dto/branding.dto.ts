@@ -2,7 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsEmail,
   IsIn,
+  MaxLength,
   IsOptional,
   IsString,
   IsUrl,
@@ -72,6 +74,109 @@ export class SocialLinks {
   @IsOptionalNotNull()
   @IsUrl()
   website?: string;
+}
+
+/**
+ * Limites dos textos da vitrine. Moram aqui (e são exportados) porque o admin
+ * espelha os mesmos números no contador de caracteres de cada campo.
+ */
+export const SITE_CONTENT_LIMITS = {
+  heroTitle: 90,
+  heroSubtitle: 200,
+  featuredTitle: 60,
+  featuredDescription: 200,
+  contactTitle: 80,
+  contactText: 400,
+  aboutText: 400,
+} as const;
+
+export const CONTACT_INFO_LIMITS = {
+  creci: 30,
+  phone: 30,
+  email: 120,
+  address: 200,
+  businessHours: 120,
+} as const;
+
+/**
+ * Textos da vitrine escritos pelo lojista (ADR-031). Todos opcionais: campo
+ * ausente = bloco oculto no site, nunca texto genérico no lugar.
+ */
+export class SiteContent {
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.heroTitle })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.heroTitle)
+  heroTitle?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.heroSubtitle })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.heroSubtitle)
+  heroSubtitle?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.featuredTitle })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.featuredTitle)
+  featuredTitle?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.featuredDescription })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.featuredDescription)
+  featuredDescription?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.contactTitle })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.contactTitle)
+  contactTitle?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.contactText })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.contactText)
+  contactText?: string;
+
+  @ApiPropertyOptional({ maxLength: SITE_CONTENT_LIMITS.aboutText })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(SITE_CONTENT_LIMITS.aboutText)
+  aboutText?: string;
+}
+
+/** Dados de contato e confiança da imobiliária exibidos no site. */
+export class ContactInfo {
+  @ApiPropertyOptional({ maxLength: CONTACT_INFO_LIMITS.creci, example: 'CRECI 12345-J' })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(CONTACT_INFO_LIMITS.creci)
+  creci?: string;
+
+  @ApiPropertyOptional({ maxLength: CONTACT_INFO_LIMITS.phone })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(CONTACT_INFO_LIMITS.phone)
+  phone?: string;
+
+  @ApiPropertyOptional({ maxLength: CONTACT_INFO_LIMITS.email, format: 'email' })
+  @IsOptionalNotNull()
+  @IsEmail()
+  @MaxLength(CONTACT_INFO_LIMITS.email)
+  email?: string;
+
+  @ApiPropertyOptional({ maxLength: CONTACT_INFO_LIMITS.address })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(CONTACT_INFO_LIMITS.address)
+  address?: string;
+
+  @ApiPropertyOptional({ maxLength: CONTACT_INFO_LIMITS.businessHours })
+  @IsOptionalNotNull()
+  @IsString()
+  @MaxLength(CONTACT_INFO_LIMITS.businessHours)
+  businessHours?: string;
 }
 
 /** Cor hex obrigatória quando presente; aceita null onde o schema permitia. */
@@ -199,4 +304,18 @@ export class UpdateBrandingInput {
   @ValidateNested()
   @Type(() => SocialLinks)
   socialLinks?: SocialLinks;
+
+  // Substituem o objeto inteiro (como socialLinks): o admin sempre envia o
+  // conjunto completo, sem as chaves vazias.
+  @ApiPropertyOptional({ type: () => SiteContent })
+  @IsOptionalNotNull()
+  @ValidateNested()
+  @Type(() => SiteContent)
+  content?: SiteContent;
+
+  @ApiPropertyOptional({ type: () => ContactInfo })
+  @IsOptionalNotNull()
+  @ValidateNested()
+  @Type(() => ContactInfo)
+  contactInfo?: ContactInfo;
 }

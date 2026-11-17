@@ -81,7 +81,32 @@ export class BrandingResponse {
   @ApiProperty({ type: () => SocialLinksResponse, nullable: true })
   socialLinks!: SocialLinksResponse | null;
 
+  @ApiProperty({ type: () => SiteContentResponse, nullable: true })
+  content!: SiteContentResponse | null;
+
+  @ApiProperty({ type: () => ContactInfoResponse, nullable: true })
+  contactInfo!: ContactInfoResponse | null;
+
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
+}
+
+/** Textos da vitrine (ADR-031). Ausente = bloco oculto, nunca texto genérico. */
+export class SiteContentResponse {
+  @ApiPropertyOptional() heroTitle?: string;
+  @ApiPropertyOptional() heroSubtitle?: string;
+  @ApiPropertyOptional() featuredTitle?: string;
+  @ApiPropertyOptional() featuredDescription?: string;
+  @ApiPropertyOptional() contactTitle?: string;
+  @ApiPropertyOptional() contactText?: string;
+  @ApiPropertyOptional() aboutText?: string;
+}
+
+export class ContactInfoResponse {
+  @ApiPropertyOptional() creci?: string;
+  @ApiPropertyOptional() phone?: string;
+  @ApiPropertyOptional({ format: 'email' }) email?: string;
+  @ApiPropertyOptional() address?: string;
+  @ApiPropertyOptional() businessHours?: string;
 }
 
 export class BannerResponse {

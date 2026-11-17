@@ -4,6 +4,8 @@ import { getSiteHost } from '@/lib/host';
 import { buildMetadata } from '@/lib/seo';
 import { getTemplate } from '@/templates/registry';
 import { Container, EmptyState, ButtonLink } from '@/components/ui';
+import { contactOf } from '@/lib/contact';
+import { locationsOf } from '@/lib/property';
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -60,19 +62,17 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
     return s ? `/imoveis?${s}` : '/imoveis';
   }
 
-  return (
-    <Container className="py-10 sm:py-12">
-      <header className="mb-6">
-        <h1 className="font-heading text-display font-medium">Imóveis</h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Refine por finalidade, tipo, cidade e faixa de preço.
-        </p>
-      </header>
+  const { whatsapp } = contactOf(site);
+  const contact = whatsapp ? { whatsapp, canonicalHost: site.tenant.canonicalHost } : undefined;
 
-      <Filters filters={filters} total={meta?.total} />
+  return (
+    <Container className="py-8 sm:py-10">
+      <h1 className="mb-5 font-heading text-title font-semibold">Imóveis</h1>
+
+      <Filters filters={filters} total={meta?.total} locations={locationsOf(items)} />
 
       {items.length === 0 ? (
-        <div className="mt-10">
+        <div className="mt-8">
           <EmptyState
             title="Nenhum imóvel encontrado"
             description="Tente ampliar a faixa de preço ou remover algum filtro."
@@ -84,9 +84,9 @@ export default async function PropertiesListPage({ searchParams }: { searchParam
           />
         </div>
       ) : (
-        <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {items.map((p, i) => (
-            <PropertyCard key={p.id} property={p} priority={i < 3} />
+            <PropertyCard key={p.id} property={p} priority={i < 3} contact={contact} />
           ))}
         </div>
       )}

@@ -88,6 +88,21 @@ describe('contratos', () => {
 
     it('recusa template fora do formato', () =>
       reject(UpdateBrandingInput, { template: 'Classic!' }));
+
+    it('aceita textos e contato da vitrine', async () => {
+      await expect(
+        accept(UpdateBrandingInput, {
+          content: { heroTitle: 'Imóveis no Centro', aboutText: 'Desde 1998.' },
+          contactInfo: { creci: 'CRECI 1234-J', email: 'contato@imob.com.br' },
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('recusa texto acima do limite', () =>
+      reject(UpdateBrandingInput, { content: { heroTitle: 'x'.repeat(91) } }));
+
+    it('valida o e-mail de contato', () =>
+      reject(UpdateBrandingInput, { contactInfo: { email: 'nao-e-email' } }));
   });
 
   describe('imóvel', () => {

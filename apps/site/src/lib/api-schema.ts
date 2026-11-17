@@ -1168,6 +1168,24 @@ export interface components {
             /** Format: uri */
             website?: string;
         };
+        SiteContent: {
+            heroTitle?: string;
+            heroSubtitle?: string;
+            featuredTitle?: string;
+            featuredDescription?: string;
+            contactTitle?: string;
+            contactText?: string;
+            aboutText?: string;
+        };
+        ContactInfo: {
+            /** @example CRECI 12345-J */
+            creci?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            address?: string;
+            businessHours?: string;
+        };
         UpdateBrandingInput: {
             /** @enum {string} */
             themeMode?: "light" | "dark" | "auto";
@@ -1200,6 +1218,8 @@ export interface components {
             ogImageUrl?: Record<string, never> | null;
             banners?: components["schemas"]["Banner"][];
             socialLinks?: components["schemas"]["SocialLinks"];
+            content?: components["schemas"]["SiteContent"];
+            contactInfo?: components["schemas"]["ContactInfo"];
         };
         AddDomainInput: {
             /** @example imoveis.suaimobiliaria.com.br */
@@ -1256,6 +1276,23 @@ export interface components {
             /** Format: uri */
             website?: string;
         };
+        SiteContentResponse: {
+            heroTitle?: string;
+            heroSubtitle?: string;
+            featuredTitle?: string;
+            featuredDescription?: string;
+            contactTitle?: string;
+            contactText?: string;
+            aboutText?: string;
+        };
+        ContactInfoResponse: {
+            creci?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            address?: string;
+            businessHours?: string;
+        };
         BrandingResponse: {
             id: string;
             tenantId: string;
@@ -1284,6 +1321,8 @@ export interface components {
             ogImageUrl: string | null;
             banners: components["schemas"]["BannerResponse"][] | null;
             socialLinks: components["schemas"]["SocialLinksResponse"] | null;
+            content: components["schemas"]["SiteContentResponse"] | null;
+            contactInfo: components["schemas"]["ContactInfoResponse"] | null;
             /** Format: date-time */
             updatedAt: string;
         };

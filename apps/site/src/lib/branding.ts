@@ -146,6 +146,8 @@ export interface ThemeTokens {
 
   /** true quando o header é escuro — o header usa isso para escolher o logo. */
   headerIsDark: boolean;
+  /** Idem para o footer. */
+  footerIsDark: boolean;
 }
 
 export function buildTokens(b: Branding | null, mode: ThemeMode): ThemeTokens {
@@ -205,6 +207,7 @@ export function buildTokens(b: Branding | null, mode: ThemeMode): ThemeTokens {
     footerLine: alpha(onFooter, 0.18),
 
     headerIsDark: isDark(headerBg),
+    footerIsDark: isDark(footerBg),
   };
 }
 

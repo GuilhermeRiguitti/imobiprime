@@ -1,129 +1,139 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import type { Property, SiteConfig } from '@/lib/types';
-import { Container, EmptyState } from '@/components/ui';
+import { Container } from '@/components/ui';
 import { LeadForm } from '@/components/lead-form';
-import { formatPrice } from '@/lib/branding';
-import { formatLocation, PROPERTY_TYPES, PURPOSE_LABEL } from '@/lib/property';
+import { contactOf, contentOf, telHref, whatsappHref } from '@/lib/contact';
+import { locationsOf } from '@/lib/property';
 import { Hero } from './hero';
-import { PropertyCard, specsOf } from './property-card';
-import { ArrowLink, ArrowUpRight, Eyebrow, GlassBadge, SectionIntro, pad } from './parts';
+import { PropertyCard } from './property-card';
+import {
+  ArrowRight,
+  BadgeIcon,
+  ClockIcon,
+  MailIcon,
+  PhoneIcon,
+  PinIcon,
+  WhatsAppButton,
+} from './parts';
 
-/** Imóvel em destaque + 4 = duas linhas cheias na grade de 3 colunas. */
-const FEATURED_WITH_HERO = 5;
+/** Duas linhas da grade de 3 colunas; o resto está em "Ver todos". */
+const HOME_LIMIT = 6;
+/** Atalhos por região: só vale a pena com alguma variedade. */
+const MIN_LOCATIONS = 2;
 
-export function Home({ site, properties }: { site: SiteConfig; properties: Property[] }) {
-  const withFeature = properties.length >= FEATURED_WITH_HERO;
-  const [first, ...others] = properties;
-  // Sem destaque, só linhas cheias de 3 (o resto está em "Ver todos"): um card
-  // órfão numa linha quebra a grade.
-  const plain = properties.length < 3 ? properties.length : Math.min(6, properties.length - (properties.length % 3));
-  const featured = withFeature ? others.slice(0, FEATURED_WITH_HERO - 1) : properties.slice(0, plain);
-  const cities = distinctCities(properties);
-  const social = site.branding?.socialLinks ?? {};
-  const whatsapp = social.whatsapp?.replace(/\D/g, '');
+/**
+ * Home: busca → imóveis → contato. Nenhum texto de marketing é do template
+ * (ADR-031): título e descrição de cada bloco vêm de `branding.content`; sem
+ * eles, o bloco mostra só o rótulo de interface e os dados reais.
+ */
+export function Home({
+  site,
+  properties,
+  total,
+}: {
+  site: SiteConfig;
+  properties: Property[];
+  total?: number;
+}) {
+  const content = contentOf(site);
+  const contact = contactOf(site);
+  const shown = properties.slice(0, HOME_LIMIT);
+  const locations = locationsOf(properties).slice(0, 8);
+  const count = total ?? properties.length;
+  const cardContact = contact.whatsapp
+    ? { whatsapp: contact.whatsapp, canonicalHost: site.tenant.canonicalHost }
+    : undefined;
 
   return (
     <>
       <Hero site={site} properties={properties} />
 
-      {cities.length >= 3 && <CityMarquee cities={cities} />}
+      {shown.length > 0 && (
+        <section id="imoveis" aria-labelledby="imoveis-titulo" className="py-14 sm:py-20">
+          <Container>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <div className="max-w-2xl">
+                <h2 id="imoveis-titulo" className="font-heading text-title font-semibold">
+                  {content.featuredTitle ?? 'Imóveis'}
+                </h2>
+                {content.featuredDescription ? (
+                  <p className="mt-2 leading-relaxed text-fg-muted">
+                    {content.featuredDescription}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm tabular-nums text-fg-muted">
+                    {count} {count === 1 ? 'imóvel disponível' : 'imóveis disponíveis'}
+                  </p>
+                )}
+              </div>
+              <Link
+                href="/imoveis"
+                className="inline-flex h-11 items-center gap-2 rounded-brand border border-line px-4 text-sm font-semibold transition-colors hover:bg-surface-muted"
+              >
+                Ver todos
+                <ArrowRight />
+              </Link>
+            </div>
 
-      <section id="imoveis" className="py-20 sm:py-28">
-        <Container>
-          <SectionIntro
-            index="01"
-            label="Destaques"
-            title="Imóveis selecionados"
-            description="Uma curadoria do que temos à venda e para locação agora."
-            action={<ArrowLink href="/imoveis">Ver todos os imóveis</ArrowLink>}
-          />
-
-          {properties.length === 0 ? (
-            <EmptyState
-              title="Nenhum imóvel publicado ainda"
-              description="Assim que os primeiros imóveis forem cadastrados, eles aparecem aqui."
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {withFeature && <FeatureCard property={first} />}
-              {featured.map((p, i) => (
-                <PropertyCard key={p.id} property={p} priority={!withFeature && i < 3} />
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              {shown.map((p, i) => (
+                <PropertyCard key={p.id} property={p} priority={i < 3} contact={cardContact} />
               ))}
             </div>
-          )}
-        </Container>
-      </section>
 
-      <section className="pb-20 sm:pb-28">
-        <Container>
-          <SectionIntro
-            index="02"
-            label="Explore"
-            title="Do jeito que você procura"
-            action={
-              <div className="flex gap-6">
-                <ArrowLink href="/imoveis?purpose=SALE">Comprar</ArrowLink>
-                <ArrowLink href="/imoveis?purpose=RENT">Alugar</ArrowLink>
-              </div>
-            }
-          />
-          <ul className="border-t border-line">
-            {PROPERTY_TYPES.map(([value, label], i) => (
-              <li key={value} className="border-b border-line">
-                <Link
-                  href={`/imoveis?type=${value}`}
-                  className="group grid grid-cols-[3rem_1fr_auto] items-center gap-4 py-5 transition-colors duration-500 hover:bg-surface sm:grid-cols-[1fr_9fr_auto] sm:py-7 lg:grid-cols-12"
-                >
-                  <span className="pl-2 text-[11px] font-medium tabular-nums tracking-[0.2em] text-fg-subtle lg:col-span-3">
-                    {pad(i + 1)}
-                  </span>
-                  <span className="font-heading text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] font-medium leading-none tracking-[-0.03em] transition-transform duration-700 ease-expo group-hover:translate-x-3 lg:col-span-8">
-                    {label}
-                  </span>
-                  <span className="flex h-11 w-11 items-center justify-center justify-self-end rounded-full border border-line text-fg-muted transition duration-500 ease-expo group-hover:rotate-45 group-hover:border-fg group-hover:bg-fg group-hover:text-bg lg:col-span-1">
-                    <ArrowUpRight />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </section>
+            {locations.length >= MIN_LOCATIONS && (
+              <nav aria-label="Imóveis por região" className="mt-10">
+                <p className="text-sm font-semibold">Buscar por região</p>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {locations.map((l) => (
+                    <li key={l}>
+                      <Link
+                        href={`/imoveis?city=${encodeURIComponent(l)}`}
+                        className="inline-flex h-10 items-center rounded-full bg-surface px-4 text-sm text-fg transition-colors hover:bg-surface-muted"
+                      >
+                        {l}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </Container>
+        </section>
+      )}
 
-      <section id="contato" className="border-t border-line bg-surface py-20 sm:py-28">
+      <section
+        id="contato"
+        aria-labelledby="contato-titulo"
+        className={`bg-surface py-14 sm:py-20 ${shown.length === 0 ? 'mt-14 sm:mt-20' : ''}`}
+      >
         <Container>
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
             <div className="lg:col-span-5">
-              <Eyebrow className="text-fg-subtle">
-                <span className="tabular-nums text-fg">03</span>
-                <span aria-hidden="true" className="h-px w-8 bg-line" />
-                Contato
-              </Eyebrow>
-              <h2 className="mt-6 font-heading text-display font-medium">
-                Conte o que você procura. A gente encontra.
+              <h2 id="contato-titulo" className="font-heading text-title font-semibold">
+                {content.contactTitle ?? 'Contato'}
               </h2>
-              <p className="mt-5 max-w-md leading-relaxed text-fg-muted">
-                Bairro, faixa de preço, número de quartos — com esses detalhes nossa equipe volta
-                com as opções que fazem sentido para você.
-              </p>
-              {(whatsapp || social.instagram) && (
-                <div className="mt-10 flex flex-wrap gap-6">
-                  {whatsapp && (
-                    <ArrowLink href={`https://wa.me/${whatsapp}`} external>
-                      WhatsApp
-                    </ArrowLink>
-                  )}
-                  {social.instagram && (
-                    <ArrowLink href={social.instagram} external>
-                      Instagram
-                    </ArrowLink>
-                  )}
-                </div>
+              {content.contactText && (
+                <p className="mt-3 max-w-md whitespace-pre-line leading-relaxed text-fg-muted">
+                  {content.contactText}
+                </p>
               )}
+
+              {contact.whatsapp && (
+                <WhatsAppButton
+                  href={whatsappHref(contact.whatsapp)}
+                  size="lg"
+                  className="mt-6 w-full sm:w-auto"
+                >
+                  Falar no WhatsApp
+                </WhatsAppButton>
+              )}
+
+              <ContactList contact={contact} />
             </div>
-            <div className="rounded-brand border border-line bg-bg p-6 sm:p-10 lg:col-span-7">
-              <LeadForm tenantId={site.tenant.id} title="Envie sua mensagem" />
+
+            <div className="rounded-brand border border-line bg-bg p-5 sm:p-8 lg:col-span-7">
+              <LeadForm tenantId={site.tenant.id} title="Envie uma mensagem" />
             </div>
           </div>
         </Container>
@@ -132,94 +142,64 @@ export function Home({ site, properties }: { site: SiteConfig; properties: Prope
   );
 }
 
-/**
- * Destaque largo, com o texto sobre a foto. Ocupa duas colunas da grade — é o
- * que quebra o ritmo de "grade de cards iguais" típico de vitrine genérica.
- */
-function FeatureCard({ property }: { property: Property }) {
-  const cover = property.media[0]?.url;
-  const location = formatLocation(property.address);
-  const specs = specsOf(property);
+/** Telefone, e-mail, endereço, horário e CRECI — cada linha só se cadastrada. */
+export function ContactList({
+  contact,
+  className = 'mt-8',
+}: {
+  contact: ReturnType<typeof contactOf>;
+  className?: string;
+}) {
+  const rows = [
+    contact.phone && {
+      key: 'phone',
+      icon: PhoneIcon,
+      content: (
+        <a
+          href={telHref(contact.phone)}
+          className="font-medium tabular-nums text-fg hover:underline"
+        >
+          {contact.phone}
+        </a>
+      ),
+    },
+    contact.email && {
+      key: 'email',
+      icon: MailIcon,
+      content: (
+        <a
+          href={`mailto:${contact.email}`}
+          className="break-all font-medium text-fg hover:underline"
+        >
+          {contact.email}
+        </a>
+      ),
+    },
+    contact.address && {
+      key: 'address',
+      icon: PinIcon,
+      content: <span className="whitespace-pre-line">{contact.address}</span>,
+    },
+    contact.hours && {
+      key: 'hours',
+      icon: ClockIcon,
+      content: <span className="whitespace-pre-line">{contact.hours}</span>,
+    },
+    contact.creci && { key: 'creci', icon: BadgeIcon, content: <span>{contact.creci}</span> },
+  ].filter(Boolean) as { key: string; icon: typeof PhoneIcon; content: JSX.Element }[];
+
+  if (rows.length === 0) return null;
 
   return (
-    <Link
-      href={`/imoveis/${property.id}`}
-      className="reveal group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-brand bg-surface-muted p-6 text-white sm:col-span-2 sm:p-8"
-    >
-      {cover && (
-        <Image
-          src={cover}
-          alt={property.title}
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 66vw"
-          className="-z-10 object-cover transition-transform duration-1000 ease-expo group-hover:scale-[1.04]"
-        />
-      )}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-      <div className="absolute left-6 top-6 flex gap-1.5 sm:left-8 sm:top-8">
-        <GlassBadge>Destaque</GlassBadge>
-        <GlassBadge>{PURPOSE_LABEL[property.purpose] ?? property.purpose}</GlassBadge>
-      </div>
-
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-lg">
-          {location && (
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/75">
-              {location}
-            </p>
-          )}
-          <h3 className="mt-2 font-heading text-[clamp(1.6rem,1.2rem+1.6vw,2.5rem)] font-medium leading-[1.05] tracking-[-0.03em]">
-            {property.title}
-          </h3>
-          <p className="mt-4 text-sm tabular-nums text-white/80">
-            <span className="font-heading text-xl font-semibold text-white">
-              {formatPrice(property.price, property.purpose)}
-            </span>
-            {specs.length > 0 && <span className="ml-3">{specs.join(' · ')}</span>}
-          </p>
-        </div>
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform duration-500 ease-expo group-hover:rotate-45">
-          <ArrowUpRight className="h-5 w-5" />
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-function distinctCities(properties: Property[]): string[] {
-  const seen = new Map<string, string>();
-  for (const p of properties) {
-    const city = p.address?.city?.trim();
-    if (city && !seen.has(city.toLowerCase())) seen.set(city.toLowerCase(), city);
-  }
-  return [...seen.values()];
-}
-
-/** Faixa contínua das cidades com imóvel — dado real, não decoração. */
-function CityMarquee({ cities }: { cities: string[] }) {
-  // A trilha anda -50% e recomeça sem salto, então cada metade precisa ser
-  // mais larga que a tela: repete a lista até ~12 itens por metade.
-  const half = Array.from({ length: Math.ceil(12 / cities.length) }, () => cities).flat();
-  const loop = [...half, ...half];
-  return (
-    <nav aria-label="Imóveis por cidade" className="marquee overflow-hidden border-b border-line py-5">
-      <ul className="marquee-track">
-        {loop.map((city, i) => (
-          <li key={`${city}-${i}`} aria-hidden={i >= cities.length || undefined}>
-            <Link
-              href={`/imoveis?city=${encodeURIComponent(city)}`}
-              // Só a primeira ocorrência de cada cidade entra na navegação por teclado.
-              tabIndex={i >= cities.length ? -1 : undefined}
-              className="flex items-center gap-8 px-4 text-[11px] font-medium uppercase tracking-[0.24em] text-fg-muted transition-colors hover:text-fg"
-            >
-              {city}
-              <span aria-hidden="true" className="h-1 w-1 rounded-full bg-brand" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <ul className={`space-y-4 text-[15px] text-fg-muted ${className}`}>
+      {rows.map(({ key, icon: Icon, content }) => (
+        <li key={key} className="flex items-start gap-3">
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-bg text-fg">
+            <Icon />
+          </span>
+          <span className="pt-1.5">{content}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
