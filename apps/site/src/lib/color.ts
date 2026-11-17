@@ -1,3 +1,5 @@
+// Existe uma CÓPIA em apps/admin/src/lib/color.ts (preview do branding). Mudou aqui? Copie lá.
+
 /**
  * Utilitários de cor para a camada de tokens do white-label.
  *
