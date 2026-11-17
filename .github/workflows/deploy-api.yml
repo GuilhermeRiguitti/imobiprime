@@ -1,9 +1,10 @@
 # Deploy da API no Railway — MANUAL (Actions → "Deploy API" → Run workflow).
 #
 # O auto-deploy do Railway fica desligado (serviço sem repositório conectado);
-# este workflow envia o código com `railway up`, que segue o railway.json:
-# build pelo Dockerfile, `prisma migrate deploy` no pre-deploy e troca de
-# versão só depois do /health responder. Ver docs/12-deploy-runbook.md §3.
+# este workflow envia o código com `railway up`, que segue a configuração do
+# serviço no painel do Railway: build pelo Dockerfile, `prisma migrate deploy`
+# no pre-deploy e troca de versão só depois do /health responder. Ver
+# docs/12-deploy-runbook.md §3.
 #
 # Secrets/variables (Settings → Secrets and variables → Actions):
 #   secret RAILWAY_TOKEN    — Project Token do ambiente de produção no Railway
