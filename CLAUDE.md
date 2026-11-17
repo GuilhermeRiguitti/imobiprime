@@ -21,7 +21,7 @@ Cada informação mora em **um único lugar**. Quando uma mesma coisa está escr
 
 ## O que é o projeto
 
-**ImobiMaster** — SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de leads e marketing. Cada imobiliária é um **tenant**; 1 assinatura Stripe = 1 tenant; multi-usuário com **RBAC** (ADMIN/MODERADOR/EDITOR/MARKETING — matriz em [`docs/10-security.md`](docs/10-security.md)). Cada tenant tem site público com branding próprio, painel admin e cobrança por assinatura.
+**ImobiPrime** — SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de leads e marketing. Cada imobiliária é um **tenant**; 1 assinatura Stripe = 1 tenant; multi-usuário com **RBAC** (ADMIN/MODERADOR/EDITOR/MARKETING — matriz em [`docs/10-security.md`](docs/10-security.md)). Cada tenant tem site público com branding próprio, painel admin e cobrança por assinatura.
 
 Visão de produto e escopo em [`docs/01-prd.md`](docs/01-prd.md).
 
@@ -55,7 +55,7 @@ apps/api/
 ```
 
 - Prisma client/CLI são **dependencies diretas** de `apps/api` (em prod: `migrate deploy` + `generate` em runtime).
-- **Migrations existem** em `apps/api/prisma/migrations/` (init 2026-06-26 + incrementais). Mudou o schema? Gere/registre a migração no mesmo passo (`pnpm --filter @imobimaster/api db:migrate`).
+- **Migrations existem** em `apps/api/prisma/migrations/` (init 2026-06-26 + incrementais). Mudou o schema? Gere/registre a migração no mesmo passo (`pnpm --filter @imobiprime/api db:migrate`).
 - Imports usam `@prisma/client` (models / namespace `Prisma`) e `../../contracts` (DTOs).
 - **DTO em controller é import de VALOR, nunca `import type`:** com `import type` o TS apaga o símbolo, `design:paramtypes` vira `Object` e a validação é pulada **em silêncio**.
 - Para compartilhar contratos com os frontends, use **`packages/sdk`** (quando existir; hoje o site usa tipos gerados — ADR-022) (HTTP tipado) — **nunca** importando internals do backend.
@@ -70,7 +70,7 @@ apps/api/
 ### Autenticação (atenção — não é JWT)
 
 - Auth **secure-by-default**: um `AuthGuard` global ([`apps/api/src/common/guards/auth.guard.ts`](apps/api/src/common/guards/auth.guard.ts)) exige sessão em **toda** rota. Rotas públicas são marcadas com o decorator **`@Public()`**.
-- Sessão via **iron-session** (cookie `imobimaster_session`); o login abre a sessão, não emite token. Senhas com **argon2id**. **Não há Passport/JWT em lugar nenhum do código** — não assuma JWT ao mexer em auth.
+- Sessão via **iron-session** (cookie `imobiprime_session`); o login abre a sessão, não emite token. Senhas com **argon2id**. **Não há Passport/JWT em lugar nenhum do código** — não assuma JWT ao mexer em auth.
 - Tokens de uso único fora de sessão: `OnboardingToken` (pós-checkout) e `ActionToken` (convite de equipe, reset de senha — `modules/tokens/`).
 - Ações sensíveis gravam `AuditLog` (ex.: `auth.login`, `auth.password_changed`, `auth.invite_accepted`).
 
@@ -97,11 +97,11 @@ apps/api/
 
 Setup, como rodar, portas e a lista completa de scripts estão no **[`README.md`](README.md)** da raiz. Detalhes que importam ao trabalhar no código:
 
-- **Verificação rápida antes de concluir:** `pnpm --filter @imobimaster/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
+- **Verificação rápida antes de concluir:** `pnpm --filter @imobiprime/api lint` — o script `lint` da API é `tsc --noEmit` (typecheck), **não** ESLint.
 - **Dev roda no host:** `pnpm infra:up` (só o Postgres em container) + `pnpm dev` (os 3 apps). O `apps/api/Dockerfile` é **exclusivo de produção** — não há imagem de dev.
 - **Prisma lê `apps/api/.env`** (não o `.env` da raiz), porque o schema mora em `apps/api/prisma/`. Ao adicionar env usada pelo schema, atualize os dois arquivos.
 - **Duas URLs de banco:** `DATABASE_URL` (pooler, runtime) e `DIRECT_URL` (direta, migrations) — exigência do Supabase; em dev as duas apontam para o mesmo Postgres local.
-- **Testes:** `pnpm --filter @imobimaster/api test` (jest, `*.spec.ts` em `src/`) · `test:e2e` para `apps/api/test/`.
+- **Testes:** `pnpm --filter @imobiprime/api test` (jest, `*.spec.ts` em `src/`) · `test:e2e` para `apps/api/test/`.
 
 ## Stack
 

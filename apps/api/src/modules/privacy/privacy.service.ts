@@ -42,7 +42,7 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
  * Direitos do titular (LGPD Art. 18) sobre dados de LEAD — ADR-025.
  *
  * Papéis (docs/09 §1): a imobiliária (tenant) é a CONTROLADORA dos leads; a
- * ImobiMaster é OPERADORA. Por isso o fluxo só registra, confirma a identidade
+ * ImobiPrime é OPERADORA. Por isso o fluxo só registra, confirma a identidade
  * por e-mail e entrega o pedido ao ADMIN do tenant, que decide e executa pelo
  * painel. Nada aqui atua sobre dados sem uma ação do controlador.
  *

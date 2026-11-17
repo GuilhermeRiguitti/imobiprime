@@ -1,4 +1,4 @@
-# ImobiMaster
+# ImobiPrime
 
 SaaS **multi-tenant** para imobiliárias: anúncio de imóveis, captação de leads e marketing. Cada imobiliária é um **tenant** (1 assinatura Stripe = 1 tenant), com site público próprio, painel admin e cobrança por assinatura.
 
@@ -32,8 +32,8 @@ cp .env.example .env             # raiz: config da API
 cp apps/api/.env.example apps/api/.env    # o Prisma CLI lê deste arquivo
 pnpm install
 pnpm infra:up                    # Postgres em container
-pnpm --filter @imobimaster/api db:migrate   # aplica as migrations
-pnpm --filter @imobimaster/api db:seed      # opcional: tenant demo
+pnpm --filter @imobiprime/api db:migrate   # aplica as migrations
+pnpm --filter @imobiprime/api db:seed      # opcional: tenant demo
 ```
 
 Preencha ao menos `DATABASE_URL`, `DIRECT_URL` e `SESSION_SECRET` (≥32 chars — `openssl rand -base64 32`). Stripe, Resend, R2 e os domínios na Vercel podem ficar vazios: cada integração cai em **modo mock** sem credenciais.
@@ -91,11 +91,11 @@ O Turborepo orquestra os apps. Rodar da raiz executa a task em todos os pacotes 
 ### Scripts escopados na API
 
 ```bash
-pnpm --filter @imobimaster/api dev          # nest start --watch
-pnpm --filter @imobimaster/api lint         # tsc --noEmit (typecheck)
-pnpm --filter @imobimaster/api test         # jest
-pnpm --filter @imobimaster/api db:studio    # prisma studio
-pnpm --filter @imobimaster/api db:reset     # prisma migrate reset
+pnpm --filter @imobiprime/api dev          # nest start --watch
+pnpm --filter @imobiprime/api lint         # tsc --noEmit (typecheck)
+pnpm --filter @imobiprime/api test         # jest
+pnpm --filter @imobiprime/api db:studio    # prisma studio
+pnpm --filter @imobiprime/api db:reset     # prisma migrate reset
 ```
 
 ## Serviços de infraestrutura

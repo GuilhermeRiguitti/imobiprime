@@ -11,17 +11,17 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: imobimaster_postgres
+    container_name: imobiprime_postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: imobimaster
+      POSTGRES_DB: imobiprime
     ports:
       - '5432:5432'
     volumes:
       - postgres_dev_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d imobimaster']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d imobiprime']
       interval: 5s
       timeout: 5s
       retries: 10

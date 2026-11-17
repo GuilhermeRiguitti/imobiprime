@@ -2,7 +2,7 @@
 
 ## 1. Autenticação
 
-- **Sessão em cookie (iron-session)** emitida pela própria API: cookie **httpOnly + secure (prod) + sameSite=lax**, criptografado, escopado no domínio raiz (`SESSION_COOKIE_DOMAIN=.imobimaster.com.br`) e compartilhado entre `api`/`admin`/landing. Guarda só `userId` (+ `activeTenantId` selecionado). **Nenhum token no browser** → imune a roubo por XSS.
+- **Sessão em cookie (iron-session)** emitida pela própria API: cookie **httpOnly + secure (prod) + sameSite=lax**, criptografado, escopado no domínio raiz (`SESSION_COOKIE_DOMAIN=.imobiprime.com.br`) e compartilhado entre `api`/`admin`/landing. Guarda só `userId` (+ `activeTenantId` selecionado). **Nenhum token no browser** → imune a roubo por XSS.
 - `AuthGuard` **global secure-by-default**: toda rota exige sessão; exceções explícitas via `@Public()` (login, webhook, health, public-config, lead público, onboarding).
 - `SESSION_SECRET` (≥32 chars) **obrigatório** — a API **falha no boot** em produção se ausente/curto.
 - Hash de senha com **argon2id**.
@@ -15,7 +15,7 @@
 - **Guard de tenant**: nenhuma query sem `tenantId` no escopo. Repositório base que injeta o filtro.
 - **Guard de role/permissão** por rota (`@Roles(ADMIN)` etc.).
 - **Estado de billing no guard de tenant** ([ADR-024](02-architecture.md)): CANCELED/SUSPENDED → 403; PAST_DUE com carência vencida → **402** `code: BILLING_LOCKED` em toda rota de tenant, exceto as marcadas com `@BillingExempt()` (só billing — o inadimplente precisa conseguir pagar). Rota nova de tenant herda o bloqueio por padrão; **não** use `@BillingExempt()` para destravar feature.
-- **Hostnames da plataforma são reservados** ([ADR-023](02-architecture.md)): `POST /domains` recusa qualquer host sob `PLATFORM_DOMAIN` e o subdomínio do tenant não pode ser removido. Sem isso, um tenant cadastrava `{slug-alheio}.imobimaster.com.br` antes do dono do slug fazer onboarding e sequestrava o site dele (o `upsert` do onboarding mantinha a linha existente).
+- **Hostnames da plataforma são reservados** ([ADR-023](02-architecture.md)): `POST /domains` recusa qualquer host sob `PLATFORM_DOMAIN` e o subdomínio do tenant não pode ser removido. Sem isso, um tenant cadastrava `{slug-alheio}.imobiprime.com.br` antes do dono do slug fazer onboarding e sequestrava o site dele (o `upsert` do onboarding mantinha a linha existente).
 - **Cargos (RBAC) — 4 papéis:** 3 hierárquicos + 1 especialista lateral.
 
 | Recurso / Ação                              | ADMIN | MODERADOR | EDITOR | MARKETING |

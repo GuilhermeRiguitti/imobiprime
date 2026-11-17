@@ -1,4 +1,4 @@
-# Termos de Uso — ImobiMaster (RASCUNHO)
+# Termos de Uso — ImobiPrime (RASCUNHO)
 
 > ⚠️ **RASCUNHO NÃO-JURÍDICO.** Esqueleto para acelerar a redação final — **exige revisão
 > de advogado(a)** antes de publicar. Campos entre `[colchetes]` devem ser preenchidos.
@@ -6,7 +6,7 @@
 _Última atualização: [data]_
 
 ## 1. Objeto
-O ImobiMaster, operado por **[razão social, CNPJ]**, licencia às imobiliárias assinantes ("**Cliente**") uma plataforma SaaS de sites de imóveis, gestão e captação de leads, mediante assinatura.
+O ImobiPrime, operado por **[razão social, CNPJ]**, licencia às imobiliárias assinantes ("**Cliente**") uma plataforma SaaS de sites de imóveis, gestão e captação de leads, mediante assinatura.
 
 ## 2. Assinatura e pagamento
 - Planos, preços e limites (nº de imóveis e usuários) são os exibidos no checkout (Stripe) na data da contratação.

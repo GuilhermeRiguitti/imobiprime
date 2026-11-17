@@ -93,7 +93,7 @@ export default function SettingsPage() {
               <Label htmlFor="tenant-slug">Slug (subdomínio)</Label>
               <Input id="tenant-slug" value={tenant?.slug ?? ''} disabled />
               <p className="text-xs text-muted-foreground">
-                O slug define o endereço {tenant?.slug}.imobimaster.com.br e não pode ser alterado
+                O slug define o endereço {tenant?.slug}.imobiprime.com.br e não pode ser alterado
                 pelo painel — fale com o suporte se precisar migrar.
               </p>
             </div>

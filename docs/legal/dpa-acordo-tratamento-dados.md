@@ -1,12 +1,12 @@
-# Acordo de Tratamento de Dados (DPA) — ImobiMaster (RASCUNHO)
+# Acordo de Tratamento de Dados (DPA) — ImobiPrime (RASCUNHO)
 
 > ⚠️ **RASCUNHO NÃO-JURÍDICO.** Anexo aos Termos de Uso definindo os papéis LGPD entre a
 > plataforma e a imobiliária. **Exige revisão de advogado(a).** Base: [docs/09](../09-compliance-lgpd.md).
 
 ## 1. Papéis
 - **Imobiliária (Cliente):** **CONTROLADORA** dos dados pessoais de leads e visitantes captados em seu site.
-- **ImobiMaster:** **OPERADOR**, tratando esses dados exclusivamente conforme estas instruções e as funcionalidades contratadas.
-- Para dados de conta/assinatura do próprio Cliente, o ImobiMaster é controlador (ver Política de Privacidade).
+- **ImobiPrime:** **OPERADOR**, tratando esses dados exclusivamente conforme estas instruções e as funcionalidades contratadas.
+- Para dados de conta/assinatura do próprio Cliente, o ImobiPrime é controlador (ver Política de Privacidade).
 
 ## 2. Instruções de tratamento
 O Operador tratará dados de leads apenas para: armazenamento, exibição no painel, notificações por e-mail ao Cliente, métricas agregadas e registro de consentimento. Qualquer outro uso exige instrução escrita da Controladora.

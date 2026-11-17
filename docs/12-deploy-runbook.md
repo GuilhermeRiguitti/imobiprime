@@ -1,6 +1,6 @@
 # 12 — Deploy & Runbook de Produção
 
-Guia para colocar o ImobiMaster em produção. O código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por variável de ambiente (ADR-017). Você pode subir primeiro e plugar Stripe/R2/Resend/domínios depois.
+Guia para colocar o ImobiPrime em produção. O código é **mock-first**: tudo funciona sem credenciais, e cada integração é ativada por variável de ambiente (ADR-017). Você pode subir primeiro e plugar Stripe/R2/Resend/domínios depois.
 
 ## 1. Arquitetura de produção
 
@@ -91,10 +91,10 @@ O boot em produção exige só `DATABASE_URL`, `DIRECT_URL` (para a migration), 
 
 Dois projetos separados, ambos apontando para o mesmo repositório:
 
-| Projeto             | Root Directory | Domínio                              |
-| ------------------- | -------------- | ------------------------------------ |
-| `imobimaster-admin` | `apps/admin`   | `admin.<dominio>`                    |
-| `imobimaster-site`  | `apps/site`    | `<dominio>` + wildcard `*.<dominio>` |
+| Projeto            | Root Directory | Domínio                              |
+| ------------------ | -------------- | ------------------------------------ |
+| `imobiprime-admin` | `apps/admin`   | `admin.<dominio>`                    |
+| `imobiprime-site`  | `apps/site`    | `<dominio>` + wildcard `*.<dominio>` |
 
 Crie cada projeto importando o repositório e defina o Root Directory da tabela. A Vercel detecta Next.js e o workspace pnpm automaticamente. Cada app tem um `vercel.json` com headers de segurança e `git.deploymentEnabled: false` — push no repositório **não** publica nada (nem preview); o deploy é manual pelo GitHub Actions (§4.1).
 
@@ -141,7 +141,7 @@ Configuração única em **Settings → Secrets and variables → Actions**:
 | Tipo     | Nome                      | De onde vem                                                                                                                                    |
 | -------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | secret   | `RAILWAY_TOKEN`           | Railway → Project Settings → Tokens (Project Token do ambiente `production`)                                                                   |
-| variable | `RAILWAY_SERVICE`         | nome do serviço da API no Railway                                                                                                              |
+| variable | `RAILWAY_SERVICE`         | **ID** do serviço da API no Railway (aparece na URL do serviço; ao contrário do nome, não muda se o serviço for renomeado)                     |
 | variable | `API_URL`                 | opcional, `https://api.<dominio>` — habilita o smoke test                                                                                      |
 | secret   | `VERCEL_TOKEN`            | vercel.com → Account Settings → Tokens                                                                                                         |
 | secret   | `VERCEL_ORG_ID`           | `orgId` em `.vercel/project.json` após `vercel link` — o Team ID (`team_...`) se o projeto é de um time, o ID do usuário se é de conta pessoal |

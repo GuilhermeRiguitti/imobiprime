@@ -25,7 +25,7 @@ type AuthedRequest = Request & {
  * Resolve o TENANT da requisição e confirma que o usuário autenticado é membro.
  *
  * Fonte primária do tenant: o SUBDOMÍNIO (header Origin → tabela Domain).
- * Ex.: Origin "https://centralimoveis.imobimaster.com.br" → Domain → tenantId.
+ * Ex.: Origin "https://centralimoveis.imobiprime.com.br" → Domain → tenantId.
  * Fallback: header x-tenant-id (Swagger, server-to-server, dev local).
  *
  * Segurança: Origin/header são apenas SELETORES de tenant. O gate real é o

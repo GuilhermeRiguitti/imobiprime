@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { DomainsService } from './domains.service';
 
-const PLATFORM = 'imobimaster.com.br';
+const PLATFORM = 'imobiprime.com.br';
 
 function makeDomain(over: Partial<Record<string, unknown>> = {}) {
   return {
@@ -80,7 +80,7 @@ describe('DomainsService', () => {
       expect(res.isPlatform).toBe(false);
     });
 
-    it.each(['outra.imobimaster.com.br', 'imobimaster.com.br', 'ADMIN.imobimaster.com.br'])(
+    it.each(['outra.imobiprime.com.br', 'imobiprime.com.br', 'ADMIN.imobiprime.com.br'])(
       'recusa hostname da plataforma (%s) — evita reservar subdomínio de outro slug',
       async (hostname) => {
         await expect(service.add('t1', { hostname }, 'u1')).rejects.toBeInstanceOf(
@@ -94,8 +94,8 @@ describe('DomainsService', () => {
       prisma.domain.findUnique.mockResolvedValue(null);
       prisma.domain.create.mockImplementation(({ data }) => Promise.resolve(makeDomain(data)));
       await expect(
-        service.add('t1', { hostname: 'fakeimobimaster.com.br' }, 'u1'),
-      ).resolves.toMatchObject({ hostname: 'fakeimobimaster.com.br' });
+        service.add('t1', { hostname: 'fakeimobiprime.com.br' }, 'u1'),
+      ).resolves.toMatchObject({ hostname: 'fakeimobiprime.com.br' });
     });
   });
 

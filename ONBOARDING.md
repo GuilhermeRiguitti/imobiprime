@@ -17,19 +17,19 @@ Todos os endpoints são públicos (`@Public()`) e ficam sob `/api/v1`. Código: 
 Isso apaga todos os dados e reaplica as migrations (⚠️ destrói o que estiver no banco local):
 
 ```bash
-pnpm --filter @imobimaster/api db:reset
+pnpm --filter @imobiprime/api db:reset
 ```
 
 > `db:reset` = `prisma migrate reset`. Ele também roda o **seed** ao final (cria o tenant `demo`). Para testar o onboarding com o banco **totalmente limpo**, use `--skip-seed`:
 >
 > ```bash
-> pnpm --filter @imobimaster/api exec prisma migrate reset --force --skip-seed
+> pnpm --filter @imobiprime/api exec prisma migrate reset --force --skip-seed
 > ```
 
 Confira que subiu limpo:
 
 ```bash
-docker exec -i imobimaster_postgres psql -U postgres -d imobimaster -c 'SELECT count(*) FROM "Tenant";'
+docker exec -i imobiprime_postgres psql -U postgres -d imobiprime -c 'SELECT count(*) FROM "Tenant";'
 ```
 
 ## 2. Subir o ambiente
@@ -131,7 +131,7 @@ Ao concluir, dentro de uma transação ([`onboarding.service.ts`](apps/api/src/m
 ## Verificar no banco
 
 ```bash
-docker exec -i imobimaster_postgres psql -U postgres -d imobimaster <<'SQL'
+docker exec -i imobiprime_postgres psql -U postgres -d imobiprime <<'SQL'
 SELECT t.slug, t.status, u.email, m.role, d.hostname
 FROM "Tenant" t
 JOIN "Membership" m ON m."tenantId" = t.id

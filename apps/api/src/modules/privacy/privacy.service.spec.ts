@@ -66,7 +66,7 @@ function makeEmail() {
 
 const config = {
   get: (key: string, def?: unknown) =>
-    ({ nodeEnv: 'production', 'app.url': 'https://admin.imobimaster.com.br' })[key] ?? def,
+    ({ nodeEnv: 'production', 'app.url': 'https://admin.imobiprime.com.br' })[key] ?? def,
 };
 
 describe('PrivacyService', () => {
@@ -147,7 +147,7 @@ describe('PrivacyService', () => {
         tenant.name,
         'eliminação de dados',
         data.dueAt,
-        'https://admin.imobimaster.com.br/dashboard/privacy',
+        'https://admin.imobiprime.com.br/dashboard/privacy',
       );
     });
 

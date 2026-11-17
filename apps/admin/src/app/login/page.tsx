@@ -45,7 +45,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">Entrar</CardTitle>
-          <CardDescription>Painel ImobiMaster</CardDescription>
+          <CardDescription>Painel ImobiPrime</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

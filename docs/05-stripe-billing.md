@@ -23,7 +23,7 @@
    - Verifica assinatura + idempotência.
    - Cria/atualiza Tenant (status=PENDING) e Subscription (status da Stripe).
    - Gera OnboardingToken (uso único, expira 72h).
-   - Envia e-mail: https://app.imobimaster.com.br/onboarding?token=XYZ
+   - Envia e-mail: https://app.imobiprime.com.br/onboarding?token=XYZ
 4. Cliente abre o link → valida token → cria conta ADMIN, define slug/subdomínio,
    branding inicial → Tenant.status = ACTIVE → token.usedAt = now().
 5. customer.subscription.updated/deleted → sincroniza status (ACTIVE/PAST_DUE/CANCELED)
@@ -95,5 +95,5 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICING_TABLE_ID=
 STRIPE_PUBLISHABLE_KEY=
-APP_ONBOARDING_URL=https://app.imobimaster.com.br/onboarding
+APP_ONBOARDING_URL=https://app.imobiprime.com.br/onboarding
 ```

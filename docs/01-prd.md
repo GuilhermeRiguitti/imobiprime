@@ -37,7 +37,7 @@ Um SaaS onde a imobiliária assina um plano e ganha, em minutos:
 - [ ] Captação de leads: formulário de contato/interesse → entidade Lead → notificação.
 - [ ] Billing: Pricing Table da Stripe na landing, checkout, webhook, provisionamento de tenant.
 - [ ] Onboarding pós-assinatura via token seguro de uso único.
-- [ ] Domínio: subdomínio `{slug}.imobimaster.com.br` + domínio próprio cadastrado na Vercel (ADR-030).
+- [ ] Domínio: subdomínio `{slug}.imobiprime.com.br` + domínio próprio cadastrado na Vercel (ADR-030).
 - [ ] LGPD: banner de consentimento de cookies, política de privacidade, registro de consentimento.
 
 ## 5. Fora do escopo do MVP (fases futuras)

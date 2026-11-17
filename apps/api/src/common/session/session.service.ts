@@ -9,7 +9,7 @@ import type { SessionData } from './session.types';
  * da sessão a partir de req/res do Express.
  *
  * Cookie: httpOnly + secure (prod) + sameSite=lax. Em produção é escopado no
- * domínio raiz (.imobimaster.com.br) para ser compartilhado entre api/app/landing.
+ * domínio raiz (.imobiprime.com.br) para ser compartilhado entre api/app/landing.
  */
 @Injectable()
 export class SessionService {
@@ -37,7 +37,7 @@ export class SessionService {
 
     this.options = {
       password: secret,
-      cookieName: config.get<string>('session.cookieName', 'imobimaster_session'),
+      cookieName: config.get<string>('session.cookieName', 'imobiprime_session'),
       ttl,
       cookieOptions: {
         httpOnly: true,

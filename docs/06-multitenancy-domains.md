@@ -13,7 +13,7 @@
 
 ```
 Request → apps/site middleware lê o header Host
-  ├─ {slug}.imobimaster.com.br   → busca Tenant por slug
+  ├─ {slug}.imobiprime.com.br   → busca Tenant por slug
   └─ centralimoveis.com.br       → busca Domain.hostname → tenantId
 → injeta tenantId no contexto (header/cookie) → páginas SSR/ISR buscam dados desse tenant
 ```
@@ -23,15 +23,15 @@ Request → apps/site middleware lê o header Host
 
 ## 3. Subdomínio (MVP, custo zero)
 
-- DNS wildcard: `*.imobimaster.com.br` → app do site (Vercel).
+- DNS wildcard: `*.imobiprime.com.br` → app do site (Vercel).
 - No onboarding o primeiro usuário (**ADMIN**) escolhe o `slug` (validar unicidade e palavras reservadas: `app`, `admin`, `www`, `api`...).
 
 ## 3.1 Painel administrativo (onde ocorre a autenticação)
 
-- O **site público** mora no subdomínio do tenant (`{slug}.imobimaster.com.br`) e no domínio próprio do cliente. O **painel admin** mora numa **host única: `admin.imobimaster.com.br`** (app separado, sem wildcard) — é onde o login acontece.
-- **Multi-tenant via picker pós-login** (padrão Google/Slack): login 1x → cookie de identidade no domínio raiz (`.imobimaster.com.br`) → o usuário escolhe a imobiliária dentre as suas memberships (`GET /api/v1/auth/memberships`) → `POST /api/v1/auth/select-tenant` grava `activeTenantId` na sessão. 1 imobiliária = entra direto; 2+ = tela de seleção. Trocar = selecionar outra (sem novo login).
-- `app.imobimaster.com.br` = onboarding + landing (host neutra — o subdomínio do tenant ainda não existe ao criar a conta).
-- **Domínio próprio serve só o site público**, nunca o admin (o cookie de identidade é do `.imobimaster.com.br` e não atravessa para outro domínio raiz).
+- O **site público** mora no subdomínio do tenant (`{slug}.imobiprime.com.br`) e no domínio próprio do cliente. O **painel admin** mora numa **host única: `admin.imobiprime.com.br`** (app separado, sem wildcard) — é onde o login acontece.
+- **Multi-tenant via picker pós-login** (padrão Google/Slack): login 1x → cookie de identidade no domínio raiz (`.imobiprime.com.br`) → o usuário escolhe a imobiliária dentre as suas memberships (`GET /api/v1/auth/memberships`) → `POST /api/v1/auth/select-tenant` grava `activeTenantId` na sessão. 1 imobiliária = entra direto; 2+ = tela de seleção. Trocar = selecionar outra (sem novo login).
+- `app.imobiprime.com.br` = onboarding + landing (host neutra — o subdomínio do tenant ainda não existe ao criar a conta).
+- **Domínio próprio serve só o site público**, nunca o admin (o cookie de identidade é do `.imobiprime.com.br` e não atravessa para outro domínio raiz).
 
 ## 4. Domínio próprio do cliente — Vercel (ADR-030)
 

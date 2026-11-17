@@ -1,4 +1,4 @@
-# Política de Privacidade — ImobiMaster (RASCUNHO)
+# Política de Privacidade — ImobiPrime (RASCUNHO)
 
 > ⚠️ **RASCUNHO NÃO-JURÍDICO.** Esqueleto para acelerar a redação final — **exige revisão
 > de advogado(a)** antes de publicar (LGPD, Lei 13.709/2018). Campos entre `[colchetes]`
@@ -7,7 +7,7 @@
 _Última atualização: [data]_
 
 ## 1. Quem somos
-A plataforma ImobiMaster ("**nós**"), operada por **[razão social, CNPJ, endereço]**, fornece a imobiliárias ("**clientes**") sites de anúncio de imóveis, painel de gestão e captação de leads.
+A plataforma ImobiPrime ("**nós**"), operada por **[razão social, CNPJ, endereço]**, fornece a imobiliárias ("**clientes**") sites de anúncio de imóveis, painel de gestão e captação de leads.
 
 - Para os dados dos **usuários do painel** e dos **assinantes**: atuamos como **controladores**.
 - Para os dados de **visitantes e leads** captados nos sites das imobiliárias: a **imobiliária é a controladora** e nós atuamos como **operadores** (ver DPA).
