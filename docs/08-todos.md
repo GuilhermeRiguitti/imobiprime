@@ -13,7 +13,7 @@ Marque `[x]` ao concluir. Organizado por épico. Prioridade: 🔴 alta · 🟡 m
 - [x] 🔴 `.env.example` por app; carregamento de config validado (Zod). — validação fail-fast no boot em `src/config/env.validation.ts` (2026-07-08): prod exige `DATABASE_URL` + `SESSION_SECRET`; integrações mock-first são opcionais.
 - [~] 🟡 ESLint/Prettier/commitlint/husky compartilhados. — só Prettier; lint = `tsc --noEmit`; faltam ESLint/commitlint/husky.
 - [x] 🟡 CI (lint + typecheck + test) no GitHub Actions. — `.github/workflows/ci.yml`: typecheck + unit + e2e (Postgres service) + build dos 3 apps (2026-07-09).
-- [x] 🟡 Deploy de produção por app. — workflows manuais `deploy-api`/`deploy-admin`/`deploy-site` (Railway CLI + Vercel CLI), só do `main`; push não publica nada ([ADR-029](02-architecture.md), 2026-11-14). ⬜ configurar secrets/variables no GitHub (runbook §4.1) no go-live.
+- [x] 🟡 Deploy de produção por app. — workflows manuais `deploy-api`/`deploy-admin`/`deploy-site` (Railway CLI + Vercel CLI), só do `main`; push não publica nada ([ADR-029](02-architecture.md), 2026-11-14). Secrets/variables configurados e primeiro deploy da API via Actions OK (2026-11-17); `railway.json` removido (Config as Code descontinuado no Railway) — configuração do serviço no painel (runbook §3).
 - [x] 🟢 Healthcheck e logging estruturado (pino). — health com ping no DB; `nestjs-pino` (JSON em prod, pretty em dev, request id, cookies redigidos) — 2026-07-09.
 
 ## Épico B — Auth, Tenancy & RBAC
