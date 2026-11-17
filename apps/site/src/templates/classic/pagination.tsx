@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Paginated, Property } from '@/lib/types';
-import { ArrowLeft, ArrowRight, pad } from './parts';
+import { ArrowLeft, ArrowRight } from './parts';
 
 /** Janela de páginas: primeira, última e vizinhas da atual; `null` vira reticência. */
 function pageWindow(page: number, total: number): (number | null)[] {
@@ -15,7 +15,7 @@ function pageWindow(page: number, total: number): (number | null)[] {
 }
 
 const pill =
-  'inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-line px-3 text-xs font-medium tabular-nums transition-colors hover:border-fg';
+  'inline-flex h-11 min-w-11 items-center justify-center rounded-brand border border-line px-3 text-sm font-medium tabular-nums transition-colors hover:bg-surface-muted';
 
 export function Pagination({
   meta,
@@ -50,11 +50,11 @@ export function Pagination({
             <li key={n}>
               {n === meta.page ? (
                 <span aria-current="page" className={`${pill} border-fg bg-fg text-bg`}>
-                  {pad(n)}
+                  {n}
                 </span>
               ) : (
                 <Link href={hrefFor(n)} className={`${pill} text-fg-muted hover:text-fg`}>
-                  {pad(n)}
+                  {n}
                 </Link>
               )}
             </li>
@@ -62,7 +62,7 @@ export function Pagination({
         )}
       </ol>
       <span className="text-xs tabular-nums text-fg-muted sm:hidden">
-        {pad(meta.page)} / {pad(meta.totalPages)}
+        Página {meta.page} de {meta.totalPages}
       </span>
 
       {meta.page < meta.totalPages ? (

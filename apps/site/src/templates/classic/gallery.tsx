@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import type { PropertyMedia } from '@/lib/types';
-import { GlassBadge } from './parts';
+import { PhotoBadge } from './parts';
 
-const img = 'object-cover transition-transform duration-1000 ease-expo group-hover:scale-[1.04]';
+const img = 'object-cover transition-transform duration-1000 ease-expo group-hover:scale-[1.03]';
 
 /**
  * Quais miniaturas ocupam as duas colunas laterais, para a grade 2×2 da direita
@@ -22,7 +22,7 @@ function spansTwo(count: number, i: number): boolean {
 export function Gallery({ media, title }: { media: PropertyMedia[]; title: string }) {
   if (media.length === 0) {
     return (
-      <div className="flex aspect-[16/10] items-center justify-center rounded-brand border border-line bg-surface-muted text-[11px] uppercase tracking-[0.2em] text-fg-subtle">
+      <div className="flex aspect-[16/10] items-center justify-center rounded-brand border border-line bg-surface-muted text-sm text-fg-subtle">
         Sem fotos
       </div>
     );
@@ -35,11 +35,11 @@ export function Gallery({ media, title }: { media: PropertyMedia[]; title: strin
   return (
     <div className="overflow-hidden rounded-brand">
       <div
-        className={`grid gap-1.5 ${side.length > 0 ? 'lg:aspect-[16/9] lg:grid-cols-4 lg:grid-rows-2' : ''}`}
+        className={`grid gap-1.5 ${side.length > 0 ? 'lg:aspect-[2/1] lg:grid-cols-4 lg:grid-rows-2' : ''}`}
       >
         <div
           className={`group relative aspect-[4/3] overflow-hidden bg-surface-muted lg:aspect-auto ${
-            side.length > 0 ? 'lg:col-span-2 lg:row-span-2' : 'lg:aspect-[16/9]'
+            side.length > 0 ? 'lg:col-span-2 lg:row-span-2' : 'lg:aspect-[2/1]'
           }`}
         >
           <Image
@@ -51,9 +51,11 @@ export function Gallery({ media, title }: { media: PropertyMedia[]; title: strin
             className={img}
           />
           <div className="absolute bottom-3 left-3">
-            <GlassBadge>
-              <span className="tabular-nums">{media.length} {media.length === 1 ? 'foto' : 'fotos'}</span>
-            </GlassBadge>
+            <PhotoBadge>
+              <span className="tabular-nums">
+                {media.length} {media.length === 1 ? 'foto' : 'fotos'}
+              </span>
+            </PhotoBadge>
           </div>
         </div>
 

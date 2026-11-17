@@ -1,115 +1,112 @@
 import Link from 'next/link';
 import type { Banner, Property, SiteConfig } from '@/lib/types';
+import { contentOf } from '@/lib/contact';
+import { locationsOf } from '@/lib/property';
 import { Container } from '@/components/ui';
 import { SearchForm } from './search-form';
-import { ArrowLink, Eyebrow, GlassBadge, pad } from './parts';
-
-const HEADLINE = ['O endereço certo', 'para o seu próximo', 'capítulo.'];
-const LEAD =
-  'Compra, venda e locação com curadoria de quem conhece cada rua. Comece pela busca ou fale direto com a nossa equipe.';
 
 /**
- * Hero da home: foto em tela cheia com zoom lento, título revelado por máscara
- * e a busca ancorada na borda inferior — a ação principal de quem procura imóvel.
+ * Topo da home: foto + título + busca. A busca é a ação principal de quem
+ * procura imóvel, então fica colada ao hero e aparece na primeira tela também
+ * no celular.
  *
- * Origem da imagem, em ordem: banner do tenant → capa do primeiro imóvel →
- * bloco na cor da marca. Assim um tenant recém-criado, que ainda não subiu
- * banner, já abre com foto de verdade em vez de uma faixa de cor.
+ * Texto: só o que o tenant escreveu (ADR-031). Sem título cadastrado, o H1 é o
+ * nome da imobiliária; sem subtítulo, não há subtítulo.
  *
- * Com vários banners, vira uma faixa deslizante com scroll-snap (sem JS).
+ * Origem da imagem, em ordem: banner do tenant → capa de um imóvel → bloco na
+ * cor da marca. Com vários banners, vira faixa deslizante com scroll-snap (sem
+ * JS), e o título sai de cima da foto — banner costuma ser arte com texto
+ * próprio, e os dois não podem disputar.
  */
 export function Hero({ site, properties }: { site: SiteConfig; properties: Property[] }) {
+  const { heroTitle, heroSubtitle } = contentOf(site);
+  const title = heroTitle ?? site.tenant.name;
   const banners = (site.branding?.banners ?? []).filter((b) => !!b?.imageUrl);
+  const locations = locationsOf(properties);
 
   if (banners.length > 1) {
     return (
       <>
-        <section aria-label="Destaques" className="relative">
-          <h1 className="sr-only">{site.tenant.name}</h1>
+        <section aria-label="Banners" className="relative">
           <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth">
             {banners.map((banner, i) => (
               <div key={`${banner.imageUrl}-${i}`} className="w-full flex-none snap-center">
-                <BannerSlide banner={banner} name={site.tenant.name} index={i} total={banners.length} />
+                <BannerSlide
+                  banner={banner}
+                  name={site.tenant.name}
+                  index={i}
+                  total={banners.length}
+                />
               </div>
             ))}
           </div>
         </section>
-        <Container className="relative z-10 -mt-12 sm:-mt-16">
-          <SearchForm />
+        <Container className="relative z-10 -mt-10 sm:-mt-14">
+          {heroTitle ? (
+            <div className="mb-3 rounded-brand border border-line bg-bg p-5 sm:p-6">
+              <h1 className="font-heading text-display font-semibold">{heroTitle}</h1>
+              {heroSubtitle && <p className="mt-2 max-w-2xl text-fg-muted">{heroSubtitle}</p>}
+            </div>
+          ) : (
+            <h1 className="sr-only">{title}</h1>
+          )}
+          <SearchForm locations={locations} />
         </Container>
       </>
     );
   }
 
-  // De trás para frente: o primeiro imóvel já é o card de destaque da home, e a
-  // mesma foto duas vezes na primeira dobra parece descuido.
+  // De trás para frente: os primeiros imóveis já aparecem na grade logo abaixo,
+  // e a mesma foto duas vezes na primeira tela parece descuido.
   const fallback = [...properties].reverse().find((p) => p.media[0])?.media[0]?.url;
   const image = banners[0]?.imageUrl ?? fallback;
-  const alt = banners[0]?.alt ?? site.tenant.name;
+  const alt = banners[0]?.alt ?? '';
   const onPhoto = !!image;
+
+  const photo = onPhoto ? (
+    <div className="absolute inset-0 -z-10">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt={alt} className="h-full w-full object-cover" />
+      {/* Scrim: garante leitura do título sobre qualquer foto e do header transparente. */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/40" />
+    </div>
+  ) : (
+    <div className="absolute inset-0 -z-10 bg-brand" />
+  );
+
+  const body = (
+    <Container
+      className={`flex min-h-[340px] flex-col justify-end pb-20 pt-28 sm:min-h-[460px] sm:pb-24 lg:min-h-[520px] ${
+        onPhoto ? 'text-white' : 'text-on-brand'
+      }`}
+    >
+      <h1 className="fade-rise max-w-3xl font-heading text-display font-semibold">{title}</h1>
+      {heroSubtitle && (
+        <p className="fade-rise mt-3 max-w-2xl text-base leading-relaxed opacity-90 [animation-delay:120ms] sm:text-lg">
+          {heroSubtitle}
+        </p>
+      )}
+    </Container>
+  );
+
+  const link = banners[0]?.link;
 
   return (
     <>
-      <section className={`relative isolate overflow-hidden ${onPhoto ? 'grain' : ''}`}>
-        {onPhoto ? (
-          <div className="absolute inset-0 -z-10">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={alt} className="ken-burns h-full w-full object-cover" />
-            {/* Scrim: escurece o topo (header transparente) e a base (texto). */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/75" />
-            {/* Zona calma à esquerda: banner de imobiliária costuma ser arte com
-                texto próprio, e o título não pode disputar com ela. */}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-          </div>
-        ) : (
-          <div className="absolute inset-0 -z-10 bg-brand">
-            {/* Linhas-guia da grade: dão estrutura ao bloco de cor. */}
-            <div
-              aria-hidden="true"
-              className="mx-auto grid h-full max-w-site grid-cols-4 text-on-brand opacity-15 lg:grid-cols-12"
-            >
-              <div className="border-x border-current lg:col-span-3" />
-              <div className="col-span-2 border-r border-current lg:col-span-6" />
-              <div className="border-r border-current lg:col-span-3" />
-            </div>
-          </div>
+      <section className="relative isolate overflow-hidden">
+        {photo}
+        {body}
+        {/* Link do banner cobre a foto, mas fica atrás do texto (que é selecionável). */}
+        {link && (
+          <Link
+            href={link}
+            className="absolute inset-0 -z-[5]"
+            aria-label={alt || 'Ver destaque'}
+          />
         )}
-
-        <Container
-          className={`flex min-h-[82svh] flex-col justify-end pb-24 pt-32 sm:pb-28 ${
-            onPhoto ? 'text-white' : 'text-on-brand'
-          }`}
-        >
-          <Eyebrow className="fade-rise opacity-80 [animation-delay:150ms]">
-            <span aria-hidden="true" className="h-px w-8 bg-current" />
-            {site.tenant.name}
-          </Eyebrow>
-
-          <h1 className="mt-6 max-w-5xl font-heading text-hero font-medium">
-            <span className="sr-only">{site.tenant.name} — </span>
-            {HEADLINE.map((line, i) => (
-              <span key={line} className="mask">
-                <span className="mask-rise" style={{ animationDelay: `${200 + i * 110}ms` }}>
-                  {line}
-                </span>
-              </span>
-            ))}
-          </h1>
-
-          <div className="mt-8 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <p className="fade-rise max-w-md text-base leading-relaxed opacity-85 [animation-delay:650ms] sm:text-lg">
-              {LEAD}
-            </p>
-            <div className="fade-rise flex gap-6 [animation-delay:800ms]">
-              <ArrowLink href="/imoveis?purpose=SALE">Comprar</ArrowLink>
-              <ArrowLink href="/imoveis?purpose=RENT">Alugar</ArrowLink>
-            </div>
-          </div>
-        </Container>
       </section>
-
-      <Container className="fade-rise relative z-10 -mt-12 [animation-delay:500ms] sm:-mt-14">
-        <SearchForm />
+      <Container className="fade-rise relative z-10 -mt-12 [animation-delay:200ms] sm:-mt-14">
+        <SearchForm locations={locations} />
       </Container>
     </>
   );
@@ -127,21 +124,13 @@ function BannerSlide({
   total: number;
 }) {
   const img = (
-    <div className="grain relative h-[66svh] min-h-[320px] w-full overflow-hidden">
+    <div className="relative h-[52svh] min-h-[280px] w-full overflow-hidden sm:h-[60svh]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={banner.imageUrl}
-        alt={banner.alt ?? name}
-        className="ken-burns h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60" />
-      <div className="absolute bottom-20 right-4 sm:bottom-24 sm:right-8">
-        <GlassBadge>
-          <span className="tabular-nums">
-            {pad(index + 1)} / {pad(total)}
-          </span>
-        </GlassBadge>
-      </div>
+      <img src={banner.imageUrl} alt={banner.alt ?? name} className="h-full w-full object-cover" />
+      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
+      <span className="absolute bottom-16 right-4 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white sm:bottom-20 sm:right-8">
+        {index + 1} de {total}
+      </span>
     </div>
   );
   return banner.link ? (

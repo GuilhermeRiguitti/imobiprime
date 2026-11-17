@@ -2,9 +2,12 @@ import Link from 'next/link';
 import type { PublicFilters } from '@/lib/api';
 import { BEDROOM_OPTIONS, PROPERTY_TYPES, PURPOSES, TYPE_LABEL } from '@/lib/property';
 import { Field, fieldClass } from '@/components/ui';
-import { ArrowRight, CloseIcon } from './parts';
+import { CloseIcon, SearchIcon } from './parts';
 
 const PURPOSE_FILTER_LABEL: Record<string, string> = Object.fromEntries(PURPOSES);
+
+/** Campo com altura de toque (44px+). */
+const field = `${fieldClass} h-11`;
 
 /** Rótulo legível de cada filtro ativo, para os chips. */
 function chipLabel(key: string, value: string | number): string | null {
@@ -38,31 +41,55 @@ function hrefWithout(filters: PublicFilters, omit: string): string {
   return s ? `/imoveis?${s}` : '/imoveis';
 }
 
-export function Filters({ filters, total }: { filters: PublicFilters; total?: number }) {
+/**
+ * Filtros da listagem: form GET (funciona sem JS) + chips removíveis dos
+ * filtros ativos. No celular, os campos vão em duas colunas para a grade de
+ * imóveis aparecer logo.
+ */
+export function Filters({
+  filters,
+  total,
+  locations = [],
+}: {
+  filters: PublicFilters;
+  total?: number;
+  locations?: string[];
+}) {
   const active = Object.entries(filters)
     .filter(([key, value]) => key !== 'page' && value !== undefined && value !== '')
     .map(([key, value]) => ({ key, label: chipLabel(key, value as string | number) }))
     .filter((c): c is { key: string; label: string } => c.label !== null);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <form
         method="get"
         action="/imoveis"
-        className="rounded-brand border border-line bg-surface p-4 sm:p-6"
+        role="search"
+        aria-label="Filtrar imóveis"
+        className="rounded-brand border border-line bg-surface p-4 sm:p-5"
       >
-        <div className="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-6">
-          <Field label="Busca" className="col-span-2 lg:col-span-2">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <Field label="Cidade ou bairro" className="col-span-2">
             <input
               type="text"
-              name="q"
-              defaultValue={filters.q ?? ''}
-              placeholder="Bairro, condomínio, palavra-chave…"
-              className={fieldClass}
+              name="city"
+              defaultValue={filters.city ?? ''}
+              placeholder="Digite a cidade ou o bairro"
+              autoComplete="off"
+              list={locations.length > 0 ? 'filtro-locations' : undefined}
+              className={field}
             />
+            {locations.length > 0 && (
+              <datalist id="filtro-locations">
+                {locations.map((l) => (
+                  <option key={l} value={l} />
+                ))}
+              </datalist>
+            )}
           </Field>
           <Field label="Finalidade">
-            <select name="purpose" defaultValue={filters.purpose ?? ''} className={fieldClass}>
+            <select name="purpose" defaultValue={filters.purpose ?? ''} className={field}>
               <option value="">Todas</option>
               {PURPOSES.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -72,7 +99,7 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
             </select>
           </Field>
           <Field label="Tipo">
-            <select name="type" defaultValue={filters.type ?? ''} className={fieldClass}>
+            <select name="type" defaultValue={filters.type ?? ''} className={field}>
               <option value="">Todos</option>
               {PROPERTY_TYPES.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -81,21 +108,32 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
               ))}
             </select>
           </Field>
-          <Field label="Cidade">
+          <Field label="Preço mín. (R$)">
             <input
-              type="text"
-              name="city"
-              defaultValue={filters.city ?? ''}
-              placeholder="Cidade"
-              className={fieldClass}
+              type="number"
+              inputMode="numeric"
+              name="minPrice"
+              min={0}
+              step={10000}
+              defaultValue={filters.minPrice ?? ''}
+              placeholder="Sem mínimo"
+              className={field}
+            />
+          </Field>
+          <Field label="Preço máx. (R$)">
+            <input
+              type="number"
+              inputMode="numeric"
+              name="maxPrice"
+              min={0}
+              step={10000}
+              defaultValue={filters.maxPrice ?? ''}
+              placeholder="Sem limite"
+              className={field}
             />
           </Field>
           <Field label="Quartos">
-            <select
-              name="minBedrooms"
-              defaultValue={filters.minBedrooms ?? ''}
-              className={fieldClass}
-            >
+            <select name="minBedrooms" defaultValue={filters.minBedrooms ?? ''} className={field}>
               <option value="">Qualquer</option>
               {BEDROOM_OPTIONS.map((n) => (
                 <option key={n} value={n}>
@@ -104,43 +142,30 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
               ))}
             </select>
           </Field>
-          <Field label="Preço mín.">
+          <Field label="Palavra-chave">
             <input
-              type="number"
-              name="minPrice"
-              min={0}
-              step={10000}
-              defaultValue={filters.minPrice ?? ''}
-              placeholder="R$"
-              className={fieldClass}
-            />
-          </Field>
-          <Field label="Preço máx.">
-            <input
-              type="number"
-              name="maxPrice"
-              min={0}
-              step={10000}
-              defaultValue={filters.maxPrice ?? ''}
-              placeholder="R$"
-              className={fieldClass}
+              type="text"
+              name="q"
+              defaultValue={filters.q ?? ''}
+              placeholder="Ex.: piscina"
+              className={field}
             />
           </Field>
           <div className="col-span-2 flex items-end gap-2 lg:col-span-4 lg:justify-end">
             {active.length > 0 && (
               <Link
                 href="/imoveis"
-                className="rounded-full px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-fg-muted transition-colors hover:text-fg"
+                className="inline-flex h-11 items-center rounded-brand px-4 text-sm font-medium text-fg-muted transition-colors hover:text-fg"
               >
-                Limpar tudo
+                Limpar
               </Link>
             )}
             <button
               type="submit"
-              className="group inline-flex flex-1 items-center justify-center gap-3 rounded-brand bg-brand-button px-6 py-2.5 text-sm font-semibold text-on-button transition-opacity hover:opacity-90 sm:flex-none"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-brand bg-brand-button px-6 text-sm font-semibold text-on-button transition-opacity hover:opacity-90 sm:flex-none"
             >
-              Aplicar filtros
-              <ArrowRight className="h-4 w-4 transition-transform duration-500 ease-expo group-hover:translate-x-1" />
+              <SearchIcon />
+              Filtrar
             </button>
           </div>
         </div>
@@ -149,27 +174,25 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
       {(active.length > 0 || total !== undefined) && (
         <div className="flex flex-wrap items-center gap-2">
           {total !== undefined && (
-            <span className="mr-2 text-sm text-fg-muted">
+            <p className="mr-2 text-sm text-fg-muted" role="status">
               {total === 0 ? (
-                'Nenhum imóvel'
+                'Nenhum imóvel encontrado'
               ) : (
                 <>
-                  <span className="font-heading text-lg font-semibold tabular-nums text-fg">
-                    {total}
-                  </span>{' '}
+                  <span className="font-semibold tabular-nums text-fg">{total}</span>{' '}
                   {total === 1 ? 'imóvel encontrado' : 'imóveis encontrados'}
                 </>
               )}
-            </span>
+            </p>
           )}
           {active.map(({ key, label }) => (
             <Link
               key={key}
               href={hrefWithout(filters, key)}
-              className="group inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-fg hover:text-fg"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-bg px-3 text-sm text-fg transition-colors hover:bg-surface-muted"
             >
               {label}
-              <CloseIcon className="h-3 w-3 transition-transform duration-500 ease-expo group-hover:rotate-90" />
+              <CloseIcon className="h-3.5 w-3.5" />
               <span className="sr-only">Remover filtro</span>
             </Link>
           ))}

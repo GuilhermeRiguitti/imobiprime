@@ -6,6 +6,18 @@ import type { CreateUploadUrlInput, UpdateBrandingInput } from '../../contracts'
 import { Prisma } from '@prisma/client';
 import { toJson } from '../../common/json';
 
+/**
+ * Apara os textos e descarta os vazios. O site trata chave ausente como "bloco
+ * oculto" (ADR-031); gravar `"  "` faria aparecer um título em branco.
+ */
+export function compactText(input: object): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (typeof value === 'string' && value.trim()) out[key] = value.trim();
+  }
+  return out;
+}
+
 @Injectable()
 export class BrandingService {
   constructor(
@@ -30,13 +42,13 @@ export class BrandingService {
 
   async update(tenantId: string, dto: UpdateBrandingInput, actorId: string) {
     // Campos Json precisam de cast; só inclui no payload se vierem no dto.
-    const { banners, socialLinks, ...rest } = dto;
+    const { banners, socialLinks, content, contactInfo, ...rest } = dto;
     const data: Prisma.BrandingUncheckedUpdateInput = {
       ...rest,
       ...(banners !== undefined ? { banners: toJson(banners) } : {}),
-      ...(socialLinks !== undefined
-        ? { socialLinks: toJson(socialLinks) }
-        : {}),
+      ...(socialLinks !== undefined ? { socialLinks: toJson(socialLinks) } : {}),
+      ...(content !== undefined ? { content: toJson(compactText(content)) } : {}),
+      ...(contactInfo !== undefined ? { contactInfo: toJson(compactText(contactInfo)) } : {}),
     };
 
     const branding = await this.prisma.branding.upsert({

@@ -212,6 +212,15 @@ model Branding {
   banners     Json? // [{ imageUrl, link, alt }]
   socialLinks Json? // { instagram, facebook, whatsapp, youtube, linkedin, x, website }
 
+  // Textos da vitrine escritos pelo lojista (ADR-031). Campo vazio = bloco
+  // oculto no site; o template nunca completa com texto genérico.
+  // { heroTitle, heroSubtitle, featuredTitle, featuredDescription,
+  //   contactTitle, contactText, aboutText }
+  content     Json?
+  // Dados de contato/confiança exibidos no site.
+  // { creci, phone, email, address, businessHours }
+  contactInfo Json?
+
   updatedAt DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

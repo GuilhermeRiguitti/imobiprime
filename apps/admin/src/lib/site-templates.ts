@@ -10,7 +10,8 @@ export const SITE_TEMPLATES = [
   {
     name: 'classic',
     label: 'Clássico',
-    description: 'Busca em destaque, grade de imóveis com foto grande e seção de contato.',
+    description:
+      'Foto em destaque, busca logo no topo, cards com preço e características e contato rápido.',
   },
 ] as const;
 

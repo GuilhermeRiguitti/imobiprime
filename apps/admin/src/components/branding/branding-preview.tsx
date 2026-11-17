@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { BrandingFormValues } from '@/lib/yup-schemas';
 import { contrastWarnings, previewTokens } from '@/lib/theme-preview';
 
@@ -13,29 +13,83 @@ const RADIUS_MAP: Record<string, string> = {
   full: '9999px',
 };
 
+const t = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+
 /**
- * Preview ao vivo da vitrine — espelha como o `apps/site` aplica o branding
- * (CSS vars + Google Fonts). Recebe os valores correntes do form (form.watch())
- * e renderiza um mock de header + hero + card de imóvel, atualizando em tempo real.
+ * Preview ao vivo da vitrine (template Clássico) — espelha como o `apps/site`
+ * aplica o branding e os textos: mesma ordem de blocos, mesma regra de "campo
+ * vazio = bloco oculto" (ADR-031). Recebe os valores correntes do form.
  *
  * As cores passam pelos mesmos ajustes de contraste da vitrine (`previewTokens`):
  * o que aparece aqui é o que o visitante verá, não o valor cru do form.
- * Em `auto` mostra o tema claro, como o SSR do site.
+ * Em `auto` mostra o tema claro, como o SSR do site. O card de imóvel é um
+ * exemplo ilustrativo — no site entram os imóveis cadastrados.
  */
-export function BrandingPreview({ values }: { values: BrandingFormValues }) {
+export function BrandingPreview({
+  values,
+  tenantName,
+}: {
+  values: BrandingFormValues;
+  tenantName: string;
+}) {
   const radius = RADIUS_MAP[values.radius] ?? RADIUS_MAP.md;
   const mode = values.themeMode === 'dark' ? 'dark' : 'light';
-  const t = previewTokens(values, mode);
+  const tk = previewTokens(values, mode);
   const warnings = contrastWarnings(values, mode);
-  const headerBg = values.headerStyle === 'transparent' ? 'transparent' : t.headerBg;
-  const headerText = values.headerStyle === 'transparent' ? t.fg : t.onHeader;
+  const transparent = values.headerStyle === 'transparent';
+  const headingFont = {
+    fontFamily: `${values.headingFontFamily || values.fontFamily}, sans-serif`,
+  };
+
+  const c = values.content ?? {};
+  const info = values.contactInfo ?? {};
+  const whatsapp = t(values.socialLinks?.whatsapp);
+  const phone = t(info.phone);
+  const banner = values.banners?.find((b) => t(b.imageUrl))?.imageUrl;
+  const heroTitle = t(c.heroTitle) ?? tenantName;
+  const heroSubtitle = t(c.heroSubtitle);
+  const onPhoto = !!banner;
 
   const surface: CSSProperties = {
-    backgroundColor: t.bg,
-    color: t.fg,
+    backgroundColor: tk.bg,
+    color: tk.fg,
     fontFamily: `${values.fontFamily}, system-ui, sans-serif`,
   };
-  const headingFont = values.headingFontFamily || values.fontFamily;
+  const button: CSSProperties = {
+    backgroundColor: tk.button,
+    color: tk.onButton,
+    borderRadius: radius,
+  };
+
+  const header = (
+    <header
+      className="flex items-center justify-between gap-2 px-3 py-2.5"
+      style={{
+        backgroundColor: transparent ? 'transparent' : tk.headerBg,
+        color: transparent ? (onPhoto ? '#ffffff' : tk.onPrimary) : tk.onHeader,
+        borderBottom:
+          transparent || values.headerStyle === 'minimal' ? 'none' : `1px solid ${tk.headerBorder}`,
+      }}
+    >
+      {values.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={values.logoUrl} alt="logo" className="h-5 w-auto max-w-[90px] object-contain" />
+      ) : (
+        <span className="truncate text-xs font-semibold" style={headingFont}>
+          {tenantName}
+        </span>
+      )}
+      <div className="flex items-center gap-2 text-[10px]">
+        <span className="opacity-85">Imóveis</span>
+        <span className="opacity-85">Contato</span>
+        {whatsapp && (
+          <span className="px-2 py-1 font-semibold" style={button}>
+            WhatsApp
+          </span>
+        )}
+      </div>
+    </header>
+  );
 
   return (
     <div className="space-y-2">
@@ -51,92 +105,143 @@ export function BrandingPreview({ values }: { values: BrandingFormValues }) {
         </div>
 
         <div style={surface}>
-          {/* header */}
-          <header
-            className="flex items-center justify-between px-4 py-3"
+          {!transparent && header}
+
+          {/* topo: foto (banner) ou cor da marca, com título e busca */}
+          <div
+            className="relative px-3 pb-8 pt-3"
             style={{
-              backgroundColor: headerBg,
-              color: headerText,
-              borderBottom:
-                values.headerStyle === 'minimal' ? 'none' : `1px solid ${t.headerBorder}`,
+              backgroundColor: tk.primary,
+              color: onPhoto ? '#ffffff' : tk.onPrimary,
+              ...(onPhoto
+                ? {
+                    backgroundImage: `linear-gradient(to top, rgba(0,0,0,.75), rgba(0,0,0,.35)), url("${banner}")`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }
+                : {}),
             }}
           >
-            <div className="flex items-center gap-2">
-              {values.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={values.logoUrl} alt="logo" className="h-6 w-auto object-contain" />
-              ) : (
-                <span
-                  className="text-base font-bold"
-                  style={{ fontFamily: `${headingFont}, sans-serif` }}
-                >
-                  Sua Marca
-                </span>
-              )}
+            {transparent && <div className="-mx-3 -mt-3 mb-2">{header}</div>}
+            <div className="pt-8">
+              <p className="text-base font-semibold leading-tight" style={headingFont}>
+                {heroTitle}
+              </p>
+              {heroSubtitle && <p className="mt-1 text-[11px] opacity-90">{heroSubtitle}</p>}
             </div>
-            <nav className="flex items-center gap-3 text-xs">
-              <span>Imóveis</span>
-              <span>Sobre</span>
-              <button
-                className="px-2.5 py-1 text-xs font-medium"
-                style={{ backgroundColor: t.button, color: t.onButton, borderRadius: radius }}
-              >
-                Contato
-              </button>
-            </nav>
-          </header>
-
-          {/* hero */}
-          <div className="px-4 py-6" style={{ backgroundColor: t.primary, color: t.onPrimary }}>
-            <h2 className="text-lg font-bold" style={{ fontFamily: `${headingFont}, sans-serif` }}>
-              Encontre o imóvel ideal
-            </h2>
-            <p className="mt-1 text-xs opacity-90">
-              Os melhores imóveis da região, com a sua marca.
-            </p>
-            <button
-              className="mt-3 px-3 py-1.5 text-xs font-semibold"
-              style={{ backgroundColor: t.button, color: t.onButton, borderRadius: radius }}
+          </div>
+          <div className="relative z-10 -mt-5 px-3">
+            <div
+              className="space-y-1.5 border p-2"
+              style={{ borderRadius: radius, borderColor: tk.border, backgroundColor: tk.surface }}
             >
-              Ver imóveis
-            </button>
+              <div className="flex gap-1 text-[10px] font-semibold">
+                <span
+                  className="px-2 py-0.5"
+                  style={{ backgroundColor: tk.bg, borderRadius: radius }}
+                >
+                  Comprar
+                </span>
+                <span className="px-2 py-0.5" style={{ color: tk.fgMuted }}>
+                  Alugar
+                </span>
+              </div>
+              <div className="flex gap-1.5">
+                <span
+                  className="flex-1 truncate border px-2 py-1 text-[10px]"
+                  style={{
+                    borderRadius: radius,
+                    borderColor: tk.border,
+                    backgroundColor: tk.bg,
+                    color: tk.fgMuted,
+                  }}
+                >
+                  Cidade ou bairro
+                </span>
+                <span className="px-2.5 py-1 text-[10px] font-semibold" style={button}>
+                  Buscar
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* card de imóvel */}
-          <div className="p-4">
+          {/* imóveis */}
+          <div className="px-3 pb-3 pt-4">
+            <p className="text-sm font-semibold" style={headingFont}>
+              {t(c.featuredTitle) ?? 'Imóveis'}
+            </p>
+            {t(c.featuredDescription) && (
+              <p className="text-[10px]" style={{ color: tk.fgMuted }}>
+                {c.featuredDescription}
+              </p>
+            )}
             <div
-              className="overflow-hidden border"
-              style={{ borderRadius: radius, borderColor: t.border, backgroundColor: t.surface }}
+              className="mt-2 overflow-hidden border"
+              style={{ borderRadius: radius, borderColor: tk.border, backgroundColor: tk.bg }}
             >
               <div
-                className="flex h-20 items-center justify-center text-xs"
-                style={{ backgroundColor: `${values.accentColor}22`, color: t.accentOnSurface }}
+                className="flex h-14 items-center justify-center text-[10px]"
+                style={{ backgroundColor: `${values.accentColor}22`, color: tk.accentOnSurface }}
               >
-                foto do imóvel
+                foto do imóvel (exemplo)
               </div>
-              <div className="p-3">
-                <p
-                  className="text-sm font-semibold"
-                  style={{ fontFamily: `${headingFont}, sans-serif` }}
-                >
-                  Apartamento 3 quartos
-                </p>
-                <p className="text-xs" style={{ color: t.fgMuted }}>
-                  Centro · 92m²
-                </p>
-                <p className="mt-1 text-sm font-bold" style={{ color: t.brandOnSurface }}>
-                  R$ 650.000
-                </p>
+              <div className="flex items-end justify-between p-2">
+                <div>
+                  <p className="text-sm font-semibold" style={headingFont}>
+                    R$ 650.000
+                  </p>
+                  <p className="text-[10px]" style={{ color: tk.fgMuted }}>
+                    Centro · 3 quartos · 92 m²
+                  </p>
+                </div>
+                {whatsapp && (
+                  <span
+                    className="rounded-full border px-1.5 text-[9px]"
+                    style={{ borderColor: tk.border }}
+                  >
+                    WA
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* footer */}
+          {/* contato */}
+          <div className="px-3 py-3" style={{ backgroundColor: tk.surface }}>
+            <p className="text-sm font-semibold" style={headingFont}>
+              {t(c.contactTitle) ?? 'Contato'}
+            </p>
+            {t(c.contactText) && (
+              <p className="mt-0.5 line-clamp-2 text-[10px]" style={{ color: tk.fgMuted }}>
+                {c.contactText}
+              </p>
+            )}
+            <div className="mt-1.5 space-y-0.5 text-[10px]" style={{ color: tk.fgMuted }}>
+              {whatsapp && (
+                <span className="mb-1 inline-block px-2 py-1 font-semibold" style={button}>
+                  Falar no WhatsApp
+                </span>
+              )}
+              <Line value={phone} />
+              <Line value={t(info.email)} />
+              <Line value={t(info.address)} />
+              <Line value={t(info.businessHours)} />
+            </div>
+          </div>
+
+          {/* rodapé */}
           <footer
-            className="px-4 py-3 text-xs"
-            style={{ backgroundColor: t.footerBg, color: t.onFooter }}
+            className="space-y-1 px-3 py-3 text-[10px]"
+            style={{ backgroundColor: tk.footerBg, color: tk.onFooter }}
           >
-            © Sua Imobiliária · Todos os direitos reservados
+            <p className="text-xs font-semibold" style={headingFont}>
+              {tenantName}
+            </p>
+            {t(c.aboutText) && <p className="line-clamp-2 opacity-75">{c.aboutText}</p>}
+            {t(info.creci) && <p className="opacity-75">{info.creci}</p>}
+            <p className="pt-1 opacity-75">
+              © {tenantName} · <u>Seus dados (LGPD)</u>
+            </p>
           </footer>
         </div>
       </div>
@@ -150,4 +255,8 @@ export function BrandingPreview({ values }: { values: BrandingFormValues }) {
       )}
     </div>
   );
+}
+
+function Line({ value }: { value?: string }): ReactNode {
+  return value ? <p className="truncate">{value}</p> : null;
 }

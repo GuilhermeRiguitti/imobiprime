@@ -1,17 +1,38 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useForm, useFormContext, useController, useFieldArray, type FieldPath } from 'react-hook-form';
+import {
+  useForm,
+  useFormContext,
+  useController,
+  useFieldArray,
+  type FieldPath,
+} from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { brandingApi, uploadBrandingImage } from '@/lib/api/branding';
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/api/media';
-import { brandingSchema, type BrandingFormValues } from '@/lib/yup-schemas';
+import {
+  brandingSchema,
+  CONTACT_INFO_LIMITS,
+  SITE_CONTENT_LIMITS,
+  type BrandingFormValues,
+} from '@/lib/yup-schemas';
 import { SITE_TEMPLATES, DEFAULT_SITE_TEMPLATE } from '@/lib/site-templates';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useSession } from '@/hooks/use-session';
 import { ApiError } from '@/lib/api-client';
-import type { Branding, BrandingSocialLinks, ThemeMode, Radius, HeaderStyle, UpdateBrandingInput } from '@/types';
+import type {
+  Branding,
+  BrandingContactInfo,
+  BrandingContent,
+  BrandingSocialLinks,
+  ThemeMode,
+  Radius,
+  HeaderStyle,
+  UpdateBrandingInput,
+} from '@/types';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,6 +75,22 @@ const DEFAULTS: BrandingFormValues = {
     x: '',
     website: '',
   },
+  content: {
+    heroTitle: '',
+    heroSubtitle: '',
+    featuredTitle: '',
+    featuredDescription: '',
+    contactTitle: '',
+    contactText: '',
+    aboutText: '',
+  },
+  contactInfo: {
+    creci: '',
+    phone: '',
+    email: '',
+    address: '',
+    businessHours: '',
+  },
 };
 
 function toForm(b: Branding): BrandingFormValues {
@@ -91,7 +128,18 @@ function toForm(b: Branding): BrandingFormValues {
       x: b.socialLinks?.x ?? '',
       website: b.socialLinks?.website ?? '',
     },
+    content: { ...DEFAULTS.content, ...(b.content ?? {}) },
+    contactInfo: { ...DEFAULTS.contactInfo, ...(b.contactInfo ?? {}) },
   };
+}
+
+/** Só as chaves preenchidas: vazio = bloco oculto no site (ADR-031). */
+function filled<T extends object>(obj: T | undefined): Partial<T> {
+  const out: Partial<T> = {};
+  for (const [k, val] of Object.entries(obj ?? {})) {
+    if (typeof val === 'string' && val.trim()) (out as Record<string, string>)[k] = val.trim();
+  }
+  return out;
 }
 
 const emptyToNull = (s: string | undefined) => (s && s.trim() ? s.trim() : null);
@@ -132,12 +180,15 @@ function toPayload(v: BrandingFormValues): UpdateBrandingInput {
     ogImageUrl: emptyToNull(v.ogImageUrl),
     banners,
     socialLinks,
+    content: filled(v.content) as BrandingContent,
+    contactInfo: filled(v.contactInfo) as BrandingContactInfo,
   };
 }
 
 export default function BrandingPage() {
   const qc = useQueryClient();
   const { can } = usePermissions();
+  const { data: session } = useSession();
   const canEdit = can('branding.edit');
 
   const { data, isLoading, error } = useQuery({
@@ -229,8 +280,8 @@ export default function BrandingPage() {
               <CardHeader>
                 <CardTitle className="text-base">Template do site</CardTitle>
                 <CardDescription>
-                  Define o layout da vitrine pública. As cores e fontes abaixo continuam valendo
-                  em qualquer template.
+                  Define o layout da vitrine pública. As cores e fontes abaixo continuam valendo em
+                  qualquer template.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -242,11 +293,160 @@ export default function BrandingPage() {
                   ))}
                 </SelectField>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {SITE_TEMPLATES.find((t) => t.name === (values.template ?? DEFAULT_SITE_TEMPLATE))
-                    ?.description}
+                  {
+                    SITE_TEMPLATES.find(
+                      (t) => t.name === (values.template ?? DEFAULT_SITE_TEMPLATE),
+                    )?.description
+                  }
                 </p>
               </CardContent>
             </Card>
+
+            {/* Conteúdo — agrupado na ordem em que aparece no site */}
+            <div className="pt-2">
+              <h3 className="text-base font-semibold">Textos do site</h3>
+              <p className="text-sm text-muted-foreground">
+                O site só mostra o que você escrever aqui. Campo em branco = o bloco fica oculto (ou
+                aparece só com o nome da imobiliária). Nada é preenchido automaticamente.
+              </p>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Topo da página inicial</CardTitle>
+                <CardDescription>Aparece sobre a foto principal, acima da busca.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <TextField
+                  name="content.heroTitle"
+                  label="Título"
+                  maxLength={SITE_CONTENT_LIMITS.heroTitle}
+                  placeholder="Ex.: Imóveis em Campinas e região"
+                  hint="Frase curta sobre onde e com o que vocês trabalham. Em branco, o título é o nome da imobiliária."
+                />
+                <TextField
+                  name="content.heroSubtitle"
+                  label="Subtítulo"
+                  multiline
+                  maxLength={SITE_CONTENT_LIMITS.heroSubtitle}
+                  placeholder="Ex.: Venda e locação de casas e apartamentos desde 2005."
+                  hint="Uma ou duas linhas que complementam o título."
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Seção de imóveis</CardTitle>
+                <CardDescription>
+                  A grade com os imóveis mais recentes da página inicial.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <TextField
+                  name="content.featuredTitle"
+                  label="Título da seção"
+                  maxLength={SITE_CONTENT_LIMITS.featuredTitle}
+                  placeholder="Ex.: Lançamentos e oportunidades"
+                  hint="Em branco, a seção se chama apenas “Imóveis” e mostra quantos estão disponíveis."
+                />
+                <TextField
+                  name="content.featuredDescription"
+                  label="Descrição da seção"
+                  multiline
+                  maxLength={SITE_CONTENT_LIMITS.featuredDescription}
+                  hint="Opcional. Uma frase sobre os imóveis que vocês oferecem."
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Contato e atendimento</CardTitle>
+                <CardDescription>
+                  Usados no topo do site (WhatsApp e telefone), nos imóveis, no bloco de contato e
+                  no rodapé.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <TextField
+                    name="socialLinks.whatsapp"
+                    label="WhatsApp"
+                    placeholder="5519999999999"
+                    hint="Com DDI e DDD, só números. Ativa os botões de WhatsApp do site."
+                  />
+                  <TextField
+                    name="contactInfo.phone"
+                    label="Telefone"
+                    maxLength={CONTACT_INFO_LIMITS.phone}
+                    placeholder="(19) 3333-4444"
+                    hint="Como deve aparecer no site."
+                  />
+                  <TextField
+                    name="contactInfo.email"
+                    label="E-mail"
+                    maxLength={CONTACT_INFO_LIMITS.email}
+                    placeholder="contato@suaimobiliaria.com.br"
+                  />
+                  <TextField
+                    name="contactInfo.creci"
+                    label="CRECI"
+                    maxLength={CONTACT_INFO_LIMITS.creci}
+                    placeholder="CRECI 12345-J"
+                    hint="Exibido no rodapé e na página do imóvel."
+                  />
+                </div>
+                <TextField
+                  name="contactInfo.address"
+                  label="Endereço"
+                  multiline
+                  maxLength={CONTACT_INFO_LIMITS.address}
+                  placeholder="Rua Exemplo, 100 — Centro, Campinas/SP"
+                  hint="Endereço do escritório, se atende presencialmente."
+                />
+                <TextField
+                  name="contactInfo.businessHours"
+                  label="Horário de atendimento"
+                  maxLength={CONTACT_INFO_LIMITS.businessHours}
+                  placeholder="Seg. a sex., 9h às 18h · Sáb., 9h às 13h"
+                />
+                <TextField
+                  name="content.contactTitle"
+                  label="Título do bloco de contato"
+                  maxLength={SITE_CONTENT_LIMITS.contactTitle}
+                  placeholder="Ex.: Fale com um corretor"
+                  hint="Em branco, o bloco se chama apenas “Contato”."
+                />
+                <TextField
+                  name="content.contactText"
+                  label="Texto do bloco de contato"
+                  multiline
+                  maxLength={SITE_CONTENT_LIMITS.contactText}
+                  hint="Opcional. Ex.: como vocês atendem, em quanto tempo respondem."
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Rodapé</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <TextField
+                  name="content.aboutText"
+                  label="Sobre a imobiliária"
+                  multiline
+                  maxLength={SITE_CONTENT_LIMITS.aboutText}
+                  placeholder="Ex.: Há 20 anos ajudando famílias de Campinas a encontrar o imóvel certo."
+                  hint="Aparece no rodapé, ao lado do logo. Em branco, o rodapé mostra só a marca e os contatos."
+                />
+              </CardContent>
+            </Card>
+
+            <div className="pt-2">
+              <h3 className="text-base font-semibold">Aparência</h3>
+            </div>
 
             <Card>
               <CardHeader>
@@ -297,7 +497,9 @@ export default function BrandingPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Tipografia</CardTitle>
-                <CardDescription>Nomes do Google Fonts (ex.: Inter, Poppins, Roboto).</CardDescription>
+                <CardDescription>
+                  Nomes do Google Fonts (ex.: Inter, Poppins, Roboto).
+                </CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <TextField name="fontFamily" label="Fonte do corpo" placeholder="Inter" />
@@ -343,7 +545,9 @@ export default function BrandingPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {banners.fields.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nenhum banner. Clique em “Adicionar”.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Nenhum banner. Clique em “Adicionar”.
+                  </p>
                 )}
                 {banners.fields.map((field, i) => (
                   <div key={field.id} className="space-y-3 rounded-md border p-4">
@@ -360,8 +564,16 @@ export default function BrandingPage() {
                     </div>
                     <ImageField name={`banners.${i}.imageUrl`} label="Imagem" />
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <TextField name={`banners.${i}.link`} label="Link (opcional)" placeholder="https://…" />
-                      <TextField name={`banners.${i}.alt`} label="Texto alternativo" placeholder="Descrição" />
+                      <TextField
+                        name={`banners.${i}.link`}
+                        label="Link (opcional)"
+                        placeholder="https://…"
+                      />
+                      <TextField
+                        name={`banners.${i}.alt`}
+                        label="Texto alternativo"
+                        placeholder="Descrição"
+                      />
                     </div>
                   </div>
                 ))}
@@ -374,11 +586,26 @@ export default function BrandingPage() {
                 <CardTitle className="text-base">Redes sociais</CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <TextField name="socialLinks.instagram" label="Instagram" placeholder="https://instagram.com/…" />
-                <TextField name="socialLinks.facebook" label="Facebook" placeholder="https://facebook.com/…" />
-                <TextField name="socialLinks.whatsapp" label="WhatsApp" placeholder="5511999999999" />
-                <TextField name="socialLinks.youtube" label="YouTube" placeholder="https://youtube.com/…" />
-                <TextField name="socialLinks.linkedin" label="LinkedIn" placeholder="https://linkedin.com/…" />
+                <TextField
+                  name="socialLinks.instagram"
+                  label="Instagram"
+                  placeholder="https://instagram.com/…"
+                />
+                <TextField
+                  name="socialLinks.facebook"
+                  label="Facebook"
+                  placeholder="https://facebook.com/…"
+                />
+                <TextField
+                  name="socialLinks.youtube"
+                  label="YouTube"
+                  placeholder="https://youtube.com/…"
+                />
+                <TextField
+                  name="socialLinks.linkedin"
+                  label="LinkedIn"
+                  placeholder="https://linkedin.com/…"
+                />
                 <TextField name="socialLinks.x" label="X (Twitter)" placeholder="https://x.com/…" />
                 <TextField name="socialLinks.website" label="Site" placeholder="https://…" />
               </CardContent>
@@ -404,7 +631,10 @@ export default function BrandingPage() {
         <div className="lg:col-span-1">
           <div className="sticky top-6 space-y-2">
             <p className="text-sm font-medium text-muted-foreground">Pré-visualização</p>
-            <BrandingPreview values={values} />
+            <BrandingPreview
+              values={values}
+              tenantName={session?.activeTenant?.name ?? 'Sua imobiliária'}
+            />
           </div>
         </div>
       </form>
@@ -444,24 +674,55 @@ function TextField({
   name,
   label,
   placeholder,
+  hint,
+  maxLength,
+  multiline = false,
 }: {
   name: FieldPath<BrandingFormValues>;
   label: string;
   placeholder?: string;
+  /** Dica do que escrever, abaixo do campo. */
+  hint?: string;
+  /** Mostra contador e impede digitar além do limite (o yup e a API validam também). */
+  maxLength?: number;
+  multiline?: boolean;
 }) {
   const { control } = useFormContext<BrandingFormValues>();
   const { field, fieldState } = useController({ name, control });
+  const value = (field.value as string) ?? '';
+  const hintId = hint || maxLength ? `${name}-hint` : undefined;
+  const common = {
+    id: name,
+    placeholder,
+    value,
+    maxLength,
+    onChange: field.onChange,
+    onBlur: field.onBlur,
+    'aria-describedby': hintId,
+  };
 
   return (
     <div className="space-y-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        placeholder={placeholder}
-        value={(field.value as string) ?? ''}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
-      />
+      {multiline ? (
+        <textarea
+          rows={3}
+          {...common}
+          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        />
+      ) : (
+        <Input {...common} />
+      )}
+      {hintId && (
+        <p id={hintId} className="flex justify-between gap-3 text-xs text-muted-foreground">
+          <span>{hint}</span>
+          {maxLength && (
+            <span className="shrink-0 tabular-nums">
+              {value.length}/{maxLength}
+            </span>
+          )}
+        </p>
+      )}
       {fieldState.error && (
         <p className="text-sm font-medium text-destructive">{fieldState.error.message}</p>
       )}
@@ -505,11 +766,7 @@ function ImageField({ name, label }: { name: FieldPath<BrandingFormValues>; labe
       <div className="flex items-center gap-2">
         {value && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={value}
-            alt=""
-            className="h-10 w-10 shrink-0 rounded-md border object-contain"
-          />
+          <img src={value} alt="" className="h-10 w-10 shrink-0 rounded-md border object-contain" />
         )}
         <Input
           id={name}

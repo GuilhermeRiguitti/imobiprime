@@ -87,6 +87,26 @@ export interface BrandingSocialLinks {
   website?: string;
 }
 
+/** Textos da vitrine (ADR-031). Chave ausente = bloco oculto no site. */
+export interface BrandingContent {
+  heroTitle?: string;
+  heroSubtitle?: string;
+  featuredTitle?: string;
+  featuredDescription?: string;
+  contactTitle?: string;
+  contactText?: string;
+  aboutText?: string;
+}
+
+/** Dados de contato e confiança exibidos no site. */
+export interface BrandingContactInfo {
+  creci?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  businessHours?: string;
+}
+
 /** Resposta de GET /branding (tenant ativo da sessão). */
 export interface Branding {
   themeMode: ThemeMode;
@@ -110,6 +130,8 @@ export interface Branding {
   ogImageUrl: string | null;
   banners: BrandingBanner[] | null;
   socialLinks: BrandingSocialLinks | null;
+  content: BrandingContent | null;
+  contactInfo: BrandingContactInfo | null;
 }
 
 // ── Imóveis ───────────────────────────────────────────────────────────────────
@@ -366,6 +388,8 @@ export type UpdateBrandingInput = Partial<{
   ogImageUrl: string | null;
   banners: BrandingBanner[];
   socialLinks: BrandingSocialLinks;
+  content: BrandingContent;
+  contactInfo: BrandingContactInfo;
 }>;
 
 // ── LGPD — pedidos de titular (API: modules/privacy, ADR-025) ────────────────

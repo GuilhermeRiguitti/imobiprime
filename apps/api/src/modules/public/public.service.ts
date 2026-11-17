@@ -150,16 +150,32 @@ export class PublicService {
             },
           }
         : {}),
-      // `address` é Json — filtra cidade pelo path do objeto.
-      ...(filters.city ? { address: { path: ['city'], string_contains: filters.city } } : {}),
-      ...(filters.q
-        ? {
-            OR: [
-              { title: { contains: filters.q, mode: 'insensitive' } },
-              { description: { contains: filters.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
+      // Dois OR (localização e texto livre) precisam do AND, senão um
+      // sobrescreveria o outro no objeto.
+      AND: [
+        // `address` é Json — o campo "Cidade ou bairro" da busca casa com
+        // qualquer um dos dois paths.
+        ...(filters.city
+          ? [
+              {
+                OR: [
+                  { address: { path: ['city'], string_contains: filters.city } },
+                  { address: { path: ['neighborhood'], string_contains: filters.city } },
+                ],
+              },
+            ]
+          : []),
+        ...(filters.q
+          ? [
+              {
+                OR: [
+                  { title: { contains: filters.q, mode: 'insensitive' as const } },
+                  { description: { contains: filters.q, mode: 'insensitive' as const } },
+                ],
+              },
+            ]
+          : []),
+      ],
     };
 
     const [total, data] = await Promise.all([
