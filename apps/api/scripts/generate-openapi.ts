@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs';
  * configuração do documento é a mesma de `main.ts` (ver `src/openapi.config.ts`),
  * então este JSON é o mesmo que a API serve em /docs-yaml.
  *
- * Uso: pnpm --filter @imobimaster/api openapi:json [caminho-de-saida]
+ * Uso: pnpm --filter @imobiprime/api openapi:json [caminho-de-saida]
  * (padrão: apps/api/openapi.json, ignorado pelo git; o site lê de lá)
  */
 /**

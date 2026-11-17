@@ -71,7 +71,7 @@ export default function PlatformPage() {
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <div>
-            <h1 className="text-lg font-bold leading-tight">Plataforma ImobiMaster</h1>
+            <h1 className="text-lg font-bold leading-tight">Plataforma ImobiPrime</h1>
             <p className="text-xs text-muted-foreground">
               Visão do operador · {session?.user?.email}
             </p>

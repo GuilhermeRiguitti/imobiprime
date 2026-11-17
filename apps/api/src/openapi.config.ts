@@ -10,10 +10,10 @@ import { DocumentBuilder } from '@nestjs/swagger';
  */
 export function buildOpenApiConfig() {
   return new DocumentBuilder()
-    .setTitle('ImobiMaster API')
-    .setDescription('API do SaaS ImobiMaster para imobiliárias')
+    .setTitle('ImobiPrime API')
+    .setDescription('API do SaaS ImobiPrime para imobiliárias')
     .setVersion('1.0')
-    .addCookieAuth('imobimaster_session')
+    .addCookieAuth('imobiprime_session')
     .addApiKey({ type: 'apiKey', in: 'header', name: 'x-tenant-id' }, 'x-tenant-id')
     .build();
 }

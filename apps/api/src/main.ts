@@ -50,7 +50,7 @@ async function bootstrap() {
   // ADR-009). Origens de domínios
   // custom (site público) devem chamar a API server-side (BFF) ou ser liberadas
   // via lookup na tabela Domain numa evolução futura.
-  const platformDomain = configService.get<string>('platformDomain', 'imobimaster.com.br');
+  const platformDomain = configService.get<string>('platformDomain', 'imobiprime.com.br');
   const isDev = nodeEnv !== 'production';
   const corsLogger = new Logger('CORS');
 

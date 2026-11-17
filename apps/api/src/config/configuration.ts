@@ -3,8 +3,8 @@ export default () => ({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   corsOrigins: process.env.CORS_ORIGINS ?? 'http://localhost:3002,http://localhost:3000',
   // Domínio raiz da plataforma (subdomínios de tenant + cookie compartilhado).
-  // Codinome do projeto é "imobimaster"; o domínio de produção é configurável aqui.
-  platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobimaster.com.br',
+  // Codinome do projeto é "imobiprime"; o domínio de produção é configurável aqui.
+  platformDomain: process.env.PLATFORM_DOMAIN ?? 'imobiprime.com.br',
 
   database: {
     url: process.env.DATABASE_URL,
@@ -13,7 +13,7 @@ export default () => ({
   session: {
     // Mínimo 32 caracteres (exigência do iron-session).
     secret: process.env.SESSION_SECRET ?? '',
-    cookieName: process.env.SESSION_COOKIE_NAME ?? 'imobimaster_session',
+    cookieName: process.env.SESSION_COOKIE_NAME ?? 'imobiprime_session',
     // TTL em segundos (7 dias). 0 = sessão de navegador.
     ttl: parseInt(process.env.SESSION_TTL ?? '604800', 10),
     // Domínio do cookie em produção (compartilhado entre api/app/landing).
@@ -29,7 +29,7 @@ export default () => ({
 
   resend: {
     apiKey: process.env.RESEND_API_KEY ?? '',
-    from: process.env.EMAIL_FROM ?? 'noreply@imobimaster.com.br',
+    from: process.env.EMAIL_FROM ?? 'noreply@imobiprime.com.br',
   },
 
   app: {

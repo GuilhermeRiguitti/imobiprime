@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 
 /**
  * Resolve o "host" que identifica o tenant para a API pública.
- * - Produção: hostname real (subdomínio `{slug}.imobimaster.com.br` ou domínio custom).
+ * - Produção: hostname real (subdomínio `{slug}.imobiprime.com.br` ou domínio custom).
  * - Dev (localhost): usa `SITE_DEV_TENANT` (slug), pois localhost não resolve subdomínio.
  *
  * A API (`/public/*`) aceita hostname OU slug, então qualquer um funciona.

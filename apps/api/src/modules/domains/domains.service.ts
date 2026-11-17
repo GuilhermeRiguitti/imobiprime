@@ -32,7 +32,7 @@ export class DomainsService {
     private readonly revalidate: RevalidateService,
     config: ConfigService,
   ) {
-    this.platformDomain = config.get<string>('platformDomain', 'imobimaster.com.br').toLowerCase();
+    this.platformDomain = config.get<string>('platformDomain', 'imobiprime.com.br').toLowerCase();
   }
 
   /** Hostname da própria plataforma (raiz ou qualquer subdomínio dela). */

@@ -1,4 +1,4 @@
-# ImobiMaster — Documentação do Projeto
+# ImobiPrime — Documentação do Projeto
 
 SaaS multi-tenant para imobiliárias, com foco em **anúncio de imóveis**, **captação de leads** e **marketing**. Cada imobiliária (tenant) tem seu site público customizável (cores, fontes, logos, banners), um painel administrativo e cobrança por assinatura via Stripe.
 

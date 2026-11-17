@@ -33,7 +33,7 @@ export class PublicService {
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
-    this.platformDomain = config.get<string>('platformDomain', 'imobimaster.com.br');
+    this.platformDomain = config.get<string>('platformDomain', 'imobiprime.com.br');
     this.graceDays = config.get<number>('billing.graceDays', 7);
   }
 

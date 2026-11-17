@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
  * tenant ACTIVE + usuário ADMIN (senha argon2id) + branding + domínio local +
  * alguns imóveis, e ao final popula mídia de placeholder nos imóveis sem fotos.
  *
- * Rode com: pnpm --filter @imobimaster/api db:seed
+ * Rode com: pnpm --filter @imobiprime/api db:seed
  *
  * NÃO substitui o fluxo real de onboarding (Stripe → token → complete). Para
  * testar o onboarding ponta-a-ponta com o banco limpo, veja o ONBOARDING.md na

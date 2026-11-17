@@ -22,7 +22,7 @@ function makePrisma() {
 
 const config = {
   get: (key: string, def?: unknown) =>
-    ({ platformDomain: 'imobimaster.com.br', 'billing.graceDays': 7 })[key] ?? def,
+    ({ platformDomain: 'imobiprime.com.br', 'billing.graceDays': 7 })[key] ?? def,
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -41,7 +41,7 @@ describe('PublicService — host canônico', () => {
       status: 'ACTIVE',
       tenant: makeTenant({ domains: [{ hostname: 'centralimoveis.com.br' }] }),
     });
-    await expect(service.getCanonicalHost('demo.imobimaster.com.br')).resolves.toEqual({
+    await expect(service.getCanonicalHost('demo.imobiprime.com.br')).resolves.toEqual({
       canonicalHost: 'centralimoveis.com.br',
     });
   });
@@ -49,13 +49,13 @@ describe('PublicService — host canônico', () => {
   it('cai no subdomínio da plataforma sem principal ACTIVE', async () => {
     prisma.domain.findUnique.mockResolvedValue({ status: 'ACTIVE', tenant: makeTenant() });
     await expect(service.getCanonicalHost('centralimoveis.com.br')).resolves.toEqual({
-      canonicalHost: 'demo.imobimaster.com.br',
+      canonicalHost: 'demo.imobiprime.com.br',
     });
   });
 
   it('só considera principal ACTIVE na consulta (filtro no banco)', async () => {
     prisma.domain.findUnique.mockResolvedValue({ status: 'ACTIVE', tenant: makeTenant() });
-    await service.getCanonicalHost('demo.imobimaster.com.br');
+    await service.getCanonicalHost('demo.imobiprime.com.br');
     const select = prisma.domain.findUnique.mock.calls[0][0].select.tenant.select;
     expect(select.domains.where).toEqual({ isPrimary: true, status: 'ACTIVE' });
   });
@@ -64,7 +64,7 @@ describe('PublicService — host canônico', () => {
     prisma.domain.findUnique.mockResolvedValue(null);
     prisma.tenant.findUnique.mockResolvedValue(makeTenant());
     await expect(service.getCanonicalHost('demo')).resolves.toEqual({
-      canonicalHost: 'demo.imobimaster.com.br',
+      canonicalHost: 'demo.imobiprime.com.br',
     });
   });
 
@@ -81,8 +81,8 @@ describe('PublicService — host canônico', () => {
       status: 'ACTIVE',
       tenant: makeTenant({ status: 'PAST_DUE', pastDueSince: new Date(Date.now() - 2 * DAY) }),
     });
-    await expect(service.getCanonicalHost('demo.imobimaster.com.br')).resolves.toEqual({
-      canonicalHost: 'demo.imobimaster.com.br',
+    await expect(service.getCanonicalHost('demo.imobiprime.com.br')).resolves.toEqual({
+      canonicalHost: 'demo.imobiprime.com.br',
     });
   });
 
@@ -92,7 +92,7 @@ describe('PublicService — host canônico', () => {
       tenant: makeTenant({ status: 'PAST_DUE', pastDueSince: new Date(Date.now() - 30 * DAY) }),
     });
     prisma.tenant.findUnique.mockResolvedValue(null);
-    await expect(service.getCanonicalHost('demo.imobimaster.com.br')).rejects.toBeInstanceOf(
+    await expect(service.getCanonicalHost('demo.imobiprime.com.br')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });

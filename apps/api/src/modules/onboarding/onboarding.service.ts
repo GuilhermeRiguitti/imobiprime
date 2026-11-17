@@ -49,7 +49,7 @@ export class OnboardingService {
     }
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-    const platformDomain = this.config.get<string>('platformDomain', 'imobimaster.com.br');
+    const platformDomain = this.config.get<string>('platformDomain', 'imobiprime.com.br');
     const subdomain = `${dto.slug}.${platformDomain}`;
 
     const result = await this.prisma.$transaction(async (tx) => {

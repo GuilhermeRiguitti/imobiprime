@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { QueryProvider } from '@/providers/query-provider';
 
 export const metadata: Metadata = {
-  title: 'ImobiMaster — Painel',
+  title: 'ImobiPrime — Painel',
   description: 'Painel administrativo da imobiliária',
 };
 

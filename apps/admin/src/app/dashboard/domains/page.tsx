@@ -89,7 +89,7 @@ export default function DomainsPage() {
         <h2 className="text-xl font-bold">Domínios</h2>
         <p className="text-sm text-muted-foreground">
           Endereços em que seu site público responde.
-          {slug ? ` O subdomínio ${slug}.imobimaster.com.br já é seu por padrão.` : ''}
+          {slug ? ` O subdomínio ${slug}.imobiprime.com.br já é seu por padrão.` : ''}
         </p>
       </div>
 

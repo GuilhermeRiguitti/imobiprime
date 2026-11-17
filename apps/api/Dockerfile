@@ -30,12 +30,12 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/admin/package.json ./apps/admin/
 COPY apps/site/package.json ./apps/site/
 
-RUN pnpm install --frozen-lockfile --filter @imobimaster/api...
+RUN pnpm install --frozen-lockfile --filter @imobiprime/api...
 
 COPY apps/api/ ./apps/api/
 
-RUN pnpm --filter @imobimaster/api db:generate \
-  && pnpm --filter @imobimaster/api build
+RUN pnpm --filter @imobiprime/api db:generate \
+  && pnpm --filter @imobiprime/api build
 
 # ─── Stage 2: runtime ─────────────────────────────────────────────────────────
 FROM node:20-slim AS runner
@@ -62,8 +62,8 @@ COPY apps/site/package.json ./apps/site/
 # Schema + migrations: exigidos pelo `prisma generate` e pelo `migrate deploy`.
 COPY apps/api/prisma ./apps/api/prisma
 
-RUN pnpm install --frozen-lockfile --prod --filter @imobimaster/api... \
-  && pnpm --filter @imobimaster/api db:generate \
+RUN pnpm install --frozen-lockfile --prod --filter @imobiprime/api... \
+  && pnpm --filter @imobiprime/api db:generate \
   && pnpm store prune
 
 COPY --from=builder /app/apps/api/dist ./apps/api/dist

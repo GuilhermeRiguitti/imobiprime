@@ -24,7 +24,7 @@ export class EmailService {
 
   constructor(private readonly config: ConfigService) {
     const apiKey = config.get<string>('resend.apiKey', '');
-    this.from = config.get<string>('resend.from', 'noreply@imobimaster.com.br');
+    this.from = config.get<string>('resend.from', 'noreply@imobiprime.com.br');
     this.resend = apiKey ? new Resend(apiKey) : null;
 
     if (!apiKey) {
@@ -33,14 +33,14 @@ export class EmailService {
   }
 
   async sendOnboardingEmail(to: string, onboardingUrl: string, tenantName?: string) {
-    const subject = 'Bem-vindo ao ImobiMaster! Ative sua conta';
+    const subject = 'Bem-vindo ao ImobiPrime! Ative sua conta';
     const html = this.onboardingTemplate(onboardingUrl, tenantName);
 
     return this.send(to, subject, html);
   }
 
   async sendWelcomeEmail(to: string, name: string, loginUrl: string) {
-    const subject = 'Sua conta ImobiMaster está ativa!';
+    const subject = 'Sua conta ImobiPrime está ativa!';
     const html = this.welcomeTemplate(name, loginUrl);
 
     return this.send(to, subject, html);
@@ -55,7 +55,7 @@ export class EmailService {
 
   /** Convite para usuário NOVO (sem senha): link para aceitar e definir a senha. */
   async sendInviteEmail(to: string, tenantName: string, role: string, acceptUrl: string) {
-    const subject = `Você foi convidado para ${tenantName} no ImobiMaster`;
+    const subject = `Você foi convidado para ${tenantName} no ImobiPrime`;
     const html = this.inviteTemplate(tenantName, role, acceptUrl);
 
     return this.send(to, subject, html);
@@ -63,14 +63,14 @@ export class EmailService {
 
   /** Aviso para usuário EXISTENTE adicionado a um tenant: basta logar. */
   async sendMemberAddedEmail(to: string, tenantName: string, role: string, loginUrl: string) {
-    const subject = `Você agora faz parte de ${tenantName} no ImobiMaster`;
+    const subject = `Você agora faz parte de ${tenantName} no ImobiPrime`;
     const html = this.memberAddedTemplate(tenantName, role, loginUrl);
 
     return this.send(to, subject, html);
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string) {
-    const subject = 'Redefinição de senha — ImobiMaster';
+    const subject = 'Redefinição de senha — ImobiPrime';
     const html = this.passwordResetTemplate(resetUrl);
 
     return this.send(to, subject, html);
@@ -128,7 +128,7 @@ export class EmailService {
   private onboardingTemplate(url: string, tenantName?: string): string {
     return `
       <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h1 style="color: #2563eb;">Bem-vindo ao ImobiMaster!</h1>
+        <h1 style="color: #2563eb;">Bem-vindo ao ImobiPrime!</h1>
         ${tenantName ? `<p>Sua conta para <strong>${escapeHtml(tenantName)}</strong> foi criada com sucesso.</p>` : ''}
         <p>Clique no botão abaixo para ativar sua conta e configurar sua imobiliária.</p>
         <p>Este link expira em <strong>72 horas</strong>.</p>
@@ -170,7 +170,7 @@ export class EmailService {
     return `
       <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #2563eb;">Você foi convidado!</h2>
-        <p>Você foi convidado para participar de <strong>${escapeHtml(tenantName)}</strong> no ImobiMaster com o cargo <strong>${escapeHtml(role)}</strong>.</p>
+        <p>Você foi convidado para participar de <strong>${escapeHtml(tenantName)}</strong> no ImobiPrime com o cargo <strong>${escapeHtml(role)}</strong>.</p>
         <p>Clique no botão abaixo para aceitar o convite e criar sua senha. O link expira em <strong>7 dias</strong>.</p>
         <a href="${acceptUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
           Aceitar convite
@@ -187,7 +187,7 @@ export class EmailService {
     return `
       <div style="font-family: Inter, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #2563eb;">Novo acesso liberado</h2>
-        <p>Você foi adicionado a <strong>${escapeHtml(tenantName)}</strong> no ImobiMaster com o cargo <strong>${escapeHtml(role)}</strong>.</p>
+        <p>Você foi adicionado a <strong>${escapeHtml(tenantName)}</strong> no ImobiPrime com o cargo <strong>${escapeHtml(role)}</strong>.</p>
         <p>Entre com sua conta existente para acessar o painel.</p>
         <a href="${loginUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
           Acessar painel

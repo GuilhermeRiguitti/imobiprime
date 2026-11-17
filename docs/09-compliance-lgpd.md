@@ -8,8 +8,8 @@ Sob a LGPD (Lei 13.709/2018), num SaaS multi-tenant há uma cadeia de responsabi
 
 | Dado                                                                  | Controlador                | Operador                            |
 | --------------------------------------------------------------------- | -------------------------- | ----------------------------------- |
-| **Leads e dados de visitantes** capturados no site de uma imobiliária | A **imobiliária** (tenant) | **Você (ImobiMaster)**              |
-| **Dados cadastrais do assinante** (dono/usuários do tenant, billing)  | **Você (ImobiMaster)**     | Stripe, provedores (sub-operadores) |
+| **Leads e dados de visitantes** capturados no site de uma imobiliária | A **imobiliária** (tenant) | **Você (ImobiPrime)**              |
+| **Dados cadastrais do assinante** (dono/usuários do tenant, billing)  | **Você (ImobiPrime)**     | Stripe, provedores (sub-operadores) |
 
 Implicações:
 
@@ -60,7 +60,7 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 
 - A confirmação por e-mail é o que prova a identidade: sem ela, qualquer pessoa pediria a exclusão dos dados de outra só sabendo o e-mail. Pedidos não confirmados não aparecem no painel.
 - A resposta pública é sempre a mesma, exista ou não o e-mail na base.
-- **Fora do escopo ainda:** dados de **assinantes** (usuários do painel), onde a ImobiMaster é controladora — hoje atendidos manualmente pelo canal do encarregado (§9).
+- **Fora do escopo ainda:** dados de **assinantes** (usuários do painel), onde a ImobiPrime é controladora — hoje atendidos manualmente pelo canal do encarregado (§9).
 
 ## 6. Minimização, retenção e expurgo
 
@@ -94,7 +94,7 @@ Implementado para os **dados de lead** (onde a imobiliária é controladora) —
 
 ## 9. Encarregado (DPO) — Art. 41
 
-- Nomear um encarregado e publicar canal de contato (e-mail `privacidade@imobimaster...`).
+- Nomear um encarregado e publicar canal de contato (e-mail `privacidade@imobiprime...`).
 - Pode ser pessoa ou prestador; obrigatório divulgar o contato.
 
 ## 10. Documentos a produzir

@@ -21,7 +21,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: imobimaster
+          POSTGRES_DB: imobiprime
         ports:
           - 5432:5432
         options: >-
@@ -31,10 +31,10 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imobiprime
       # ADR-018: o schema declara directUrl; o Prisma CLI exige a env mesmo
       # quando as duas URLs apontam para o mesmo banco (sem pooler no CI).
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/imobimaster
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/imobiprime
       SESSION_SECRET: ci-only-session-secret-with-32-chars!!
 
     steps:
@@ -53,7 +53,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Prisma generate
-        run: pnpm --filter @imobimaster/api exec prisma generate
+        run: pnpm --filter @imobiprime/api exec prisma generate
 
       - name: Typecheck (turbo lint = tsc --noEmit)
         run: pnpm lint
@@ -66,16 +66,16 @@ jobs:
         run: pnpm generate:api:check
 
       - name: Migrations
-        run: pnpm --filter @imobimaster/api exec prisma migrate deploy
+        run: pnpm --filter @imobiprime/api exec prisma migrate deploy
 
       # Reporter github-actions: cada teste que falha vira anotação no PR,
       # sem precisar abrir o log inteiro do job. `exec jest` (e não `test`)
       # porque o pnpm trata `--reporters` como opção dele e aborta.
       - name: Testes unitários (API)
-        run: pnpm --filter @imobimaster/api exec jest --reporters=default --reporters=github-actions
+        run: pnpm --filter @imobiprime/api exec jest --reporters=default --reporters=github-actions
 
       - name: Testes e2e (isolamento multi-tenant)
-        run: pnpm --filter @imobimaster/api exec jest --config ./test/jest-e2e.json --reporters=default --reporters=github-actions
+        run: pnpm --filter @imobiprime/api exec jest --config ./test/jest-e2e.json --reporters=default --reporters=github-actions
 
       - name: Build (api + admin + site)
         run: pnpm build

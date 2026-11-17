@@ -160,7 +160,7 @@ function OnboardingInner() {
                     <FormControl>
                       <Input placeholder="centralimoveis" {...field} />
                     </FormControl>
-                    <FormDescription>vira seu-slug.imobimaster.com.br</FormDescription>
+                    <FormDescription>vira seu-slug.imobiprime.com.br</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

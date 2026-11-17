@@ -7,7 +7,7 @@
 export interface SessionData {
   userId?: string;
   /**
-   * Tenant ativo escolhido no picker pós-login (admin.imobimaster.com.br).
+   * Tenant ativo escolhido no picker pós-login (admin.imobiprime.com.br).
    * É apenas a SELEÇÃO de UI — a permissão (role) é sempre revalidada por request
    * via Membership. Nunca guardamos role no cookie.
    */

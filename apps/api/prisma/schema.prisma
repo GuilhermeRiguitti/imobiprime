@@ -361,7 +361,7 @@ model ConsentRecord {
 
 // ─── LGPD — direitos do titular (Art. 18) ──────────────────────────────────────
 // Pedido do titular de um lead ao controlador (a imobiliária/tenant). A
-// ImobiMaster é operadora: só registra, verifica o e-mail e entrega ao tenant.
+// ImobiPrime é operadora: só registra, verifica o e-mail e entrega ao tenant.
 // Ver docs/09 §5 e ADR-025.
 model PrivacyRequest {
   id       String @id @default(cuid())
