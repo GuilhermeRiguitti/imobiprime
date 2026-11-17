@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { PublicFilters } from '@/lib/api';
 import { BEDROOM_OPTIONS, PROPERTY_TYPES, PURPOSES, TYPE_LABEL } from '@/lib/property';
-import { Button, Field, fieldClass } from '@/components/ui';
+import { Field, fieldClass } from '@/components/ui';
+import { ArrowRight, CloseIcon } from './parts';
 
 const PURPOSE_FILTER_LABEL: Record<string, string> = Object.fromEntries(PURPOSES);
 
@@ -44,13 +45,13 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
     .filter((c): c is { key: string; label: string } => c.label !== null);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <form
         method="get"
         action="/imoveis"
-        className="rounded-brand border border-line bg-surface p-4 shadow-card sm:p-5"
+        className="rounded-brand border border-line bg-surface p-4 sm:p-6"
       >
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-6">
           <Field label="Busca" className="col-span-2 lg:col-span-2">
             <input
               type="text"
@@ -103,7 +104,7 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
               ))}
             </select>
           </Field>
-          <Field label="Preço mín." className="lg:col-span-1">
+          <Field label="Preço mín.">
             <input
               type="number"
               name="minPrice"
@@ -114,7 +115,7 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
               className={fieldClass}
             />
           </Field>
-          <Field label="Preço máx." className="lg:col-span-1">
+          <Field label="Preço máx.">
             <input
               type="number"
               name="maxPrice"
@@ -125,18 +126,22 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
               className={fieldClass}
             />
           </Field>
-          <div className="col-span-2 flex items-end gap-2 lg:col-span-4">
-            <Button type="submit" className="flex-1 sm:flex-none">
-              Aplicar filtros
-            </Button>
+          <div className="col-span-2 flex items-end gap-2 lg:col-span-4 lg:justify-end">
             {active.length > 0 && (
               <Link
                 href="/imoveis"
-                className="rounded-brand px-3 py-2.5 text-sm font-medium text-fg-muted transition hover:text-fg"
+                className="rounded-full px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.18em] text-fg-muted transition-colors hover:text-fg"
               >
                 Limpar tudo
               </Link>
             )}
+            <button
+              type="submit"
+              className="group inline-flex flex-1 items-center justify-center gap-3 rounded-brand bg-brand-button px-6 py-2.5 text-sm font-semibold text-on-button transition-opacity hover:opacity-90 sm:flex-none"
+            >
+              Aplicar filtros
+              <ArrowRight className="h-4 w-4 transition-transform duration-500 ease-expo group-hover:translate-x-1" />
+            </button>
           </div>
         </div>
       </form>
@@ -144,22 +149,27 @@ export function Filters({ filters, total }: { filters: PublicFilters; total?: nu
       {(active.length > 0 || total !== undefined) && (
         <div className="flex flex-wrap items-center gap-2">
           {total !== undefined && (
-            <span className="text-sm text-fg-muted">
-              {total === 0
-                ? 'Nenhum imóvel'
-                : total === 1
-                  ? '1 imóvel encontrado'
-                  : `${total} imóveis encontrados`}
+            <span className="mr-2 text-sm text-fg-muted">
+              {total === 0 ? (
+                'Nenhum imóvel'
+              ) : (
+                <>
+                  <span className="font-heading text-lg font-semibold tabular-nums text-fg">
+                    {total}
+                  </span>{' '}
+                  {total === 1 ? 'imóvel encontrado' : 'imóveis encontrados'}
+                </>
+              )}
             </span>
           )}
           {active.map(({ key, label }) => (
             <Link
               key={key}
               href={hrefWithout(filters, key)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg-muted transition hover:text-fg"
+              className="group inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:border-fg hover:text-fg"
             >
               {label}
-              <span aria-hidden="true">×</span>
+              <CloseIcon className="h-3 w-3 transition-transform duration-500 ease-expo group-hover:rotate-90" />
               <span className="sr-only">Remover filtro</span>
             </Link>
           ))}
