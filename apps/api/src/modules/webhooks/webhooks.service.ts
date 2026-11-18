@@ -9,6 +9,7 @@ import Stripe from 'stripe';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { PENDING_TENANT_NAME } from '../onboarding/onboarding.service';
 
 @Injectable()
 export class WebhooksService {
@@ -143,7 +144,7 @@ export class WebhooksService {
       tenant = await this.prisma.tenant.create({
         data: {
           slug,
-          name: customerEmail,
+          name: PENDING_TENANT_NAME,
           status: 'PENDING',
           subscription: {
             create: {
