@@ -7,6 +7,7 @@
 3. **Idempotência.** Persistir `event.id` em `WebhookEvent`; se já processado, ignorar.
 4. **Token seguro de onboarding.** O e-mail de ativação NÃO carrega `subscription_id`; carrega um token de uso único.
 5. **Verificar assinatura do webhook** com `stripe.webhooks.constructEvent` (raw body!).
+6. **Checkout coleta só dados de pagamento.** Nome da imobiliária e do usuário vêm **apenas do onboarding**, nunca do Checkout: lá quem preenche pensa em "quem paga" (titular do cartão), não em "qual imobiliária estou configurando". Na Stripe, deixar desmarcado "Recolher nomes de clientes/empresas"; endereço de cobrança e CPF/CNPJ só se forem exigidos para nota fiscal. O webhook cria o tenant com o placeholder `PENDING_TENANT_NAME` e lê do Checkout somente o e-mail (destino do link de onboarding).
 
 ## 2. Modelo de planos na Stripe
 

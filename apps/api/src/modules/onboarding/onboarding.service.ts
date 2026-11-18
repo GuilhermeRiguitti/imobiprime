@@ -12,6 +12,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import type { CompleteOnboardingInput } from '../../contracts';
 
+/**
+ * Nome provisório do tenant entre o checkout e o onboarding. Não use o e-mail
+ * do cliente: Tenant.name fica fora da anonimização/retenção (ADR-025/026).
+ */
+export const PENDING_TENANT_NAME = 'Imobiliária (onboarding pendente)';
+
 export interface OnboardingResult {
   tenant: { id: string; slug: string; name: string; status: string };
   user: { id: string; email: string; name: string };
@@ -139,7 +145,7 @@ export class OnboardingService {
     const tenant = await this.prisma.tenant.create({
       data: {
         slug,
-        name: email,
+        name: PENDING_TENANT_NAME,
         status: 'PENDING',
         onboardingTokens: { create: { token, email, expiresAt } },
       },
